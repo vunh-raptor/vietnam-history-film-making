@@ -1,0 +1,36 @@
+# Kho này chỉ giữ mã nguồn và tài liệu.
+# Mặc định bỏ qua tất cả, rồi mở lại từng loại file. Thêm loại mới (ví dụ .toml) thì thêm một dòng "!" ở mục 1.
+
+# 1. Mở lại
+*
+!*/
+!.gitignore
+!.gitattributes
+!.env.example
+!*.py
+!*.sh
+!*.md
+!/ep*/earth/place.json
+
+# 2. Không bao giờ đưa lên: khóa, cài đặt riêng của máy, môi trường Python
+.env
+.env.*
+!.env.example
+.claude/*
+!.claude/skills/
+.vscode/
+.venv*/
+__pycache__/
+
+# 3. Thứ dựng ra hoặc tải về, nặng: bỏ cả thư mục để git không phải lục vào
+/archive/
+/ref/
+/assets/*/
+/ep*/render/
+/ep*/models/
+/ep*/data/
+/ep*/earth/*/
+/ep*/audio/narration/
+/ep*/audio/voice_candidates/
+/ep*/audio/voice_models/
+/ep*/audio/moss/*/

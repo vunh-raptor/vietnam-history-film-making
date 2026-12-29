@@ -1,0 +1,184 @@
+"""Ghép phim tập 1 theo storyboard.py: hình, màu, chữ. Phim câm, trừ khi đưa tệp tiếng vào.
+
+    python edit.py draft [ra.mp4]                  960×540; cú nào chưa dựng khung thì ghép từ bản xem chuyển động, rồi tới ảnh thử
+    python edit.py final [ra.mp4] [--sound a.wav]  1280×720 (hình 1280×536); thiếu khung là báo lỗi
+    python edit.py draft --only tide_rising        chỉ ghép các cú có nguồn bắt đầu bằng chữ này
+
+Khung hình: render/frames/<nguồn>/f_####.jpg. Đánh số theo nguồn, nên nhiều cú dùng chung một nguồn."""
+import argparse
+import bisect
+import glob
+import os
+import re
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+
+import cv2
+import numpy as np
+
+EP = os.path.dirname(os.path.abspath(__file__))
+os.chdir(EP)
+sys.path[:0] = [EP, os.path.join(EP, "tools")]
+import grade  # noqa: E402
+import storyboard as board  # noqa: E402
+
+FULL = (1280, 536)
+MOTION = "render/frames/motion"  # bản xem chuyển động cỡ nhỏ (tools/preview_motion.py), chỉ dùng cho bản nháp
+WORKERS = 8
+
+
+def numbered(folder):
+    """{số khung: đường dẫn} của một thư mục khung hình."""
+    if not os.path.isdir(folder):
+        return {}
+    return {int(m[1]): f"{folder}/{m[0]}" for m in (re.fullmatch(r"f_(\d+)\.jpg", f) for f in os.listdir(folder)) if m}
+
+
+def stills(source):
+    out = {}
+    for f in glob.glob(f"render/stills/{source}_*.jpg"):
+        m = re.fullmatch(re.escape(source) + r"_(\d{4})\.jpg", os.path.basename(f))
+        if m:
+            out[int(m[1])] = f.replace("\\", "/")
+    return out
+
+
+def graded(path, source, frame):
+    im = cv2.imread(path)
+    if im.shape[1::-1] != FULL:
+        im = cv2.resize(im, FULL, interpolation=cv2.INTER_LANCZOS4)
+    if source in ("intro", "ending"):
+        return grade.opening(im, frame, "opening" if source == "intro" else "ending")
+    if source == "earth":
+        return grade.orbit(im, frame)
+    return grade.history(im, frame, source)
+
+
+def nearest(keys, x):
+    i = bisect.bisect_left(keys, x)
+    return min(keys[max(0, i - 1):i + 1], key=lambda k: abs(k - x))
+
+
+def push_in(im, k):
+    h, w = im.shape[:2]
+    return cv2.warpAffine(im, np.float32([[k, 0, w / 2 * (1 - k)], [0, k, h / 2 * (1 - k)]]), (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+
+
+class Film:
+    def __init__(self, final, size):
+        self.final, self.size, self.missing = final, size, []
+
+    def fit(self, im):
+        return im if im.shape[1::-1] == self.size else cv2.resize(im, self.size, interpolation=cv2.INTER_AREA)
+
+    def pictures(self, shot):
+        """Từng khung của một cú máy, đã chấm màu."""
+        w, h = self.size
+        if shot.source == "black":
+            for _ in range(shot.frames):
+                yield np.zeros((h, w, 3), "u1")
+            return
+        frames = numbered(f"render/frames/{shot.source}")
+        wanted = range(shot.first, shot.last + 1)
+        if not self.final and not frames.get(shot.first):
+            frames = numbered(f"{MOTION}/{shot.source}") or frames
+        have = [k for k in frames if shot.first - 2 <= k <= shot.last + 2]
+        if len(have) >= (shot.frames if self.final else shot.frames * .3):
+            keys = sorted(have)
+            pick = [nearest(keys, k) for k in wanted]
+            with ThreadPoolExecutor(WORKERS) as pool:
+                done = dict(zip(sorted(set(pick)), pool.map(lambda k: self.fit(graded(frames[k], shot.source, k)), sorted(set(pick)))))
+            for k in pick:
+                yield done[k]
+            return
+        assert not self.final, f"{shot.source} thiếu khung: có {len(have)}/{shot.frames} (cần {shot.first}–{shot.last})"
+        self.missing.append(shot.source)
+        yield from self.from_stills(shot)
+
+    def from_stills(self, shot):
+        """Bản nháp: ảnh thử gần nhất, đẩy vào rất nhẹ để giữ cảm giác thời gian."""
+        w, h = self.size
+        S = stills(shot.source)
+        inside = sorted(k for k in S if shot.first - 6 <= k <= shot.last + 6) or ([nearest(sorted(S), shot.first)] if S else [])
+        if not inside:
+            im = np.zeros((h, w, 3), "u1")
+            cv2.putText(im, f"{shot.source}: chua co hinh", (40, h // 2), 0, .8, (90, 90, 90), 2, cv2.LINE_AA)
+            for _ in range(shot.frames):
+                yield im
+            return
+        pics = {k: self.fit(graded(S[k], shot.source, k)) for k in inside}
+        for i in range(shot.frames):
+            yield push_in(pics[nearest(inside, shot.first + i)], 1.01 + .03 * i / shot.frames)
+
+    def shot(self, shot):
+        """Thêm mờ dần đầu và cuối cú nếu có."""
+        fade_in, fade_out = shot.fade_in * board.FPS, shot.fade_out * board.FPS
+        for i, im in enumerate(self.pictures(shot)):
+            k = min(1., (i + 1) / fade_in if fade_in else 1., (shot.frames - i) / fade_out if fade_out else 1.)
+            yield im if k >= 1 else (im * (k * k * (3 - 2 * k))).astype("u1")
+
+
+# ---------------------------------------------------------------- chữ
+def clock(seconds):
+    return f"{int(seconds // 3600)}:{int(seconds % 3600 // 60):02d}:{seconds % 60:05.2f}"
+
+
+def subtitles(times, total, width, height, path):
+    """Phụ đề ASS. Cỡ chữ khai theo khung cao 540."""
+    k = height / 540
+
+    def style(name, font, size, color, bold, italic, align, margin_v, spacing=0., outline=1.2, margin_h=60):
+        z = lambda v: round(v * k, 1)
+        return (f"Style: {name},{font},{z(size)},{color},&H000000FF,&H00101010,&H80000000,{bold},{italic},0,0,100,100,{z(spacing)},0,1,"
+                f"{z(outline)},0,{align},{int(z(margin_h))},{int(z(margin_h))},{int(z(margin_v))},1")
+
+    styles = [
+        style("Sub", "Segoe UI", 21, "&H00F2F2F2", 0, 0, 2, 9), style("Quote", "Cambria", 24, "&H00D8E6F0", 0, 1, 2, 7),
+        style("Loc", "Segoe UI", 16, "&H00FFFFFF", 1, 0, 7, 84, 3, 1., 44), style("Title", "Cambria", 56, "&H00E4EEF4", 0, 0, 5, 0, 7, 0),
+        style("TitleSub", "Segoe UI", 18, "&H00D0D0D0", 0, 0, 2, 190, 1.5, .6), style("Card", "Cambria", 32, "&H00F2F2F2", 0, 0, 5, 0, 1, 0),
+        style("Cred", "Segoe UI", 16, "&H00DDDDDD", 0, 0, 5, 0)]
+    events = []
+    for start, shot in times:
+        for line in shot.lines:
+            a = start / board.FPS + line.at
+            text = line.text.replace("/", r"\N") + (rf"\N{{\fs{round(13 * k)}\i0}}{line.source}" if line.source else "")
+            events.append(f"Dialogue: 0,{clock(a)},{clock(min(a + line.length, total / board.FPS - .04))},{line.style},,0,0,0,,{{\\fad(300,300)}}{text}")
+    with open(path, "w", encoding="utf-8-sig") as f:
+        f.write(f"[Script Info]\nScriptType: v4.00+\nPlayResX: {width}\nPlayResY: {height}\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\n"
+                "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, "
+                "Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n" + "\n".join(styles)
+                + "\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n" + "\n".join(events) + "\n")
+
+
+def main():
+    a = argparse.ArgumentParser()
+    a.add_argument("mode", choices=("draft", "final"))
+    a.add_argument("out", nargs="?")
+    a.add_argument("--sound")
+    a.add_argument("--only")
+    a = a.parse_args()
+    final = a.mode == "final"
+    w, h, height = (*FULL, 720) if final else (960, 402, 540)
+    out = a.out or f"render/EP1_{a.mode}.mp4"
+    shots = [s for s in board.SHOTS if not a.only or s.source.startswith(a.only)]
+    times, total = board.timeline(shots)
+    subtitles(times, total, w, height, "render/subtitles.ass")
+    sound = ["-i", a.sound, "-c:a", "aac", "-b:a", "192k"] if a.sound else ["-an"]
+    ff = subprocess.Popen(
+        ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h}", "-r", str(board.FPS), "-i", "-", *sound,
+         "-vf", f"pad={w}:{height}:0:{(height - h) // 2}:black,ass=render/subtitles.ass,format=yuv420p", "-c:v", "libx264", "-crf", "17" if final else "21",
+         "-preset", "slow" if final else "medium", "-t", f"{total / board.FPS:.3f}", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
+    film, n = Film(final, (w, h)), 0
+    for start, shot in times:
+        for im in film.shot(shot):
+            ff.stdin.write(np.ascontiguousarray(im).tobytes())
+            n += 1
+        print(f"{start / board.FPS:6.1f} s  {shot.source}", flush=True)
+    ff.stdin.close()
+    assert ff.wait() == 0
+    print(f"{out}: {n} khung, {n / board.FPS:.1f} giây; ghép từ ảnh thử: {len(film.missing)} cú")
+
+
+if __name__ == "__main__":
+    main()

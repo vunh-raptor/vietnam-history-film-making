@@ -1,0 +1,5 @@
+# Script bash phải giữ xuống dòng kiểu Unix trên mọi máy
+* text=auto
+*.sh text eol=lf
+*.py text eol=lf
+*.md text eol=lf
