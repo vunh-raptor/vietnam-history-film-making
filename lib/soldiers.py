@@ -40,7 +40,7 @@ def _merge(rig,name,strands_kept=3200):      # moi thu cua nhan vat o khung hien
     for o in sorted(rig.children_recursive,key=lambda o:o.name):
         if o.hide_render: continue
         if o.type in('MESH','CURVE'): me=bpy.data.meshes.new_from_object(o.evaluated_get(dg),preserve_all_data_layers=True,depsgraph=dg); n=bpy.data.objects.new('b',me); n.matrix_world=inv@o.matrix_world; bpy.context.collection.objects.link(n); new.append(n)
-        elif o.type=='CURVES': n=hair_mesh(o,dg,inv,*((strands_kept,.0011) if '_toc' in o.name else (900,.0004))); new+=[n] if n else []
+        elif o.type=='CURVES' and not o.name.endswith('_toc_to'): n=hair_mesh(o,dg,inv,*((strands_kept,.0011) if '_toc' in o.name else (900,.0004))); new+=[n] if n else []
     bpy.ops.object.select_all(action='DESELECT'); [n.select_set(True) for n in new]; bpy.context.view_layer.objects.active=new[0]; bpy.ops.object.convert(target='MESH'); bpy.ops.object.transform_apply(location=True,rotation=True,scale=True); bpy.ops.object.join(); r=bpy.context.view_layer.objects.active; r.vertex_groups.clear(); r.name=r.data.name=name; return r
 def freeze(rig,name,two_poses=False):      # hai=True: khung 1 -> luoi goc, khung 2 -> shape key 'ho' (cung so dinh)
     s=bpy.context.scene; s.frame_set(1); r=_merge(rig,name)

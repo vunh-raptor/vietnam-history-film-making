@@ -42,7 +42,7 @@ Bản chữ Hán đã lưu trong `data/` (dai_viet_annals_5.txt, dai_viet_annals
 - Gương mặt mọi nhân vật (không có chân dung đương thời).
 - Áo, khăn, giáp, búi tóc: gợi tả, chưa có cố vấn cổ phục duyệt.
 - Thuyền chèo Đại Việt: kiểu dáng phỏng đoán. Núi đá vôi: cách điệu, vị trí không theo bản đồ.
-- Cảnh hỏi gia nô bên lửa trại: sử có lời thoại, không có bối cảnh.
+- Cảnh hỏi gia nô bên lửa trại: sử có lời thoại, không có bối cảnh. Giọt nước mắt trên má ông là theo sử (感泣, cảm động đến khóc); đống lửa, đêm trăng, chỗ ngồi là dàn dựng.
 - Cảnh 1300: sử ghi ông đang **ốm nằm** (卧病); phim cho ông tựa ngồi trên giường.
 - Đêm đóng cọc: sử chỉ nói cọc đã được cắm *trước đó*; đêm, đuốc và việc ông có mặt là dàn dựng.
 - Bảng đầy đủ theo từng cảnh: `04_bach_dang_artifacts.md`, mục 4d.

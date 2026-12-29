@@ -122,12 +122,17 @@ Người dựng bằng MPFB đẹp ở dáng, vải, tay, và lộ giả ở m�
 - Cận mặt đang thét: để mức há miệng quanh .5–.6. Há hết cỡ thành hoạt hình; sức nằm ở cánh tay, cổ và đôi mày.
 - Vật vào cận phải có chi tiết đúng cỡ thật, nếu không cả khung thành đồ chơi: vải thì hoa nhỏ, cùng tông, nhám, có nếp; gỗ thì vòng năm, vết nứt, bùn ngấm; sắt thì sẫm và lỗ chỗ, chỉ gờ mới bắt sáng; nước nhuốm màu thì có vệt loang đậm nhạt.
 - Soi quai hàm và chân tóc khi ngược nắng: sợi râu lún màu bạc bắt nắng thành đốm trắng như lỗi ảnh.
+- Chân tóc: gốc sợi phải cắm vào da (nổi 1 mm là mép tóc dày như mép mũ), mảnh dần về gốc, thưa dần trong khoảng 1 cm, nhấp nhô vài milimét, thêm một lớp tóc tơ (`hairline_down` trong `lib/heroes.py`).
+- Hạt da mặt cỡ 1 mm và rất nông. Hạt 2 mm trở lên, dưới ánh sáng xiên, thành da thuộc. Kiểm bằng `scripts/preview_character.sh angle=40`, chừng 15 giây một ảnh, trước khi dựng cả cú.
+- Nước mắt: vệt rộng 3–4 mm, đầu có giọt, chỉ hiện nhờ bắt lửa. Một giọt, một lần trong phim, và phải có trong sử hoặc trong kịch bản.
 - Người già yếu, người ốm: da phải tái đi rõ (`pallor` trong `lib/heroes.py`). Da khỏe nằm trong bóng thì hóa đỏ gạch, cạnh nền xám càng đỏ.
 - Cận bàn tay: đặt máy ở phía người đang nhìn bàn tay ấy, sau tay chỉ là một mảng vải tối, trơn. Áo trắng, cái bụng, hoa văn to đều giành mắt.
 - Người già: tóc, râu, lông mày cùng bạc. Ảnh da có sẵn thường vẽ chân tóc đen, lộ qua lớp tóc trắng thành mái đen; phủ lại da đầu bằng màu nhạt.
 - Tóc bạc: vật liệu tóc thường, chỉnh sang màu trắng, ở trong bóng vẫn ra đen. Phải bỏ gần hết sắc tố và cho tán xạ rộng (`silver_hair` trong `lib/heroes.py`).
 - Biểu tượng làm bằng ánh sáng (chim Lạc) thì sáng trên nền tối, và **phải tối đi khi bay trước mặt trời**. Sáng trên nền sáng là mất hình; tắt sáng dần trước lúc vào vùng nắng thì dáng cánh mới hiện.
 - Người hấp hối, người đau: đừng để hở răng và đừng nâng khóe miệng, dễ đọc thành cười. Dồn cảm xúc vào đôi mày và hướng mắt, quay nghiêng ngang mặt gối thay vì nhìn từ trên xuống.
+- Môi mím trên mặt trẻ, máy hơi thấp, cũng đọc thành cười. Trước khi dựng cả cú, xem **từng cận mặt ở cỡ lớn** và hỏi: không biết chuyện thì tôi đọc ra cảm xúc gì? Cảnh giằng xé dùng nét `torn` trong `lib/heroes.py` (khóe môi trễ, đầu mày nhấc và nhíu lại); đôi mày xếch của `anger` chỉ dành cho lúc đánh.
+- Câu trích hiện trên mặt ai thì người ấy phải đang nói: môi động đúng trong khoảng câu hiện, rồi khép lại, nhìn người nghe. Cú sau là mặt người nghe thì môi **đứng yên**. Hai người cùng mấp máy là không ai hiểu câu ấy của ai.
 - Vật được nhắc lại qua nhiều cú (mũi sắt trên gậy rồi mũi sắt chìm) phải là đúng một mô hình, một vật liệu. Người xem nhận ra vật nhờ hình của nó.
 
 ## 7. Mức đo

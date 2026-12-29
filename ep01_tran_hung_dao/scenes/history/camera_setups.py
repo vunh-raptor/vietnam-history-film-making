@@ -392,7 +392,7 @@ def _son_face_light():
     dim(local(-.5, -1.2, 1.7), .5, .15)
     dim(local(4.0, .6, 1.45), .6, 0)  # cây nến xa sau vai sượt qua cổ thành vệt cháy dưới tai, trông như khuyên tai; ngọn lửa vẫn thấy
     firelight(near(k, -1.05, 1.15, -.02), k, 7, .22, seed=4)
-    acting.express(who("TUAN"), [(1, dict(grief=.55)), (100, dict(grief=.75, resolve=.2)), (150, dict(grief=.45, resolve=.7)), (FRAME_COUNT, dict(grief=.3, resolve=1.0))], [(1, (0, -.3)), (128, (0, -.25)), (150, (0, .45)), (FRAME_COUNT, (0, .5))])
+    acting.express(who("TUAN"), [(1, dict(torn=.5, grief=.2)), (100, dict(torn=.8, grief=.2)), (150, dict(torn=1., resolve=.2)), (FRAME_COUNT, dict(torn=.85, resolve=.45))], [(1, (0, -.3)), (128, (0, -.25)), (150, (0, .45)), (FRAME_COUNT, (0, .5))])
 
 
 def _father_hands():
@@ -601,10 +601,37 @@ def _servant_light():
     skylight(near(k, -1.36, -.27, .80), k, 7, .5)  # viền lạnh tách tóc và vai khỏi trời đêm
 
 
+def _tear(name, keys):
+    """Sử chép ông "cảm động đến khóc" (Toàn thư q.6): giọt nước mắt lăn trên má phía máy, chỉ thấy nhờ bắt ánh lửa.
+
+    Tính theo tọa độ da ở tư thế gốc nên bám đúng mặt dù ông cúi. keys: (khung, giọt đã xuống bao xa dưới bờ mi, mét)."""
+    eye = acting.heroes.skin_of(who(name)).J["r-eye"]
+    m = bpy.data.materials[f"{name}_da"]
+    z, skin = NB(m.node_tree), next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    rest = z.n("ShaderNodeAttribute", attribute_name="rest").outputs["Vector"]
+    x, _, up = z.xyz(rest)
+    down = z.m("SUBTRACT", eye.z - .008, up)
+    wobble = z.m("MULTIPLY", z.m("SUBTRACT", z.noi(rest, 70, 2).outputs[0], .5), .004)
+    middle = z.m("ADD", z.m("MULTIPLY_ADD", down, -.235, eye.x * .70), wobble)
+    aside = z.m("ABSOLUTE", z.m("SUBTRACT", x, middle))
+    front = _keyed(z.n("ShaderNodeValue").outputs[0], keys)
+    dome = lambda r, radius: z.m("SQRT", z.m("MAXIMUM", z.m("SUBTRACT", 1, z.m("POWER", z.m("DIVIDE", r, radius), 2)), 0))
+    trail = z.m("MULTIPLY", dome(aside, .0021), z.m("MULTIPLY", z.ss(down, -.001, .002), z.ss(down, front, z.m("SUBTRACT", front, .004))))
+    bead = z.m("MULTIPLY", dome(z.m("SQRT", z.m("ADD", z.m("POWER", aside, 2), z.m("POWER", z.m("SUBTRACT", down, front), 2))), .0030), z.ss(front, .0, .004))
+    water = z.m("MAXIMUM", z.m("MULTIPLY", trail, .0007), z.m("MULTIPLY", bead, .0015))
+    wet = z.ss(water, .0, .00012)
+    bump = next(n for n in m.node_tree.nodes if n.type == "BUMP")
+    z.set(bump.inputs["Height"], z.m("ADD", bump.inputs["Height"].links[0].from_socket, water))
+    for socket, value in (("Roughness", .07), ("Coat Weight", 1.), ("Coat Roughness", .03)):
+        dry = skin.inputs[socket].links[0].from_socket if skin.inputs[socket].is_linked else skin.inputs[socket].default_value
+        z.set(skin.inputs[socket], z.m("MULTIPLY_ADD", wet, z.m("SUBTRACT", value, dry), dry))
+
+
 def _fire_general_light():
     _camp_fires([(6.9, 7.8), (16.5, 5.6), (10.0, 2.5)])
     t = head("THD")
     skylight(near(t, .70, 1.20, .80), t, 8, .5)
+    _tear("THD", [(1, 0), (198, 0), (212, .010), (230, .028), (246, .045), (FRAME_COUNT, .052)])
 
 
 # ---------------------------------------------------------------- trên sông

@@ -16,6 +16,7 @@ EXPRESSIONS={'resolve':{'eyebrows-LR-down':.75,'eye-LR-slit':.30,'mouth-compress
  'anger':{'eyebrows-LR-down':1.15,'eye-LR-slit':.42,'nose-LR-elevation':.75,'nose-LR-dilatation':.9,'mouth-upward-retraction':.45,'mouth-part-later':.35,'mouth-depression':.25,'neck-platysma':.4},
  'shout':{'mouth-open':1.05,'mouth-retraction':.35,'mouth-upward-retraction':.65,'eyebrows-LR-down':1.0,'nose-LR-elevation':.9,'nose-LR-dilatation':1.,'eye-LR-slit':.25,'neck-platysma':1.},
  'grief':{'eyebrows-LR-inner-up':1.,'eyebrows-LR-down':.35,'eye-LR-slit':.50,'mouth-depression':.75,'mouth-compression':.35},
+ 'torn':{'eyebrows-LR-inner-up':.85,'eyebrows-LR-down':.60,'eye-LR-slit':.30,'mouth-angles-down':1.,'mouth-depression':.55,'mouth-compression':.55,'nose-LR-dilatation':.25},      # giang xe: khoe moi tre han, moi mim, may nhiu
  'smile':{'mouth-corner-puller':.55,'eye-LR-slit':.22,'eyebrows-LR-extern-up':.25},
  'wide_eyes':{'eye-LR-opened-up':.8,'eyebrows-LR-up':.5,'mouth-parling':.4},
  'eyes_shut':{'eye-LR-closure':1.}, 'talk':{'mouth-open':.32,'mouth-parling':.4}}
@@ -35,7 +36,7 @@ def body_mesh(name,vm,shape):
     return b
 def face_shapes(b,parts):      # them shape key bieu cam cho than va cac phu kien (mi, rang, luoi)
     V0=_coords(b.data); b.shape_key_add(name='Basis'); U={}
-    for q in {q for e in EXPRESSIONS.values() for q in _both_sides(e)}: k=TS.load_target(b,EXPRESSION_TARGETS[q],weight=0.,name='tam'); a=np.empty(V0.size,'f4'); k.data.foreach_get('co',a); U[q]=a.reshape(-1,3)-V0; b.shape_key_remove(k)
+    for q in {q for e in EXPRESSIONS.values() for q in _both_sides(e)}: k=TS.load_target(b,EXPRESSION_TARGETS.get(q) or TARGETS[q],weight=0.,name='tam'); a=np.empty(V0.size,'f4'); k.data.foreach_get('co',a); U[q]=a.reshape(-1,3)-V0; b.shape_key_remove(k)
     D={e:sum(U[q]*w for q,w in _both_sides(c).items()) for e,c in EXPRESSIONS.items()}
     for e,dv in D.items(): b.shape_key_add(name=e,from_mix=False).data.foreach_set('co',(V0+dv).ravel())
     for o,path in parts:
@@ -56,8 +57,8 @@ def skin_material(name,age,tone=(.80,.62,.50),sweat=.35,tattoo=None,mud=0.,scars
     if pallor: c=z.n('ShaderNodeHueSaturation',{'Color':c,'Saturation':1-pallor,'Value':1+.3*pallor}).outputs[0]
     mu=None
     if tattoo: c,mu=tattoo(z,c,x,y,zz)
-    luminance=z.n('ShaderNodeRGBToBW'); z.t.links.new(z.mix(.5+.5*age,im[1],im[2]),luminance.inputs[0]); vo=z.n('ShaderNodeTexVoronoi'); vo.feature='SMOOTH_F1'; vo.inputs['Scale'].default_value=950.; z.t.links.new(r,vo.inputs['Vector']); vo2=z.n('ShaderNodeTexVoronoi'); vo2.feature='DISTANCE_TO_EDGE'; vo2.inputs['Scale'].default_value=420.; z.t.links.new(r,vo2.inputs['Vector'])
-    h=z.m('ADD',z.m('MULTIPLY',luminance.outputs[0],.0030*(.35+age)),z.m('ADD',z.m('MULTIPLY',vo.outputs[0],.00013),z.m('ADD',z.m('MULTIPLY',z.ss(vo2.outputs[0],0.,.25),.00009),z.m('MULTIPLY',no(60.,5.),.0003))))
+    luminance=z.n('ShaderNodeRGBToBW'); z.t.links.new(z.mix(.5+.5*age,im[1],im[2]),luminance.inputs[0]); vo=z.n('ShaderNodeTexVoronoi'); vo.feature='SMOOTH_F1'; vo.inputs['Scale'].default_value=950.; z.t.links.new(r,vo.inputs['Vector']); vo2=z.n('ShaderNodeTexVoronoi'); vo2.feature='DISTANCE_TO_EDGE'; vo2.inputs['Scale'].default_value=860.; z.t.links.new(r,vo2.inputs['Vector'])
+    h=z.m('ADD',z.m('MULTIPLY',luminance.outputs[0],.0030*(.35+age)),z.m('ADD',z.m('MULTIPLY',vo.outputs[0],.00009),z.m('ADD',z.m('MULTIPLY',z.ss(vo2.outputs[0],0.,.25),.00004),z.m('MULTIPLY',no(60.,5.),.0003))))
     bp=z.n('ShaderNodeBump',{'Strength':1.,'Distance':1.}); z.t.links.new(h,bp.inputs['Height']); ro=z.m('ADD',.40,z.m('MULTIPLY',no(38.,4.),.22))
     if mud: k=z.m('MULTIPLY',z.ss(z.m('ADD',zz,z.m('MULTIPLY',no(14.),.22)),mud+.13,mud),.92); c=z.mix(k,c,(.055,.040,.030)); ro=z.m('SUBTRACT',ro,z.m('MULTIPLY',k,.12))
     b=z.n('ShaderNodeBsdfPrincipled',{'Subsurface Weight':.16*(1-.5*pallor),'Subsurface Scale':.011,'Subsurface Radius':(1.,.32+.3*pallor,.16+.3*pallor),'Specular IOR Level':.5,'Coat Weight':sweat,'Coat Roughness':.28}); z.t.links.new(c,b.inputs['Base Color']); z.t.links.new(ro,b.inputs['Roughness']); z.t.links.new(bp.outputs[0],b.inputs['Normal']); z.t.links.new(bp.outputs[0],b.inputs['Coat Normal']); z.t.links.new(b.outputs[0],out); return m
@@ -105,9 +106,10 @@ class Skin:      # tra cuu be mat than o tu the goc
     def front(s,x,z): r=s.bvh.ray_cast(Vector((x,-1,z)),Vector((0,1,0))); return r
     def uvw(s,p):
         q,n,i,_=s.bvh.find_nearest(p); a,b,c=(s.V[k] for k in s.T[i]); v0,v1,v2=b-a,c-a,q-a; d00,d01,d11,d20,d21=v0.dot(v0),v0.dot(v1),v1.dot(v1),v2.dot(v0),v2.dot(v1); D=d00*d11-d01*d01 or 1e-12; v=(d11*d20-d01*d21)/D; w=(d00*d21-d01*d20)/D; U=[s.uv.data[l].uv for l in s.LP[i]]; return U[0]*(1-v-w)+U[1]*v+U[2]*w
-def strand_curves(name,skin,S,r,material,shade=.95,grey=0.,rnd=None,anchor=None):
-    """S: danh sach soi (moi soi list Vector, goc truoc). r: ban kinh goc. bac: ti le soi bac."""
-    rg=np.random.default_rng(7); c=bpy.data.hair_curves.new(name); n=[len(q) for q in S]; c.add_curves(n); P_=np.array([p[:] for q in S for p in q],'f4'); c.attributes['position'].data.foreach_set('vector',P_.ravel()); t=np.concatenate([np.linspace(0,1,k) for k in n]); q=c.attributes.get('radius') or c.attributes.new('radius','FLOAT','POINT'); q.data.foreach_set('value',(r*(1-.85*t**2)).astype('f4'))
+def strand_curves(name,skin,S,r,material,shade=.95,grey=0.,rnd=None,anchor=None,root=1.):
+    """S: danh sach soi (moi soi list Vector, goc truoc). r: ban kinh goc. bac: ti le soi bac.
+    root: sợi ở sát da mảnh còn bao nhiêu phần, để chân tóc không thành mép dày."""
+    rg=np.random.default_rng(7); c=bpy.data.hair_curves.new(name); n=[len(q) for q in S]; c.add_curves(n); P_=np.array([p[:] for q in S for p in q],'f4'); c.attributes['position'].data.foreach_set('vector',P_.ravel()); t=np.concatenate([np.linspace(0,1,k) for k in n]); q=c.attributes.get('radius') or c.attributes.new('radius','FLOAT','POINT'); q.data.foreach_set('value',(r*(1-.85*t**2)*(root+(1-root)*np.minimum(1,t*5))).astype('f4'))
     w=rg.random(len(S)); sc=np.where(w<grey,rg.uniform(.02,.16,len(S)),np.clip(rg.normal(shade,.05,len(S)),0,1)).astype('f4'); a=c.attributes.new('sac','FLOAT','CURVE'); a.data.foreach_set('value',sc); u=c.attributes.new('surface_uv_coordinate','FLOAT2','CURVE'); u.data.foreach_set('vector',np.array([(anchor if anchor is not None and i>=anchor[2] else skin.uvw(q[0]))[:2] for i,q in enumerate(S)],'f4').ravel())
     c.surface=skin.b; c.surface_uv_map=skin.uv.name; c.materials.append(material); o=bpy.data.objects.new(name,c); bpy.context.collection.objects.link(o); skin.b.add_rest_position_attribute=True; m=o.modifiers.new('theo','NODES'); m.node_group=_curves_group(); return o
 HAIRLINE=[(0,-.031),(12,-.029),(26,-.020),(38,-.027),(50,-.050),(58,-.078),(66,-.112),(73,-.138),(82,-.146),(89,-.116),(104,-.112),(110,-.148),(135,-.186),(180,-.200)]      # duong chan toc: (goc tu tran, do sau duoi dinh dau)
@@ -129,17 +131,28 @@ def topknot_tie(rig,skin,color=(.105,.013,.011)):      # day vai quan hai vong o
     G=armor.Merger(types.SimpleNamespace(rig=rig),rig.name+'_daybui',people.flat_mat('day_bui',color,.75)); c=_topknot_seat(skin); q=np.linspace(0,2*math.pi,36,endpoint=False); e=np.linspace(0,2*math.pi,9)
     for z0 in(.0018,.0066): G.add(np.concatenate([np.stack([c.x+np.sin(q)*(.0205+.0027*math.cos(t)),c.y-np.cos(q)*(.0205+.0027*math.cos(t)),q*0+c.z+z0+.0027*math.sin(t)],-1) for t in e]),armor.grid_faces(36,9,True),None,[('head',1.)])
     return G.build()
+def _hairline_waver(an):
+    """Chân tóc thật không thẳng: nhấp nhô vài milimét, không đều. an: góc quanh đầu; trả về độ lệch cao, mét."""
+    return .0030*math.sin(an*9)+.0024*math.sin(an*22+1.3)+.0017*math.sin(an*39+.6)
 def topknot(name,skin,rnd,n=15000,grey=0.):      # toc chai nguoc, bui tren dinh dau (tranh 1363: vua bui toc)
     bun=_topknot_seat(skin); db=(bun-skin.cc).normalized(); S=[]
     for _ in range(n):
-        an=rnd.random()*math.tau; d0=_scalp_point(skin,an,0,.004-abs(rnd.gauss(0,.006))+.003*math.sin(an*9)); th=d0.angle(db); t0=max(0,rnd.random()*1.25-.35)*.75; h1=rnd.uniform(.0015,.0050); lo=rnd.gauss(0,.0016) if rnd.random()>.05 else rnd.gauss(0,.007); Q=[]; ph=rnd.random()*6
+        an=rnd.random()*math.tau; d0=_scalp_point(skin,an,0,.007-abs(rnd.gauss(0,.0085))+_hairline_waver(an)); th=d0.angle(db); t0=max(0,rnd.random()*1.25-.35)*.75; h1=rnd.uniform(.0015,.0050); lo=rnd.gauss(0,.0016) if rnd.random()>.05 else rnd.gauss(0,.007); Q=[]; ph=rnd.random()*6
         for i in range(9):
-            u=i/8; t=t0+(1-t0)*u; d=((d0*math.sin((1-t)*th)+db*math.sin(t*th))/math.sin(th)).normalized(); sd=Vector((math.cos(an),math.sin(an),0)); Q.append(skin.cc+d*(_ellipse_distance(skin,d)+.0006+h1*math.sin(math.pi*min(1,u*1.1+.02))**.6)+sd*(lo*math.sin(u*math.pi)+.0008*math.sin(u*9+ph)))
+            u=i/8; t=t0+(1-t0)*u; d=((d0*math.sin((1-t)*th)+db*math.sin(t*th))/math.sin(th)).normalized(); sd=Vector((math.cos(an),math.sin(an),0)); Q.append(skin.cc+d*(_ellipse_distance(skin,d)+(-.0003 if i==0 else .0006+h1*math.sin(math.pi*min(1,u*1.1+.02))**.6))+sd*(lo*math.sin(u*math.pi)+.0008*math.sin(u*9+ph)))
         S.append(Q)
     n0=len(S); u0=_anchor(skin,bun); anchor=(u0[0],u0[1],n0)
     for _ in range(2600):
         a=rnd.random()*6.283; b_=rnd.uniform(.5,1.2)*rnd.choice((1,1,1,-1)); r0=rnd.uniform(.0195,.0255); S.append([bun+Vector((math.cos(a+k*.5*b_)*r0*r_,math.sin(a+k*.5*b_)*r0*r_,-.003+.0068*k)) for k,r_ in enumerate((.76,.90,1.10,1.15,1.03,.72,.24))])
-    return strand_curves(name+'_toc',skin,S,.00016,hair_material(),grey=grey,anchor=anchor)
+    return strand_curves(name+'_toc',skin,S,.00016,hair_material(),grey=grey,anchor=anchor,root=.45)
+def hairline_down(name,skin,rnd,n=5200,grey=0.):
+    """Tóc tơ dọc chân tóc: mảnh, ngắn, thưa dần xuống trán và thái dương. Thiếu lớp này thì mép tóc thẳng như mép mũ."""
+    bun=_topknot_seat(skin); db=(bun-skin.cc).normalized(); S=[]
+    while len(S)<n:
+        an=rnd.uniform(-1.75,1.75); drop=abs(rnd.gauss(0,.0095)); d0=_scalp_point(skin,an,0,.003+_hairline_waver(an)-drop); th=d0.angle(db)
+        reach=rnd.uniform(.008,.024)*(1-.6*min(1,drop/.022))/(th*.1); lean=rnd.gauss(0,.0022); side=Vector((math.cos(an),math.sin(an),0)); lift=rnd.uniform(.0006,.0022)
+        S.append([skin.cc+(d:=((d0*math.sin((1-t)*th)+db*math.sin(t*th))/math.sin(th)).normalized())*(_ellipse_distance(skin,d)-.0003+lift*math.sin(u*2.4))+side*(lean*u*u) for u in(0,.25,.5,.75,1) for t in(u*reach,)])
+    return strand_curves(name+'_toc_to',skin,S,.00009,hair_material(),grey=grey)
 def cropped_hair(name,skin,rnd,length=.060,n=15000,grey=0.):      # toc cat ngang tai (tranh 1363: phu khieng vong)
     S=[]
     for _ in range(n):
@@ -226,7 +239,7 @@ def character(name,M,pose_name='stand',pose_spec=None,seed=0,detail=True,tattoo=
     if tattoo: map_tattoos(rig,b,skin,**(tattoo if isinstance(tattoo,dict) else {})); tattoo=tattoo_ink
     b.data.materials.clear(); b.data.materials.append(skin_material(name+'_da',M['age'],M['tone'],sweat,tattoo,mud,pallor=M.get('pallor',0.)))
     s=b.modifiers.new('sub','SUBSURF'); s.levels=s.render_levels=2 if detail else 1
-    grey=M.get('grey',0.); silver_scalp(b,skin,b.data.materials[0]) if grey>.9 else None; H=[{'topknot':topknot,'cropped':cropped_hair}[M['hair']](name,skin,rnd,grey=grey*.8 if grey<.9 else .985)] if M.get('hair') else []
+    grey=M.get('grey',0.); silver_scalp(b,skin,b.data.materials[0]) if grey>.9 else None; H=[{'topknot':topknot,'cropped':cropped_hair}[M['hair']](name,skin,rnd,grey=grey*.8 if grey<.9 else .985)] if M.get('hair') else []; H+=[hairline_down(name,skin,rnd,grey=grey*.8 if grey<.9 else .985)] if M.get('hair')=='topknot' else []
     [setattr(k,'value',0.) for o in(b,ey,*[q[0] for q in parts]) for k in o.data.shape_keys.key_blocks[1:]]
     H+=[eyebrows(name,skin,rnd,M.get('brows',1.),M.get('slant',.5),grey*.5 if grey<.9 else .86)]; q=beard(name,skin,rnd,grey=grey,**M['beard']) if M.get('beard') else None; H+=[q] if q else []; topknot_tie(rig,skin) if M.get('hair')=='topknot' else None
     for h in H: h.parent=rig
