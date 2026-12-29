@@ -42,11 +42,12 @@ python $E/tools/check_cameras.py pursuit-chase            # đo nhòe, lia, nghi
 
 # xem chuyển động cỡ nhỏ: chỗ lộ ra đèn chớp, vật giật mà ảnh tĩnh không thấy
 python $E/tools/preview_motion.py tide_rising-half        # không nêu góc máy thì làm hết phần lịch sử, mất vài giờ
-scripts/preview_flight.sh all=1 out=motion/intro pct=36 spp=5 every=2 blur=0   # đoạn mở đầu; đoạn kết: film=ending out=motion/ending
+scripts/preview_flight.sh all=1 out=motion/intro pct=60 spp=6 every=2 blur=0   # đoạn mở đầu; đoạn kết: film=ending out=motion/ending
 python $E/tools/check_motion.py                           # tự dò chỗ chớp, chỗ giật
 
 # cả phim
 python $E/edit.py draft                                   # bản nháp, ghép từ bản xem chuyển động và khung thử
+python $E/edit.py draft part1.mp4 --until 127             # chỉ ghép tới giây 127
 python $E/tools/render_shots.py --plan                    # còn thiếu bao nhiêu khung
 python $E/tools/render_shots.py                           # dựng bản cuối, ngắt lúc nào cũng chạy tiếp được
 python $E/edit.py final                                   # ghép bản cuối 1280×720
@@ -73,7 +74,7 @@ Tượng và nhà cửa được đo từ ảnh Mapillary, OpenStreetMap và ả
 
 | Thư mục | Nội dung |
 |---|---|
-| `lib/` | Dùng chung cho mọi tập: `heroes` nhân vật, `armor` giáp và vải, `acting` diễn xuất, `soldiers` quân, `boats` thuyền, `people` tư thế, `core` ánh sáng và nước, `node_builder` `shadernodes` `geonodes` vật liệu, `animate` khóa hình, `shotlist` bảng dựng |
+| `lib/` | Dùng chung cho mọi tập: `heroes` nhân vật, `armor` giáp và vải, `acting` diễn xuất, `soldiers` quân, `boats` thuyền, `people` tư thế, `striking` vung vồ và cầm dụng cụ, `core` ánh sáng và nước, `node_builder` `shadernodes` `geonodes` vật liệu, `animate` khóa hình, `shotlist` bảng dựng |
 | `scripts/` | Lệnh chạy Blender |
 | `ep01_tran_hung_dao/storyboard.py` | Bảng dựng: chỗ duy nhất quyết định thứ tự, độ dài, lời và chữ |
 | `ep01_tran_hung_dao/edit.py` | Ghép phim: hình, màu, chữ |

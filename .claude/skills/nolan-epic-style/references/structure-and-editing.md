@@ -110,7 +110,9 @@ Ghi chỗ mắt người xem đang nhìn ở khung cuối và chỗ có chủ th
 - Lời không tả hình đang thấy. Lời đi trước hoặc đi sau hình một nhịp, nói điều hình không nói được.
 - Câu ngắn, danh từ cụ thể, động từ mạnh. Không tính từ ca ngợi: để hình làm việc đó.
 - Câu trích lấy từ chính sử, ghi nguồn trên hình, giữ dưới hai dòng. Không diễn lại lời trích bằng lời kể.
-- Chữ báo nơi chốn chỉ ở lần đầu mỗi mạch; tối đa ba thứ: nơi, năm, độ dài.
+- Chữ báo nơi chốn chỉ ở lần đầu mỗi mạch; tối đa ba thứ: nơi, năm, độ dài. Năm to, chú thích nhỏ: phim nhảy thời gian mà người xem không kịp thấy năm là lạc.
+- Mỗi dòng chữ đặt vào góc trống và phẳng của **chính khung hình ấy** (`place(..., spot=, dark=)`), không cố định một góc cho cả phim. Nền tối chữ sáng, nền sáng chữ sẫm; phải viền đen quanh chữ thì nghĩa là đặt sai chỗ. Thử chữ trên đủ khung đầu và khung cuối, vì máy đang đi.
+- Tựa phim đặt vào khung có một khoảng trống thật, đúng chỗ nhân vật nhìn hoặc chỉ tới. Tập 1 để tựa ở đầu ngón tay bức tượng, ngay sau câu hỏi ông đang chỉ cái gì: tựa phim thành câu trả lời. Đừng đè tựa lên mây, lá, đám đông.
 - Chữ trên hình đọc kịp: dưới 17 ký tự mỗi giây, dưới 42 ký tự mỗi dòng.
 - Thông tin khảo cổ, tên bãi cọc, số liệu tranh cãi: đưa vào phần tư liệu cuối phim, không để giữa hành động.
 
@@ -121,10 +123,12 @@ Ghi chỗ mắt người xem đang nhìn ở khung cuối và chỗ có chủ th
 3. Cú máy ngắn dần, máy gần người dần. Trong trận đánh, người xem chỉ thấy một góc; địa hình đã được cho thấy rõ từ trước khi nổ ra.
 4. Ký ức chớp về hai đến bốn lần, mỗi lần một hình đã gieo.
 5. Cắt sang cú dài, lặng. Đây là chỗ người xem hiểu.
+6. Cú va lớn nhất phải thấy được từ phía người chịu nó: vào hẳn bên trong (khoang tàu, trong nhà, trong hầm), giữ yên vài khung cho người xem kịp thấy chỗ ấy bình thường, rồi mới vỡ. Một người, một nguồn sáng ngay sau chỗ vỡ. Từ ngoài nhìn vào thì chỉ thấy hai vật chạm nhau.
 
 ## 10. Duyệt
 
 - Ráp bản câm từ ảnh tĩnh ngay khi có bảng dựng, xem hết một mạch, không dừng.
+- Ráp lại lần nữa từ bản xem chuyển động (nhỏ, không nhòe). Xem từng khung quanh mỗi lúc có vật chạm vật: vồ chạm cọc, mũi tên ghim, thuyền đâm. Đó là chỗ ảnh tĩnh đẹp mà phim sai.
 - Tắt chữ và lời rồi xem lại. Vẫn theo được ai đang làm gì thì hình đã đủ.
 - Với từng cú: bỏ đi thì mất gì? Không mất gì thì bỏ.
 - Xem với một người chưa biết chuyện. Ghi lúc họ rời mắt, không ghi điều họ khen.

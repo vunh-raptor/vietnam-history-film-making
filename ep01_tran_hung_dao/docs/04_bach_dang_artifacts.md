@@ -48,6 +48,7 @@ Ba điểm khác với hình ảnh quen thuộc trên phim, tranh:
 | 20 | Vồ đóng cọc (Yên Giang 1976) | Đoạn gỗ được **đoán** là vồ [3] | Cảnh đóng cọc | ○ |
 | 21 | Gốm men trắng ngà, men nâu thế kỷ 13–14; mảnh men ngọc Tống (Đồng Má Ngựa) | 107 mảnh sành, gốm, nhiều niên đại [3] | Đồ dùng trên thuyền Đại Việt | ○ |
 | 22 | Xích sắt chắn sông | Đoạn Toàn thư chép trận 1288 không nhắc tới. Chữ "xích sắt" trong Toàn thư nằm ở chuyện khoảng năm 1241–1242, khi phía Tống chặn sông. Không có hiện vật ở Bạch Đằng | **Không dựng** | – |
+| 23 | Trong khoang tàu Nguyên | Xác tàu Takashima có vách ngăn kín nước, ván đóng đinh sắt, và rất nhiều vò chứa đủ cỡ, làm vội và thô [10] | Cảnh `ship_hold`: một khoang có vách ngăn, hàng vò sành dọc mạn. Khoang dựng **dài hơn thật** (khoảng 7 m) để thấy đủ người và cọc; màu men, cách xếp vò, bao lương, thang, đèn là phỏng đoán | ◐ |
 
 ## 4. Đường sáng trên bản đồ
 
@@ -89,7 +90,7 @@ Một con chim Lạc bay cùng máy quay qua Sài Gòn chiều nay. Trước h�
 
 | Cảnh (nguồn khung) | Có nguồn | Phim tự thêm |
 |---|---|---|
-| Đóng cọc ban đêm (`stake_driving`, `stake_field`, `general_waiting`, `tide_rising-bare`) | Toàn thư q.5: *trước đó* vương đã cắm cọc, phủ cỏ lên trên | **Đêm, lửa đuốc, số người, việc ông có mặt**. Sử không ghi đóng cọc ngày nào, giờ nào. Phim cho làm lúc nước cạn ban đêm vì chỉ khi ấy bãi mới trơ ra; trăng thượng tuần ở phía tây là tính theo lịch |
+| Đóng cọc ban đêm (`stake_driving`, `stake_field`, `general_waiting`, `tide_rising-bare`) | Toàn thư q.5: *trước đó* vương đã cắm cọc, phủ cỏ lên trên | **Đêm, lửa đuốc, số người, sàn ván kê cho người vung vồ, việc ông có mặt**. Sử không ghi đóng cọc ngày nào, giờ nào. Phim cho làm lúc nước cạn ban đêm vì chỉ khi ấy bãi mới trơ ra; trăng thượng tuần ở phía tây là tính theo lịch |
 | Nước lên che cọc (`tide_rising`) | Mực nước theo trạm Đồ Nghi (mục 10) | Một chỗ đứng cố định, giờ đỉnh triều |
 | Lời trối của cha, 1251 (`father_room`, `father_hands`, `father_son`) | Toàn thư q.6: cha cầm tay con mà trối; con để trong lòng nhưng không cho là phải. Việc cha "hận vua": sử chép An Sinh vương có hiềm khích từ trước với vua, trong lòng uất ức | Nhà bên hồ sen, ban đêm, một ngọn nến. Sử không tả nơi chốn. Giường, chiếu cói, chăn gấm hoa nhỏ là đồ dùng phỏng theo lối cổ, không theo hiện vật nào |
 | Phục binh sáng sớm (`dawn_ambush`) | Toàn thư, Nguyên sử: có phục binh, đánh từ giờ Mão | Chỗ nấp trong rừng đước, sương |
@@ -98,11 +99,11 @@ Một con chim Lạc bay cùng máy quay qua Sài Gòn chiều nay. Trước h�
 | Hai vua lánh giặc, cây gậy bịt sắt (`royal_boat`, `iron_tip`, `under_hull-sinking_tip`) | Toàn thư q.5: ông theo hầu, tay cầm gậy có bịt sắt, ai cũng liếc nhìn; ông rút mũi sắt ném đi, chỉ chống gậy không | Chỗ xảy ra là trên thuyền; mũi sắt rơi xuống nước. Hình mũi sắt (nhọn dài, có gờ, ống tra cán) là phỏng đoán |
 | Nhử giặc (`decoy`, `pursuit`) | Toàn thư q.5: nhân lúc triều lên thì khiêu chiến rồi giả thua | Khoảng cách, số thuyền |
 | Hỏi hai gia nô (`campfire`) | Toàn thư q.6 chép câu hỏi và câu trả lời; ông cảm động rơi nước mắt | Bên đống lửa, ban đêm, năm nào: sử không ghi. Phim chọn đêm rằm tháng Giêng năm Đinh Hợi (2/3/1287) để có trăng thật: phương vị 103°, cao 21° lúc 20 giờ 24 |
-| Tàu mắc cọc (`under_hull`, `ship_strikes`, `hull_on_stakes`) | Toàn thư: nước rút, thuyền giặc mắc cả lại | Cọc xuyên vào thân tàu nhìn từ dưới nước |
+| Tàu mắc cọc (`under_hull`, `ship_hold`, `ship_strikes`, `hull_on_stakes`) | Toàn thư: nước rút, thuyền giặc mắc cả lại | Cọc xuyên vào thân tàu nhìn từ dưới nước; cả cảnh trong khoang (hình khoang, chỗ thủng, người thủy thủ, ngọn đèn): sử không tả |
 | Ông ra lệnh, phục binh đánh ra (`general_order`, `ambush_closes`, `arrow_storm`) | Nguyên sử: thuyền đối phương tập trung lớn, tên bắn như mưa | Ông đứng trên thuyền chỉ gươm. **Sử không ghi ông đứng ở đâu trong trận** |
 | Sông đỏ (`red_river`) | Toàn thư q.5: nước sông vì thế đỏ hết | Mức độ đỏ là lời sử, phim để nước đỏ sẫm trong nắng tắt, không quay cận xác người |
 | Ngựa đá lấm bùn (`stone_horses`) | Toàn thư q.5: dâng tù binh ở Chiêu Lăng, chân ngựa đá đều dính bùn. Chiêu Lăng là lăng Trần Thái Tông, vị vua mà cha ông hiềm khích | Hình dáng ngựa, hàng ngựa. Sử **không** nói chính ông dâng tù binh, nên lời kể cũng không nói vậy |
-| Lời dặn cuối, 1300 (`last_counsel`) | Toàn thư q.6: vua tới nhà hỏi kế; ông trả lời "khoan thư sức dân…" | Buổi sáng sương, ngọn nến, bàn tay mở. Sử ghi ông đang ốm nằm; phim cho ông ngồi tựa, tóc râu bạc trắng |
+| Lời dặn cuối, 1300 (`last_counsel`) | Toàn thư q.6: vua tới nhà hỏi kế; ông trả lời "khoan thư sức dân…" | Nhà bên hồ sen, bờ đầm có cây, sương trắng, ngọn nến, bàn tay mở. Sử ghi ông đang ốm nằm; phim cho ông ngồi tựa, tóc râu bạc trắng |
 | Bức tượng chỉ xuống mặt nước (`ending`) | Tượng thật ở công trường Mê Linh chỉ tay về phía sông | Ý nghĩa "ông chỉ con nước" là **cách hiểu của phim**, không phải lời của tác giả tượng |
 
 ## 5. Vị trí

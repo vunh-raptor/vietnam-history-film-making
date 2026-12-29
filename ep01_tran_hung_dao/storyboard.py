@@ -17,28 +17,29 @@ from shotlist import FPS, Shot, card, needed, place, quote, say, spoken, timelin
 
 TOAN_THU_5 = "Đại Việt sử ký toàn thư, Bản kỷ q.5"
 TOAN_THU_6 = "Đại Việt sử ký toàn thư, Bản kỷ q.6"
+SERIES = "Những con đường mang tên người  ·  Tập 1"
 
 # ------------------------------------------------------------------ 1. hôm nay
 TODAY = [
     Shot("intro", 1, 120, "today", "chim Lạc bay cạnh máy", "chiều muộn trên sông Sài Gòn, không một bóng người",
-         "mở phim", [place(.8, "SÀI GÒN, HÔM NAY")], fade_in=1.5),
+         "mở phim", [place(.8, "SÀI GÒN, HÔM NAY", spot="bottom left")], fade_in=1.5),
     Shot("intro", 121, 206, "today", "chim Lạc bay cạnh máy", "bóng chim trên mặt cầu: có thứ đang bay cùng ta", "cùng hướng bay"),
     Shot("intro", 327, 216, "today", "chim Lạc", "chim hiện ra trong tòa nhà gương", "bóng → hình phản chiếu"),
     Shot("intro", 543, 192, "today", "chim Lạc bay cạnh máy", "con đường không người, lá rơi, nắng xiên", "cùng hướng bay",
          [say(1.2, "Người Sài Gòn gọi tên ông mỗi ngày,/để chỉ đường.")]),
     Shot("intro", 735, 300, "today", "người đứng dưới chân tượng", "tượng hiện từ dáng đen tới mặt; bàn tay chỉ xuống sông",
-         "hết đường → người đứng cuối đường", [say(6.2, "Ít ai hỏi ông đang chỉ cái gì.")]),
-    Shot("earth", 1, 216, "today", "thứ bàn tay chỉ tới", "chỗ ông chỉ ở rất xa: một khúc sông phía bắc", "tay chỉ xuống → rơi xuống",
-         [card(1.2, "CON NƯỚC BẠCH ĐẰNG", 5.4, "Title"), card(2.2, "Những con đường mang tên người  ·  Tập 1", 4.4, "TitleSub")]),
+         "hết đường → người đứng cuối đường",
+         [say(5.6, "Ít ai hỏi ông đang chỉ cái gì."), card(8.7, "CON NƯỚC/BẠCH ĐẰNG", 3.75, "Title", SERIES)]),  # tựa phim nằm ngay đầu ngón tay ông
+    Shot("earth", 1, 216, "today", "thứ bàn tay chỉ tới", "chỗ ông chỉ ở rất xa: một khúc sông phía bắc", "tay chỉ xuống → rơi xuống"),
 ]
 
 # ------------------------------------------------------------------ 2. đêm, nước cạn
 NIGHT = [
-    Shot("stake_driving-mallet", 16, 44, "tide", "người đóng cọc", "gỗ giáng xuống đầu cọc, trong lửa đuốc", "rơi xuống → giáng xuống"),
+    Shot("stake_driving-mallet", 16, 44, "tide", "người đóng cọc", "gỗ giáng xuống đầu cọc, trong lửa đuốc; người giữ cọc nhắm mắt", "rơi xuống → giáng xuống"),
     Shot("stake_driving-back", 48, 96, "tide", "người đóng cọc", "cả một rừng đuốc: hàng trăm người cùng làm việc này", "đầu cọc → người vung vồ",
-         [place(.5, "SÔNG BẠCH ĐẰNG, 1288/những đêm trước trận đánh", 4.0)]),
+         [place(.5, "SÔNG BẠCH ĐẰNG, 1288", "những đêm trước trận đánh", 4.0, "top right")]),
     Shot("stake_field-among", 1, 132, "tide", "một người đi giữa bãi", "cọc dày, vót nhọn, đóng ngay lòng sông cạn", "lưng người → chỗ người ấy bước vào"),
-    Shot("stake_driving-foot", 70, 60, "tide", "người đóng cọc", "bùn, chân trần, cọc lún thêm một nhát", "đi → chân trong bùn"),
+    Shot("stake_driving-foot", 70, 60, "tide", "người đóng cọc", "từ sát mặt bùn nhìn lên: hai người, một cây cọc, lún thêm một nhát", "cả bãi cọc → một cây cọc"),
     Shot("tide_rising-bare", 1, 108, "tide", "người đứng trên bờ bãi", "nước đang cạn tới đáy, cọc trơ hết", "một cọc → cả bãi"),
     Shot("general_waiting-back", 1, 120, "tide", "Trần Hưng Đạo, từ sau lưng", "có một người đứng nhìn tất cả, không nói", "bãi cọc → người nhìn bãi cọc"),
     Shot("general_waiting-hands", 60, 60, "tide", "Trần Hưng Đạo", "tay đặt trên chuôi gươm, không siết", "lưng → tay"),
@@ -48,7 +49,7 @@ NIGHT = [
 # ------------------------------------------------------------------ 3. 1251
 DEATHBED = [
     Shot("father_room-candle", 1, 84, "life", "người con", "một ngọn nến, một căn phòng im", "ngọn đuốc soi mặt → ngọn nến",
-         [place(.6, "1251/ba mươi bảy năm trước", 3.6)]),
+         [place(.6, "1251", "ba mươi bảy năm trước", 3.6)]),
     Shot("father_room-son_back", 1, 132, "life", "người con, từ sau vai", "người cha đang hấp hối nắm tay con", "nến → người quỳ bên nến",
          [say(.5, "Cha ông là anh ruột nhà vua,/và hận vua cho tới lúc chết.")]),
     Shot("father_hands-hands", 1, 84, "life", "người con", "tay cha siết lấy tay con", "người → tay"),
@@ -70,14 +71,14 @@ WAITING = [
     Shot("dawn_ambush-boat", 1, 132, "tide", "người chèo thuyền nấp dưới rừng đước", "họ đang nấp, đang đợi", "mặt nước → người trên mặt nước"),
     Shot("dawn_ambush", 40, 84, "tide", "người trên thuyền bên cạnh", "cả đoàn thuyền giấu trong sương", "một thuyền → nhiều thuyền"),
     Shot("parade-ranks", 1, 108, "life", "một người lính trong hàng", "có lúc ông đứng trên cao, trước cả đạo quân", "lưng người chờ → lưng người lính",
-         [place(.5, "1284/duyệt binh ở Đông Bộ Đầu", 3.6)]),
+         [place(.5, "1284", "duyệt binh ở Đông Bộ Đầu", 3.6, "bottom left")]),
     Shot("parade-general", 112, 72, "life", "người lính ngước nhìn", "gươm giơ lên ngược nắng", "nhìn lên → người được nhìn"),
     Shot("tattooed_ranks-tattoo", 30, 48, "life", "đồng đội đứng cạnh", "hai chữ Sát Thát trên cánh tay", "gươm giơ → tay giơ"),
     Shot("tattooed_ranks-row", 84, 60, "life", "đồng đội đứng cạnh", "cả hàng cùng thét", "một tay → cả hàng"),
     Shot("fleet_at_sea-low", 1, 108, "tide", "dân chài thấp dưới mặt sóng", "thứ họ phải chống: buồm kín chân trời", "tiếng thét → cái họ thét vào"),
     Shot("dawn_ambush-boat", 121, 60, "tide", "người chèo", "vẫn đợi", "ồn → lặng"),
     Shot("royal_boat-watch", 1, 144, "life", "nhà vua trẻ, sau vai", "người giữ binh quyền là con của kẻ hận vua", "ngồi thuyền đợi → ngồi thuyền trốn",
-         [place(.4, "1285/hai vua lánh giặc", 3.0), say(1.6, "Lúc này binh quyền cả nước/nằm trong tay ông.")]),
+         [place(.4, "1285", "hai vua lánh giặc", 3.0, dark=True), say(1.6, "Lúc này binh quyền cả nước/nằm trong tay ông.")]),
     Shot("royal_boat-glance", 20, 84, "life", "nhà vua", "vua liếc cây gậy bịt sắt", "vật bị nhìn → người nhìn",
          [say(.2, "Ai cũng liếc nhìn cây gậy bịt sắt.")]),
     Shot("iron_tip-hands", 58, 66, "life", "Trần Quốc Tuấn", "ông rút mũi sắt ra, ném đi", "ánh nhìn → vật bị nhìn"),
@@ -103,9 +104,10 @@ QUESTION = [
 
 # ------------------------------------------------------------------ 7. cao trào
 CLIMAX = [
-    Shot("under_hull", 118, 48, "tide", "dưới thân tàu", "cọc xuyên vào thân tàu", "nhú lên → đâm vào"),
-    Shot("ship_strikes", 66, 54, "tide", "người trên thuyền nấp", "con tàu khựng lại", "dưới nước → trên mặt nước"),
-    Shot("tide_rising-emptied", 1, 84, "tide", "người đứng trên bờ bãi", "nước rút hẳn, cọc lại trơ ra: đúng chỗ đứng đêm ấy", "tàu khựng → nước bỏ đi"),
+    Shot("under_hull", 107, 21, "tide", "dưới thân tàu", "thân tàu sà xuống đúng đầu cọc", "nhú lên → sắp chạm"),
+    Shot("ship_hold", 6, 41, "tide", "sau lưng một thủy thủ trong khoang tối", "khoang tàu yên một nhịp, rồi cọc xuyên qua ván đáy, nước ùa vào", "sắp chạm → yên bên trong → vỡ"),
+    Shot("ship_strikes", 66, 54, "tide", "người trên thuyền nấp", "con tàu khựng lại", "trong khoang → trên mặt nước"),
+    Shot("tide_rising-emptied", 1, 72, "tide", "người đứng trên bờ bãi", "nước rút hẳn, cọc lại trơ ra: đúng chỗ đứng đêm ấy", "tàu khựng → nước bỏ đi"),
     Shot("general_order-arm", 70, 48, "tide", "người lính cạnh Hưng Đạo Vương", "tay gươm chỉ thẳng", "nước cạn → lệnh"),
     Shot("general_order-back", 96, 60, "tide", "sau vai Hưng Đạo Vương", "ông chỉ đoàn tàu mắc cạn", "tay chỉ → thứ được chỉ"),
     Shot("ambush_closes-oars", 1, 54, "tide", "người chèo", "thuyền lao ra", "lệnh → mái chèo"),
@@ -130,7 +132,7 @@ AFTER = [
     Shot("stone_horses-rows", 1, 120, "life", "người đi dọc hàng ngựa đá", "như thể vị vua ấy cũng ra trận", "một chân → cả hàng",
          [say(.4, "Người ta thấy chân ngựa đá trước lăng/đều lấm bùn.")]),
     Shot("last_counsel-king_back", 1, 120, "life", "nhà vua, từ sau vai", "giờ ông là người nằm đó; người quỳ là vua", "lăng vua → giường ông",
-         [place(.5, "1300", 2.6)]),
+         [place(.5, "1300", seconds=2.6, spot="top right")]),
     Shot("last_counsel-face", 70, 144, "life", "nhà vua nhìn ông", "lời trối của ông: không phải cho ông, cho dân", "người nghe → người nói",
          [quote(.2, "“Khoan thư sức dân, làm kế sâu rễ bền gốc,/đó là thượng sách giữ nước.”", TOAN_THU_6)]),
     Shot("last_counsel-hands", 190, 84, "life", "nhà vua", "bàn tay mở, không nắm tay ai", "miệng nói → tay"),
@@ -144,7 +146,7 @@ ENDING = [
          [say(.5, "Và chưa một lần làm theo.")]),
     Shot("ending", 145, 192, "today", "theo hướng tay chỉ", "nước đang chảy; con chim ra khỏi gương, dang cánh giữa mặt trời", "tay chỉ → thứ được chỉ", fade_out=2.0),
     Shot("black", 1, 336, "today", "người xem", "nguồn sử liệu và phần dựng thêm", "hết phim", [
-        card(.8, "CON NƯỚC BẠCH ĐẰNG/{\\fs26}Những con đường mang tên người  ·  Tập 1", 4.6),
+        card(.8, "CON NƯỚC BẠCH ĐẰNG", 4.6, note=SERIES),
         card(6.0, "{\\b1}Tư liệu{\\b0}/Đại Việt sử ký toàn thư, Bản kỷ q.5–6  ·  Nguyên sử q.166  ·  Lê Thị Liên và cộng sự, 2011"
                   "/Bãi cọc Yên Giang, Đồng Vạn Muối, Đồng Má Ngựa (Quảng Ninh)  ·  Bản dịch câu trích: dự án"
                   "/Ảnh vệ tinh: Sentinel-2 cloudless 2016 của EOX (CC BY 4.0), NASA Blue Marble và VIIRS  ·  Độ cao: Terrain Tiles"

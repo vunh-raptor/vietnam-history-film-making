@@ -121,7 +121,7 @@ def check(times, total, fps, minutes):
     for a, q in lines:
         if q.style not in ("Sub", "Quote", "Loc"):
             continue
-        rows = clean(q.text).split("/")
+        rows = clean(q.text).split("/") + [r for r in [getattr(q, "note", "")] if r]
         speed = sum(map(len, rows)) / max(q.length, .1)
         if speed > CHARS_PER_SECOND:
             say(a * fps, f"chữ đọc không kịp, {speed:.0f} ký tự/giây: “{rows[0][:40]}”")

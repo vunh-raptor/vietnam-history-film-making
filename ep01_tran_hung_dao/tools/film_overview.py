@@ -62,7 +62,7 @@ def main():
         sheet.paste(Image.fromarray(cv2.resize(im, (w, h), interpolation=cv2.INTER_AREA)[..., ::-1]), (x, y))
         clock = start / board.FPS
         draw.text((x, y + h + 3), f"{number}   {int(clock // 60)}:{int(clock % 60):02d}   {shot.seconds:.1f} giây".replace(".", ","), font=small, fill=DIM)
-        said = " ".join(l.spoken or l.text.replace("/", " ") for l in shot.lines if l.style in ("Sub", "Quote", "Loc", "Title"))
+        said = " ".join(l.spoken or l.shown for l in shot.lines if l.style in ("Sub", "Quote", "Loc", "Title"))
         lines = textwrap.wrap(said, round(w / (w * .036) * 1.9))[:3]
         draw.multiline_text((x, y + h + 5 + round(w * .040)), "\n".join(lines), font=body, fill=INK, spacing=2)
     out = os.path.join(here, a.out)

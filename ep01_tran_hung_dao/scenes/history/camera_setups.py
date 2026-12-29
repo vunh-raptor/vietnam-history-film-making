@@ -33,12 +33,12 @@ ROUTES = []  # đường đi của các thuyền trong cảnh, do hàm dàn cả
 # ---------------------------------------------------------------- điểm đặt máy
 def field_at(u, v, up):
     """Điểm trong bãi cọc: u dọc bãi, v ngang bãi, up mét trên mặt bùn."""
-    x, y = at(u, v)
+    x, y = field_point(u, v)
     return x, y, float(bed(x, y)[0]) + up
 
 
 def over_water(u, v, z):
-    x, y = at(u, v)
+    x, y = field_point(u, v)
     return x, y, z
 
 
@@ -51,11 +51,11 @@ def beside(origin, facing_az):
 def aboard(route, eye, target, lens, focus=None):
     """Máy đặt trên thuyền đang đi. eye, target: ((đầu cú), (cuối cú)), trục thuyền: x sang trái, y về lái, z từ mặt nước."""
     keys, points = [k[0] for k in route], np.array([k[1:3] for k in route], float)
-    where = PCH(keys, points, axis=0) if len(route) > 2 else (lambda f: points[0] + (points[1] - points[0]) * (f - keys[0]) / (keys[1] - keys[0]))
+    where = pchip(keys, points, axis=0) if len(route) > 2 else (lambda f: points[0] + (points[1] - points[0]) * (f - keys[0]) / (keys[1] - keys[0]))
     eye, target = (v if isinstance(v[0], tuple) else (v, v) for v in (eye, target))
 
     def at_frame(f):
-        t = np.clip((f - 1) / (NF - 1), 0, 1)
+        t = np.clip((f - 1) / (FRAME_COUNT - 1), 0, 1)
         p, z = where(float(f)), WATER[f - 1] + .03 * math.sin(f / 13)
         ahead = where(min(f + 6., keys[-1])) - where(max(f - 6., keys[0]))
         ahead = ahead / np.hypot(*ahead)
@@ -69,12 +69,12 @@ def aboard(route, eye, target, lens, focus=None):
 
 def riding(boat, eye, target, lens, focus=None):
     """Máy buộc vào thân thuyền, nhấp nhô cùng người trên thuyền: cho cận cảnh. Tọa độ theo trục thuyền như aboard."""
-    curves = {(c.data_path, c.array_index): c for c in C.fcurves(who(boat))}
+    curves = {(c.data_path, c.array_index): c for c in core.fcurves(who(boat))}
 
     def at_frame(f):
         place, turn = ([curves[path, i].evaluate(f) for i in range(3)] for path in ("location", "rotation_euler"))
         hull = Matrix.LocRotScale(place, Euler(turn), None)
-        t = np.clip((f - 1) / (NF - 1), 0, 1)
+        t = np.clip((f - 1) / (FRAME_COUNT - 1), 0, 1)
         points = [hull @ Vector(v[0]).lerp(Vector(v[1]), t) for v in (eye, target)]
         return tuple(points[0]), tuple(points[1]), lens, focus
 
@@ -88,14 +88,14 @@ def who(name):
 def head(name, up=.09, frame=None):
     """Giữa hai mắt của nhân vật, tọa độ thế giới; frame: ở khung nào (người ta cúi, ngẩng)."""
     if frame:
-        s.frame_set(frame)
+        bpy_scene.frame_set(frame)
     bpy.context.view_layer.update()
     r = who(name)
     return r.matrix_world @ r.pose.bones["head"].head + Vector((0, 0, up))
 
 
 def hand(name, side):
-    return P.hand_pos(who(name), side)
+    return people.hand_pos(who(name), side)
 
 
 def local(x, y, z):
@@ -110,18 +110,18 @@ def near(point, dx, dy, dz):
 
 def push(eye0, eye1, target0, target1, lens, focus=None):
     """Máy đi chậm giữa hai chỗ đứng trong cả cảnh."""
-    return [(1, eye0, target0, lens, focus), (NF, eye1, target1, lens, focus)]
+    return [(1, eye0, target0, lens, focus), (FRAME_COUNT, eye1, target1, lens, focus)]
 
 
 # ---------------------------------------------------------------- lửa và người thêm cho riêng một góc
 def torches(points, energy=520, seed=50):
     for i, (u, v) in enumerate(points):
         x, y, z = field_at(u, v, 2.15)
-        torch((x, y, z), energy, seed + i, NF)
+        torch((x, y, z), energy, seed + i, FRAME_COUNT)
 
 
 def workers(points, count, seed=9):
-    crowd(stake_workers(), [at(*p) for p in points], count, seed)
+    crowd(stake_workers(), [field_point(*p) for p in points], count, seed)
 
 
 # ---------------------------------------------------------------- ánh lửa trên mặt
@@ -142,14 +142,14 @@ def no_flame_on_heads(frames=(1, 60, 120)):
     flames = [o for o in bpy.data.objects if o.name.startswith("torch_flame") and not o.hide_render]
     crowd = [o for o in bpy.data.objects if o.name.startswith("dan") and o.type == "MESH"]
     for f in frames:
-        s.frame_set(f)
+        bpy_scene.frame_set(f)
         bpy.context.view_layer.update()
-        lights = [world_to_camera_view(s, cam, o.matrix_world @ (sum((Vector(c) for c in o.bound_box), Vector()) / 8)) for o in flames]
+        lights = [world_to_camera_view(bpy_scene, camera, o.matrix_world @ (sum((Vector(c) for c in o.bound_box), Vector()) / 8)) for o in flames]
         for man in crowd:
-            top = world_to_camera_view(s, cam, man.matrix_world.translation + Vector((0, 0, 1.68)))
-            if top.z > 0 and any(abs(q.x - top.x) < .30 * cd.lens / 36 / top.z and -.02 < q.y - top.y < .16 for q in lights):
+            top = world_to_camera_view(bpy_scene, camera, man.matrix_world.translation + Vector((0, 0, 1.68)))
+            if top.z > 0 and any(abs(q.x - top.x) < .30 * camera_data.lens / 36 / top.z and -.02 < q.y - top.y < .16 for q in lights):
                 man.hide_render = True
-    s.frame_set(1)
+    bpy_scene.frame_set(1)
 
 
 def duller_mud(level):
@@ -168,7 +168,7 @@ def dim(center, radius, keep):
     for o in bpy.data.objects:
         if o.type == "LIGHT" and o.data.type != "SUN" and (o.matrix_world.translation - Vector(center)).length < radius:
             o.data.energy *= keep
-            for curve in C.fcurves(o.data):
+            for curve in core.fcurves(o.data):
                 if curve.data_path == "energy":
                     for key in curve.keyframe_points:  # cả tay nắm, kẻo giữa hai khung khóa đèn bật sáng lại
                         key.co.y *= keep
@@ -183,15 +183,37 @@ def firelight(source, target, energy, size=.40, color=(1.0, .50, .20), seed=1, f
     o = bpy.data.objects.new("firelight", lamp)
     o.location = source
     o.rotation_euler = (Vector(target) - Vector(source)).to_track_quat("-Z", "Y").to_euler()
-    col.objects.link(o)
+    collection.objects.link(o)
     if flicker:
-        C.flicker(o, energy, flicker, 1, NF, 3, seed)
+        core.flicker(o, energy, flicker, 1, FRAME_COUNT, 3, seed)
     return o
 
 
 def skylight(source, target, energy, size=.7):
     """Một mảng trời sáng ngoài khung: vẽ sống mũi và để lại điểm sáng trong mắt."""
     return firelight(source, target, energy, size, (.86, .93, 1.0), flicker=0)
+
+
+def lift_torches(by):
+    """Nhấc đuốc cao thêm cho lộ cán: ngọn lửa nằm sát ngay đầu cọc trông như cây nến khổng lồ."""
+    for o in bpy.data.objects:
+        if o.name.startswith(("torch_pole", "torch_flame")):
+            o.location.z += by
+
+
+def no_scraps_of_men(within=14, seen_at_least=3):
+    """Ẩn người trong đám đông đứng gần mà bị cọc che gần hết: chỉ còn một mảng lưng trần lơ lửng giữa hai thân gỗ."""
+    bpy.context.view_layer.update()
+    depsgraph, eye = bpy.context.evaluated_depsgraph_get(), camera.matrix_world.translation
+    for man in [o for o in bpy.data.objects if o.name.startswith("dan") and o.type == "MESH" and not o.hide_render]:
+        if (man.matrix_world.translation - eye).length > within:
+            continue
+        seen = 0
+        for height in (.35, .75, 1.05, 1.30, 1.52):
+            line = man.matrix_world.translation + Vector((0, 0, height)) - eye
+            hit, _, _, _, what, _ = bpy_scene.ray_cast(depsgraph, eye, line.normalized(), distance=line.length + .3)
+            seen += not hit or what.original == man
+        man.hide_render = seen < seen_at_least
 
 
 def field_crowd(u0, u1, v0, v1, fires, men, seed=9):
@@ -204,61 +226,67 @@ def field_crowd(u0, u1, v0, v1, fires, men, seed=9):
 # ---------------------------------------------------------------- nhân vật ở đâu
 def striker():
     """Người vung vồ: quanh cây cọc đang đóng."""
-    x, y = at(60, 2.5)
-    return beside((x - 1.22, y + .1, float(bed(x, y)[0])), 105)
+    x, y = field_point(60, 2.5)
+    return beside((x - 1.14, y + .1, float(bed(x, y)[0])), 105)
 
 
 def stake():
-    x, y = at(60, 2.5)
+    x, y = field_point(60, 2.5)
     z = float(bed(x, y)[0])
     return lambda dx, dy, dz: (x + dx, y + dy, z + dz)
 
 
 def general():
-    x, y = at(45, 16.5)
+    x, y = field_point(45, 16.5)
     return beside((x, y, float(bed(x, y)[0])), 195)
 
 
 def _stake_foot():
     s = stake()
-    return push(s(.95, -1.30, .20), s(.80, -1.15, .24), s(-.30, .05, .95), s(-.30, .05, .98), WIDE, 1.45)
+    return push(s(.95, -1.30, .20), s(.80, -1.15, .24), s(-.30, .05, 1.00), s(-.30, .05, 1.03), WIDE, 1.45)
 
 
 def _steady_man():
     """Người giữ cọc ôm thân cọc bằng hai lòng bàn tay, quay mặt tránh nhát vồ; thay cho người dựng sẵn nắm tay vào khoảng không."""
-    foot, out, distance = Vector(stake()(0, 0, 0)), Vector((.498, .867, 0)), .66
+    foot, out, distance = Vector(stake()(0, 0, 0)), Vector((.498, .867, 0)), .56
     ready_made = Vector(stake()(.62, .70, -.05))
     for o in bpy.data.objects:
         if o.type == "MESH" and (o.location - ready_made).length < .05:
             o.hide_render = True
-    lean = dict(pre=[("spine_01", "X", 8), ("spine_02", "X", 5)], thigh_l=(.20, -.42, -1), calf_l=(.02, .22, -1), thigh_r=(-.20, .34, -1), calf_r=(-.02, .30, -1),
+    lean = dict(pre=[("spine_01", "X", 14), ("spine_02", "X", 8)], thigh_l=(.20, -.42, -1), calf_l=(.02, .22, -1), thigh_r=(-.20, .34, -1), calf_r=(-.02, .30, -1),
                 turn=[("neck_01", "Z", 14), ("head", "Z", 18), ("head", "X", 10)])
-    man = DV.bare_soldier("GIU", "dt", pose=lean, headband=True, mud=.62, sweat=.75)
+    man = acting.bare_soldier("GIU", "dt", pose=lean, headband=True, mud=.62, sweat=.75)
     man.location = foot + out * distance + Vector((0, 0, -.08))
     man.rotation_euler.z = turned = math.atan2(-out.x, out.y)
     left = Vector((math.cos(turned), math.sin(turned), 0))
-    for hand_side, sign, height in (("l", 1, 1.18), ("r", -1, 1.02)):
-        P.reach(man, hand_side, foot + left * sign * .165 + out * .03 + Vector((0, 0, height)), tuple(left * sign * .6 + Vector((0, 0, -1))))
-        P.grip(man, hand_side, 24)
-    P.idle(man, .012, 5)
+    for hand_side, sign, height in (("l", 1, .92), ("r", -1, .82)):
+        axis = foot + Vector((0, -.06 * (height + .55), height))  # cây cọc nghiêng .06 rad và đã ngập chừng nửa mét
+        wanted = target = axis + left * sign * .16 + out * .03
+        people.grip(man, hand_side, 24)
+        for _ in range(5):
+            people.reach(man, hand_side, target, tuple(left * sign * .6 + Vector((0, 0, -1))))
+            target = target + wanted - people.hand_pos(man, hand_side)
+        print(f"GIU COC tay {hand_side} lech {(wanted - people.hand_pos(man, hand_side)).length * 100:.1f} cm")
+    people.idle(man, .012, 5)
     wince = [(1, dict(resolve=.7))]
     for hit in (30, 78, 126):  # nhắm mắt đúng lúc vồ chạm cọc
         wince += [(hit - 6, dict(resolve=.8)), (hit, dict(resolve=1.0, eyes_shut=.9)), (hit + 5, dict(resolve=1.0, eyes_shut=.9)), (hit + 12, dict(resolve=.7))]
-    DV.express(man, wince)
+    acting.express(man, wince)
+    acting.face_light(man, (-.95, -.95, .12), 1.9, (1., .62, .32))
 
 
 def _mallet():
     s = stake()
-    return push(s(.66, -1.20, 1.44), s(.58, -1.10, 1.46), s(-.16, 0, 1.70), s(-.16, 0, 1.66), CLOSE, 1.28)
+    return push(s(.92, -1.84, 1.20), s(.80, -1.66, 1.22), s(-.24, 0, 1.50), s(-.24, 0, 1.46), CLOSE, 1.88)
 
 
 def _striker_back():
     p = striker()
-    return push(p(-1.75, .62, 1.66), p(-1.35, .55, 1.62), p(4, -.55, 1.18), p(4, -.45, 1.12), WIDE, 3.2)
+    return push(p(-1.75, .62, 1.94), p(-1.35, .55, 1.90), p(4, -.55, 1.38), p(4, -.45, 1.32), WIDE, 3.2)
 
 
 def _among():
-    return [(1, field_at(13, -1.6, 1.62), field_at(34, 1.0, 1.25), WIDE, 6), (NF, field_at(25, -.6, 1.58), field_at(48, 1.4, 1.25), WIDE, 6)]
+    return [(1, field_at(13, -1.6, 1.62), field_at(34, 1.0, 1.25), WIDE, 6), (FRAME_COUNT, field_at(25, -.6, 1.58), field_at(48, 1.4, 1.25), WIDE, 6)]
 
 
 def _general_back():
@@ -270,7 +298,9 @@ def _general_back():
 def _general_back_field():
     without_torches(general()(0, 0, 0), 3.2)
     field_crowd(14, 82, -9, 9, 15, 46, 4)
+    lift_torches(.35)
     no_flame_on_heads()
+    no_scraps_of_men()
     duller_mud(.16)
 
 
@@ -298,15 +328,24 @@ def _water_mark():
     return push(over_water(99, -5.2, 1.86), over_water(97.6, -5.0, 1.84), over_water(58, -1.5, -.10), over_water(56, -1.5, -.10), WIDE, 12)
 
 
+NEAR_TORCH = (88.4, -7.0)  # ngọn đuốc gần máy nhất: cán của nó là cây thước đo mực nước qua cả đêm
+
+
 def _drowning_torches():
     """Đuốc cắm lại trong bãi: người đã rút, nước dâng tới gần lửa, mỗi ngọn có bóng mình trên mặt nước."""
-    torches([(88, 3.6), (79, -1.2), (71, 6.0), (63, .6), (54, -4.6), (46, 4.2), (37, -1.0), (28, 6.0), (18, 1.0)], 620)
+    torches([(88, 3.6), (79, -1.2), (71, 6.0), (63, .6), (54, -4.6), (46, 4.2), (37, -1.0), (28, 6.0), (18, 1.0), NEAR_TORCH], 620)
+
+
+def _bare_field():
+    """Cũng những ngọn đuốc ấy khi nước còn cạn: thấy gót cọc, bùn, và người đang làm ở phía xa."""
+    _drowning_torches()
+    field_crowd(20, 66, -9, 9, 5, 36, 6)
 
 
 def _last_torch():
     """Sáng ra, nước phủ hết: chỉ còn đầu một cán đuốc cháy đen nhô lên."""
-    x, y, z = over_water(82, -1.0, WATER[0] + .46)
-    B.beam((x + .10, y, z - 1.6), (x, y, z), .030, P.flat_mat("charred", (.012, .010, .009), .9), 8, .026, "torch_pole")
+    x, y, z = over_water(*NEAR_TORCH, WATER[0] + .46)
+    torch_body((x, y, z), 1.6, embers=0)
 
 
 def _tips():
@@ -338,22 +377,22 @@ def _father_face_light():
     """Ngọn nến thấp phía sau vẽ trán, mũi, râu; phía máy chỉ một chút lửa, đủ thấy mắt cha còn mở và đang tìm mắt con."""
     f = head("LIEU", 0)
     firelight(near(f, .95, -.55, .30), f, 1.1, .12, (1, .60, .30), flicker=.05)
-    DV.express(who("LIEU"), [(at, dict(grief=.70, resolve=.15, talk=.30 if i % 2 else .03)) for i, at in enumerate(range(1, NF, 11))], [(1, (.45, 0)), (NF, (.45, 0))])
+    acting.express(who("LIEU"), [(at, dict(grief=.70, resolve=.15, talk=.30 if i % 2 else .03)) for i, at in enumerate(range(1, FRAME_COUNT, 11))], [(1, (.45, 0)), (FRAME_COUNT, (.45, 0))])
 
 
 def _son_face():
     """Máy thấp hơn mắt anh một chút: mặt cúi vẫn đọc được. Ngọn nến sau lưng cha soi má bên kia."""
-    k = near(head("TUAN", .05, NF), -.05, .03, -.04)
+    k = near(head("TUAN", .05, FRAME_COUNT), -.05, .03, -.04)
     look = near(k, .03, -.05, .02)
     return push(near(k, -.96, -.46, -.12), near(k, -.82, -.40, -.10), look, look, CLOSE)
 
 
 def _son_face_light():
-    k = head("TUAN", .05, NF)
+    k = head("TUAN", .05, FRAME_COUNT)
     dim(local(-.5, -1.2, 1.7), .5, .15)
     dim(local(4.0, .6, 1.45), .6, 0)  # cây nến xa sau vai sượt qua cổ thành vệt cháy dưới tai, trông như khuyên tai; ngọn lửa vẫn thấy
     firelight(near(k, -1.05, 1.15, -.02), k, 7, .22, seed=4)
-    DV.express(who("TUAN"), [(1, dict(grief=.55)), (100, dict(grief=.75, resolve=.2)), (150, dict(grief=.45, resolve=.7)), (NF, dict(grief=.3, resolve=1.0))], [(1, (0, -.3)), (128, (0, -.25)), (150, (0, .45)), (NF, (0, .5))])
+    acting.express(who("TUAN"), [(1, dict(grief=.55)), (100, dict(grief=.75, resolve=.2)), (150, dict(grief=.45, resolve=.7)), (FRAME_COUNT, dict(grief=.3, resolve=1.0))], [(1, (0, -.3)), (128, (0, -.25)), (150, (0, .45)), (FRAME_COUNT, (0, .5))])
 
 
 def _father_hands():
@@ -373,15 +412,15 @@ def _father_lets_go():
 
     key(1)
     key(24)
-    P.grip(rig, "l", 50)
+    people.grip(rig, "l", 50)
     key(44)
     key(112)
-    P.aim(rig, "lowerarm_l", (.80, -.16, -.42))
-    P.aim(rig, "hand_l", (.62, .30, -.66))
-    P.grip(rig, "l", 7)
-    P.turn(rig, "head", "Z", -16)
+    people.aim(rig, "lowerarm_l", (.80, -.16, -.42))
+    people.aim(rig, "hand_l", (.62, .30, -.66))
+    people.grip(rig, "l", 7)
+    people.turn(rig, "head", "Z", -16)
     key(146)
-    P.grip(who("TUAN"), "l", 16)  # bàn tay kia của con mở ra, đỡ bên dưới
+    people.grip(who("TUAN"), "l", 16)  # bàn tay kia của con mở ra, đỡ bên dưới
 
 
 def _candle_1251():
@@ -397,7 +436,7 @@ def _king_back():
 def _old_face():
     """Đúng khung của người cha năm 1251: cùng góc nghiêng, cùng cỡ, cùng cây nến sau đầu. Cha nói lên trần nhà; ông quay sang nhìn vua."""
     t = head("THD", frame=80)
-    s.frame_set(1)
+    bpy_scene.frame_set(1)
     return push(near(t, 1.06, -.22, .08), near(t, .90, -.19, .05), near(t, 0, -.10, -.03), near(t, 0, -.08, -.04), CLOSE, 1.02)
 
 
@@ -410,7 +449,7 @@ def _old_light(level=17):
 def _old_face_light():
     """Trời sớm trước mặt ông, chếch về bên khuất máy: viền trán, sống mũi, chòm râu bạc; má gần máy để chìm."""
     t = head("THD", frame=80)
-    s.frame_set(1)
+    bpy_scene.frame_set(1)
     window = skylight(near(t, -.85, -1.45, .45), near(t, 0, -.05, -.03), 22, .8)
     window.visible_camera = False
 
@@ -418,22 +457,22 @@ def _old_face_light():
 def _old_hands():
     """Bàn tay trái thôi ra hiệu, hạ xuống chăn, ngửa và mở: không nắm lấy tay ai."""
     def palm(frame):
-        s.frame_set(frame)
+        bpy_scene.frame_set(frame)
         return hand("THD", "l")
 
     begin = int(SCENE["lower"])
     a, b = palm(begin - 4), palm(begin + 38)
-    s.frame_set(1)
+    bpy_scene.frame_set(1)
     start, end = (near(b, .52, -.80, .42), a.lerp(b, .5)), (near(b, .44, -.69, .37), b)
-    return [(1, *start, CLOSE, None), (begin + 2, *start, CLOSE, None), (begin + 36, *end, CLOSE, None), (NF, *end, CLOSE, None)]
+    return [(1, *start, CLOSE, None), (begin + 2, *start, CLOSE, None), (begin + 36, *end, CLOSE, None), (FRAME_COUNT, *end, CLOSE, None)]
 
 
 def _old_hands_light():
     """Bàn tay mở phải là chỗ sáng nhất khung."""
     _old_light(20)
-    s.frame_set(int(SCENE["lower"]) + 38)
+    bpy_scene.frame_set(int(SCENE["lower"]) + 38)
     palm = hand("THD", "l")
-    s.frame_set(1)
+    bpy_scene.frame_set(1)
     skylight(near(palm, -.75, -.70, .75), palm, 11, .45)
 
 
@@ -449,14 +488,40 @@ def _fire_back():
     return push(near(t, .75, 1.70, .24), near(t, .66, 1.45, .18), local(.10, -.55, 1.18), local(.10, -.55, 1.22), WIDE, 2.2)
 
 
+def _fire_back_light():
+    """Lưng ông quay về máy, lửa ở phía trước: một chút trời lạnh cho thấy vai và nếp áo, khỏi thành một mảng đen."""
+    t = head("THD")
+    skylight(near(t, 1.9, 1.2, 1.2), near(t, 0, .1, -.35), 11, .9)
+
+
 def _servant():
+    """Từ phía ông nhìn sang, cùng một bên với cú sau vai: lửa vẽ nửa mặt bên kia, nửa gần máy chìm."""
     k = head("YK")
-    return push(near(k, .90, -.60, -.05), near(k, .80, -.53, -.04), near(k, 0, 0, -.03), near(k, 0, 0, -.03), CLOSE)
+    return push(near(k, .86, .74, -.04), near(k, .76, .65, -.03), near(k, .07, -.08, -.03), near(k, .06, -.07, -.03), CLOSE)
 
 
 def _fire_general():
+    """Từ chỗ Yết Kiêu nhìn lên: ông nhìn thẳng người vừa nói, rồi cụp mắt xuống lửa."""
     t = head("THD")
-    return push(near(t, -.50, -1.05, -.12), near(t, -.43, -.92, -.10), near(t, 0, -.04, -.12), near(t, 0, -.04, -.11), CLOSE)
+    return push(near(t, -.95, -.53, -.10), near(t, -.82, -.46, -.08), near(t, .05, -.10, -.09), near(t, .04, -.09, -.08), CLOSE)
+
+
+def _camp_fires(places, energy=260, seed=3):
+    """Những bó đuốc khác của trại, xa và nhòe: bóng tối có chiều sâu. places: (x, y) theo trục bãi lửa."""
+    for i, (x, y) in enumerate(places):
+        torch(tuple(local(x, y, 2.25 - 1.7 * float(land.sst(y, 4.2, 9.5)))), energy, seed + i, FRAME_COUNT)
+
+
+def _servant_light():
+    _camp_fires([(-9.5, -3.2), (-5.7, -8.0), (-17, -9.0)])
+    k = head("YK")
+    skylight(near(k, -1.36, -.27, .80), k, 7, .5)  # viền lạnh tách tóc và vai khỏi trời đêm
+
+
+def _fire_general_light():
+    _camp_fires([(6.9, 7.8), (16.5, 5.6), (10.0, 2.5)])
+    t = head("THD")
+    skylight(near(t, .70, 1.20, .80), t, 8, .5)
 
 
 # ---------------------------------------------------------------- trên sông
@@ -496,27 +561,33 @@ def cloud_shadow(boat, center, size, away=12):
     me = bpy.data.meshes.new("cloud_shadow")
     me.from_pydata([(-half, -half, 0), (half, -half, 0), (half, half, 0), (-half, half, 0)], [], [(0, 1, 2, 3)])
     o = bpy.data.objects.new("cloud_shadow", me)
-    col.objects.link(o)
+    collection.objects.link(o)
     o.visible_camera = o.visible_glossy = o.visible_diffuse = o.visible_transmission = False
     o.rotation_euler = toward_sun.to_track_quat("Z", "Y").to_euler()
-    for f in range(1, NF + 8, 8):
-        s.frame_set(f)
+    for f in range(1, FRAME_COUNT + 8, 8):
+        bpy_scene.frame_set(f)
         o.location = boat.matrix_world @ Vector(center) + toward_sun * away
         keyframe(o, "location", f)
 
 
 def _chase():
-    """Sát nước, ngay sau lái đoàn tàu, mặt trời ở phía trước."""
+    """Sát nước, đi cùng tốc độ ngay sau mạn lái một con tàu: vách gỗ cao quá khung bên trái, cả đoàn dàn ra phía trước, ngược sáng."""
     o = np.array([-560., 70.])
     ahead, right = heading_vector(107), heading_vector(197)
-    p = lambda a, b, z: (*(o + ahead * a + right * b), WATER[0] + z)
-    return [(1, p(62, 22, 1.5), p(180, -4, 7.5), WIDE, 40), (NF, p(98, 20, 1.5), p(225, -4, 8.5), WIDE, 40)]
+
+    def at_frame(f):
+        k = (f - 1) / (FRAME_COUNT - 1)
+        ship = 60 + 5.4 * (f - 1) / 24  # con tàu ở (60, 2) trong cảnh pursuit
+        p = lambda a, b, z: (*(o + ahead * (ship + a) + right * (2 + b)), WATER[f - 1] + z)
+        return p(-20.5 + 4.0 * k, 6.4 + .5 * k, 1.15 + .12 * math.sin(f / 11)), p(80, 9.5, 6.0), WIDE, 24
+
+    return at_frame
 
 
 def _fleet_low():
     ahead, right = heading_vector(238), heading_vector(328)
     p = lambda a, b, z: (*(ahead * a + right * b), WATER[0] + z)
-    return [(1, p(16, 4, 1.6), p(160, 10, 11), WIDE, 60), (NF, p(30, 4, 1.7), p(174, 10, 12), WIDE, 60)]
+    return [(1, p(16, 4, 1.6), p(160, 10, 11), WIDE, 60), (FRAME_COUNT, p(30, 4, 1.7), p(174, 10, 12), WIDE, 60)]
 
 
 def _order_back():
@@ -524,8 +595,8 @@ def _order_back():
     b, h, r_ = np.array([-6., -92.]), heading_vector(282.), heading_vector(12.)
 
     def f_(f):
-        p = b + h * (3. * (f - 1) / NF)
-        k = smoothstep(f, 40, NF)
+        p = b + h * (3. * (f - 1) / FRAME_COUNT)
+        k = smoothstep(f, 40, FRAME_COUNT)
         return (*(p + h * (4.80 + .15 * k) + r_ * .42), WATER[0] + 2.30), (*(p + h * 60 + r_ * 4.5), WATER[0] + 8.5), WIDE, 9
     return f_
 
@@ -534,7 +605,7 @@ def _order_arm():
     b, h, r_ = np.array([-6., -92.]), heading_vector(282.), heading_vector(12.)
 
     def f_(f):
-        p = b + h * (3. * (f - 1) / NF)
+        p = b + h * (3. * (f - 1) / FRAME_COUNT)
         return (*(p + h * 5.75 - r_ * 1.35), WATER[0] + 2.02), (*(p + h * 7.05 + r_ * .02), WATER[0] + 2.44), CLOSE, None
     return f_
 
@@ -544,8 +615,8 @@ def _order_still():
     b, h, r_ = np.array([-6., -92.]), heading_vector(282.), heading_vector(12.)
 
     def f_(f):
-        p = b + h * (3. * (f - 1) / NF)
-        k = smoothstep(f, 96, NF)
+        p = b + h * (3. * (f - 1) / FRAME_COUNT)
+        k = smoothstep(f, 96, FRAME_COUNT)
         return (*(p + h * (7.24 - .06 * k) + r_ * (1.40 - .14 * k)), WATER[0] + 2.36), (*(p + h * 6.82), WATER[0] + 2.45), CLOSE, None
     return f_
 
@@ -570,7 +641,7 @@ def _archers():
 
 def port_side(along, out, z):
     """Điểm bên mạn trái tàu mắc cạn: along từ mũi tàu về phía trước, out mét cách sống tàu."""
-    return Vector((*(BOW + HULL_AHEAD * along - np.array([HULL_AHEAD[1], -HULL_AHEAD[0]]) * out), z))
+    return Vector((*(HULL_BOW + HULL_AHEAD * along - np.array([HULL_AHEAD[1], -HULL_AHEAD[0]]) * out), z))
 
 
 def _gripped():
@@ -588,17 +659,17 @@ def _wide_quiet():
     """Đứng trên lái một tàu mắc cạn: cao hơn mặt nước chừng tám mét, không bay."""
     c, f_, r_ = np.array([-20., -60.]), heading_vector(283), heading_vector(13)
     p = lambda a, b, z: (*(c + f_ * a + r_ * b), z)
-    return [(1, p(-66, -2, 7.6), p(150, 14, 7.0), WIDE, 60), (NF, p(-58, -3, 7.6), p(158, 13, 7.0), WIDE, 60)]
+    return [(1, p(-66, -2, 7.6), p(150, 14, 7.0), WIDE, 60), (FRAME_COUNT, p(-58, -3, 7.6), p(158, 13, 7.0), WIDE, 60)]
 
 
 def _red_river_back():
     """Trên thuyền Hưng Đạo Vương, ngay sau lưng ông; hai bên là vai người chèo."""
     c, f_, r_ = np.array([-22., -66.]), heading_vector(281), heading_vector(11)
-    p = lambda f: c + f_ * (3 + 5 * (f - 1) / NF) - r_ * .6
+    p = lambda f: c + f_ * (3 + 5 * (f - 1) / FRAME_COUNT) - r_ * .6
     h, left = heading_vector(276), -heading_vector(6)
 
     def at_frame(f):
-        k = (f - 1) / NF
+        k = (f - 1) / FRAME_COUNT
         return (*(p(f) - h * (.2 - 1.1 * k) + left * .38), WATER[0] + 2.12), (*(p(f) + h * 30 + left * -.6), WATER[0] + 2.9), WIDE, 9
     return at_frame
 
@@ -625,7 +696,7 @@ def _tattoo():
 def _tattoo_voice():
     """Thét mà không há hoác: sức nằm ở cánh tay và đôi mày."""
     louder, held = dict(shout=.38, resolve=.60, anger=.20), dict(shout=.14, resolve=.80, anger=.20)
-    DV.express(who("S0"), [(1, dict(resolve=.9)), (31, dict(resolve=1.0)), (39, louder), (49, held), (53, held), (57, louder), (71, held), (78, dict(resolve=1.0)), (NF, dict(resolve=1.0))])
+    acting.express(who("S0"), [(1, dict(resolve=.9)), (31, dict(resolve=1.0)), (39, louder), (49, held), (53, held), (57, louder), (71, held), (78, dict(resolve=1.0)), (FRAME_COUNT, dict(resolve=1.0))])
     ink = head("S0", frame=54)
     skylight(near(ink, -.35, -1.9, .35), near(ink, -.15, 0, 0), 20, .9)  # trời trước mặt, vừa đủ đọc chữ
 
@@ -637,8 +708,8 @@ def _shout_row():
 def _boat_walk(eye, target, lens, focus=None):
     """Máy trên thuyền của hai vua; trục thuyền như aboard, thuyền đi 2,3 m/giây theo hướng của cảnh."""
     hd = SCENE.get("heading", 318.)
-    ahead = heading_vector(hd) * 2.3 * (NF - 1) / 24
-    return aboard([(1, 0., 0.), (NF, *ahead)], eye, target, lens, focus)
+    ahead = heading_vector(hd) * 2.3 * (FRAME_COUNT - 1) / 24
+    return aboard([(1, 0., 0.), (FRAME_COUNT, *ahead)], eye, target, lens, focus)
 
 
 def _king_watch():
@@ -653,31 +724,44 @@ def _general_alone():
 
 
 def _king_glance():
-    """Ngang mặt vua, phía khuất nắng: nắng viền sống mũi, má gần máy chìm trong bóng."""
-    return riding("thuyen_vuong", ((1.24, 3.92, 2.20), (1.16, 3.86, 2.20)), ((.02, 3.74, 2.26), (.02, 3.74, 2.26)), CLOSE, 1.18)
+    """Sát mặt vua, phía khuất nắng: chỉ trán, mắt, râu; bên trái khung để trống cho ánh nhìn về mũi thuyền."""
+    return riding("thuyen_vuong", ((.74, 3.42, 2.170), (.68, 3.42, 2.170)), ((.05, 3.595, 2.194), (.05, 3.595, 2.194)), CLOSE, .62)
+
+
+def _black_card(boat, at, toward, size=2.2):
+    """Tấm vải đen ngoài khung: chặn ánh trời phía máy cho má gần chìm xuống, mặt có khối. Mắt máy không thấy tấm này."""
+    normal = (Vector(toward) - Vector(at)).normalized()
+    side = normal.cross(Vector((0, 0, 1))).normalized() * size / 2
+    up = side.cross(normal).normalized() * size / 2
+    corners = [Vector(at) + a * side + b * up for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    card = people.mesh_obj("black_card", [tuple(c) for c in corners], [(0, 1, 2, 3)], people.flat_mat("card", (.002, .002, .002), 1.), False)
+    card.visible_camera = card.visible_glossy = False
+    card.parent = boat
 
 
 def _king_glance_eyes():
     """Vua nhìn trời nước, rồi mắt đưa về mũi thuyền, dừng ở cây gậy."""
-    DV.express(who("K1"), [(1, dict(resolve=.35)), (54, dict(resolve=.35)), (72, dict(resolve=.7, grief=.15)), (NF, dict(resolve=.7, grief=.15))], [(1, (.25, .10)), (50, (.25, .10)), (58, (-.75, -.08)), (NF, (-.75, -.08))])
+    acting.express(who("K1"), [(1, dict(resolve=.35)), (54, dict(resolve=.35)), (72, dict(resolve=.7, grief=.15)), (FRAME_COUNT, dict(resolve=.7, grief=.15))], [(1, (.25, .10)), (50, (.25, .10)), (58, (-.75, -.08)), (FRAME_COUNT, (-.75, -.08))])
     boat = bpy.data.objects["thuyen_vuong"]
     bpy.context.view_layer.update()
     crown = boat.matrix_world.inverted() @ Vector(head("K1"))
-    lamp = skylight(crown + Vector((.75, 1.05, .75)), crown + Vector((0, 0, .08)), 16, .6)  # trời phía sau viền mái tóc, tóc không thành một mảng đen
-    lamp.parent = boat
+    behind = skylight(crown + Vector((.75, 1.05, .75)), crown + Vector((0, 0, .08)), 9, .6)  # trời phía sau viền mái tóc, tóc không thành một mảng đen
+    ahead = skylight(crown + Vector((-.95, -.95, .16)), crown, 17, .45)  # nắng sớm phía mũi thuyền: sáng nửa mặt xa máy
+    behind.parent = ahead.parent = boat
+    _black_card(boat, crown + Vector((.92, .12, .0)), crown)
 
 
 def _tip_hands():
     """Máy bám bàn tay trái: hai tay trên cây gậy, rồi chỉ còn mũi sắt nằm giữa khung, chờ rơi."""
     def tip(frame):
-        s.frame_set(frame)
+        bpy_scene.frame_set(frame)
         bpy.context.view_layer.update()
         return bpy.data.objects["tip"].matrix_world.translation.copy()
 
     a, b = tip(58), tip(110)
-    s.frame_set(1)
+    bpy_scene.frame_set(1)
     start, end = (near(a, .46, -1.04, .17), near(a, -.12, 0, .01)), (near(b, .20, -1.02, .15), near(b, .06, 0, -.03))
-    return [(1, *start, CLOSE, 1.08), (62, *start, CLOSE, 1.08), (100, *end, CLOSE, 1.02), (NF, *end, CLOSE, 1.02)]
+    return [(1, *start, CLOSE, 1.08), (62, *start, CLOSE, 1.08), (100, *end, CLOSE, 1.02), (FRAME_COUNT, *end, CLOSE, 1.02)]
 
 
 def _tip_face():
@@ -703,7 +787,7 @@ def _tip_at(frame):
     """Chỗ mũi sắt ở một khung: chìm đều, hơi chao."""
     t = frame / 24
     right = np.array([HULL_AHEAD[1], -HULL_AHEAD[0]])
-    x, y = BOW + HULL_AHEAD * (1.75 - .05 * t) + right * (1.42 + .03 * math.sin(t * 2.1))
+    x, y = HULL_BOW + HULL_AHEAD * (1.75 - .05 * t) + right * (1.42 + .03 * math.sin(t * 2.1))
     return Vector((x, y, .12 - .50 * t))
 
 
@@ -714,7 +798,7 @@ def _sinking_tip():
     def at_frame(f):
         followed = min(f, 44) + max(0, f - 44) * .30
         aim = _tip_at(followed) + Vector((0, 0, -.03))
-        return (*(aim + away + Vector((0, 0, .06 - .16 * f / NF))),), (*aim,), CLOSE, 1.33
+        return (*(aim + away + Vector((0, 0, .06 - .16 * f / FRAME_COUNT))),), (*aim,), CLOSE, 1.33
 
     return at_frame
 
@@ -729,9 +813,9 @@ def _specks(count, place, size, color, glow):
     me = bpy.data.meshes.new("specks")
     bm.to_mesh(me)
     bm.free()
-    me.materials.append(P.flat_mat("specks", color, .5, emit=glow))
+    me.materials.append(people.flat_mat("specks", color, .5, emit=glow))
     o = bpy.data.objects.new("specks", me)
-    col.objects.link(o)
+    collection.objects.link(o)
     return o
 
 
@@ -761,9 +845,9 @@ def _lathe(name, profile, material, segments=40):
     me.from_pydata(points, [], faces)
     me.materials.append(material)
     o = bpy.data.objects.new(name, me)
-    col.objects.link(o)
+    collection.objects.link(o)
     me.polygons.foreach_set("use_smooth", np.ones(len(faces), bool))
-    me.set_sharp_from_angle(angle=rad(32))
+    me.set_sharp_from_angle(angle=radians(32))
     return o
 
 
@@ -775,11 +859,11 @@ TIP_PROFILE = [(.0004, .245), (.0045, .228), (.0125, .150), (.0195, .062), (.025
 def _staff_tip():
     """Mũi sắt trên gậy phải đúng là cái mũi rồi sẽ chìm: cùng hình tiện, cùng sắt rèn cũ."""
     holder, general = who("tip"), who("THD")
-    s.frame_set(1)
+    bpy_scene.frame_set(1)
     bpy.context.view_layer.update()
     for plain in holder.children:
         plain.hide_render = True
-    along = holder.matrix_world.to_3x3().inverted() @ (P.hand_pos(general, "l") - P.hand_pos(general, "r"))  # cả cảnh đã xoay theo hướng nắng
+    along = holder.matrix_world.to_3x3().inverted() @ (people.hand_pos(general, "l") - people.hand_pos(general, "r"))  # cả cảnh đã xoay theo hướng nắng
     iron = _lathe("staff_tip", TIP_PROFILE, _forged_iron())
     iron.parent = holder
     iron.rotation_mode = "QUATERNION"
@@ -792,13 +876,13 @@ def _drop_tip():
         if o.name.startswith(("tia", "dat")):
             o.hide_render = True
     e = bpy.data.objects.new("mui_gay", None)
-    col.objects.link(e)
+    collection.objects.link(e)
     _lathe("broken_tip", TIP_PROFILE, _forged_iron()).parent = e
     middle = _tip_at(36)
     firelight(middle + Vector((.25, .35, 1.35)), middle, 26, .9, (.90, 1.0, .74), flicker=0)
     side = Vector((*(HULL_AHEAD * .9 - np.array([HULL_AHEAD[1], -HULL_AHEAD[0]]) * .9), -.25))
     firelight(middle + side, middle, 5, 1.0, (.70, .92, .80), flicker=0)  # đủ thấy cả thân sắt, không bị đứt làm hai khúc
-    for f in range(1, NF + 6, 4):  # vừa rơi vừa lật, mũi nặng nên chúc xuống dần
+    for f in range(1, FRAME_COUNT + 6, 4):  # vừa rơi vừa lật, mũi nặng nên chúc xuống dần
         t = f / 24
         e.location = _tip_at(f)
         e.rotation_euler = (2.35 + .55 * min(1, t / 2.4) + .10 * math.sin(t * 2.2), .30 * math.cos(t * 1.7), t * .5)
@@ -811,7 +895,7 @@ def _drop_tip():
         start = _tip_at(max(1, born)) + Vector((rg.normal() * .02, rg.normal() * .02, .05))
         bubble = _specks(1, lambda _: (0, 0, 0), rg.uniform(.0018, .0050), (.80, .92, .78), .35)
         phase = rg.uniform(0, 6)
-        for f in range(1, NF + 6, 6):
+        for f in range(1, FRAME_COUNT + 6, 6):
             t = max(0, (f - born) / 24)
             bubble.location = start + Vector((.012 * math.sin(t * 9 + phase), .012 * math.cos(t * 8 + phase), .30 * t))
             bubble.scale = (1, 1, .8) if f >= born else (0, 0, 0)
@@ -824,15 +908,15 @@ NIGHT = dict(look="fire")
 FLOODED = dict(water=-1.27)  # nước phủ gò bùn: bùn ướt dưới đuốc lấp lánh như thủy tinh vỡ, mặt nước thì soi được lửa
 SETUPS = {
     # một đêm: nước cạn, đóng cọc
-    ("stake_driving", "mallet"): Setup(_mallet, 1.0, 3.2, clear=.5),
-    ("stake_driving", "foot"): Setup(_stake_foot, .7, 4.0, clear=.5, after=_steady_man),
-    ("stake_driving", "back"): Setup(_striker_back, 1.0, 4.0, clear=.6, after=lambda: field_crowd(18, 54, -8, 9, 9, 26)),
-    ("stake_field", "among"): Setup(_among, 1.1, 4.0, clear=.8, after=lambda: field_crowd(29, 66, -8, 8, 10, 34, 12), meta=FLOODED),
+    ("stake_driving", "mallet"): Setup(_mallet, 1.0, 3.2, clear=.5, after=lambda: (_steady_man(), no_scraps_of_men())),
+    ("stake_driving", "foot"): Setup(_stake_foot, .7, 4.0, clear=.5, after=lambda: (_steady_man(), no_scraps_of_men())),
+    ("stake_driving", "back"): Setup(_striker_back, 1.0, 4.0, clear=.6, after=lambda: (_steady_man(), field_crowd(18, 54, -8, 9, 16, 26), lift_torches(.45), no_scraps_of_men())),
+    ("stake_field", "among"): Setup(_among, 1.1, 4.0, clear=.8, after=lambda: field_crowd(29, 66, -8, 8, 10, 34, 12), meta=dict(water=-1.19)),  # cao hơn FLOODED 8 cm: chỗ này còn mấy gò bùn nhô lên
     ("general_waiting", "back"): Setup(_general_back, .7, 4.0, after=_general_back_field, meta=FLOODED),
     ("general_waiting", "face"): Setup(_general_face, .6, 2.8, after=_general_face_light, meta=FLOODED),
     ("general_waiting", "hands"): Setup(_general_hands, .5, 2.8, meta=FLOODED),
     # con nước: cùng một chỗ đứng, năm mực nước
-    ("tide_rising", "bare"): Setup(_water_mark, .4, 5.6, clear=1.6, after=lambda: field_crowd(20, 84, -9, 9, 14, 40, 6), meta=dict(NIGHT, hour=-3.4, water=-1.42, frames=120)),
+    ("tide_rising", "bare"): Setup(_water_mark, .4, 5.6, clear=1.6, after=_bare_field, meta=dict(NIGHT, hour=-3.4, water=-1.42, frames=120)),
     ("tide_rising", "half"): Setup(_water_mark, .4, 5.6, clear=1.6, after=_drowning_torches, meta=dict(NIGHT, hour=-1.3, water=-.42, frames=120, light=dict(gain=.014, moon=.40))),
     ("tide_rising", "covered"): Setup(_water_mark, .4, 8, clear=1.6, after=_last_torch, meta=dict(look="mist", hour=6.15, frames=168, light=dict(gain=.30, glow=(1.0, 1.8, 7.0), fog_distance=420.0))),
     ("tide_rising", "emptied"): Setup(_water_mark, .4, 8, clear=1.6, meta=dict(look="overcast", hour=15.2, water=-1.05, frames=120)),
@@ -853,14 +937,14 @@ SETUPS = {
     ("royal_boat", "glance"): Setup(_king_glance, .5, 2.8, after=_king_glance_eyes, meta=dict(heading=78.)),
     ("iron_tip", "hands"): Setup(_tip_hands, .7, 2.8, after=_staff_tip),
     ("iron_tip", "face"): Setup(_tip_face, .5, 2.8, after=_tip_face_light),
-    ("campfire", "back"): Setup(_fire_back, .5, 2.8),
-    ("campfire", "servant"): Setup(_servant, .5, 2.8),
-    ("campfire", "general"): Setup(_fire_general, .5, 2.8),
+    ("campfire", "back"): Setup(_fire_back, .5, 2.8, after=_fire_back_light),
+    ("campfire", "servant"): Setup(_servant, .5, 2.8, after=_servant_light),
+    ("campfire", "general"): Setup(_fire_general, .5, 2.8, after=_fire_general_light),
     # một ngày: chờ, nhử, mắc cọc
     ("dawn_ambush", "boat"): Setup(_ambush_boat, .8, 5.6),
     ("decoy", "stern"): Setup(_decoy_stern, 1.2, 5.6),
     ("decoy", "look_back"): Setup(_decoy_look_back, 1.2, 5.6, after=_stern_guard),
-    ("pursuit", "chase"): Setup(_chase, .9, 8),
+    ("pursuit", "chase"): Setup(_chase, 1.1, 8, meta=dict(more_ships=[(112, 30, 3, 2), (122, 58, -2, 0), (150, 6, 1, 1), (186, 26, -1, 2), (205, 50, 2, 0), (262, 12, 0, 1), (285, 40, -1, 2), (300, -8, 1, 0)])),
     ("under_hull", "sinking_tip"): Setup(_sinking_tip, .3, 4.0, after=_drop_tip, meta=dict(frames=96, bare=True)),
     ("general_order", "back"): Setup(_order_back, .8, 5.6, meta=dict(stuck=True)),
     ("general_order", "arm"): Setup(_order_arm, .7, 4.0, meta=dict(stuck=True)),

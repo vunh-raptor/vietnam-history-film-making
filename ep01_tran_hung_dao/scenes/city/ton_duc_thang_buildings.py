@@ -1,8 +1,8 @@
 """Day nha Ton Duc Thang (IBC -> cau Ba Son) dung theo so do tren anh nan phang data/melinh/tdt (tools/ton_duc_thang_rectify.py) va anh phoi canh (tools/ton_duc_thang_aim.py).
-Marina IFC, The Kross, Nexus: anh cong bo data/melinh/web (chi de xem). u = met tu goc trai khi nhin tu ngoai vao. exec() trong city_blocks.py, ghi de LMK."""
-MT.update(lmk=tiles('lmk',(.50,.49,.465),(.53,.52,.495),1.2,.6,.006,.7,'uv',.1,(.36,.35,.33)),lpod=tiles('lpod',(.40,.285,.225),(.43,.305,.24),1.2,.6,.012,.8,'uv',.35,(.27,.19,.15)),exb=tiles('exb',(.33,.31,.275),(.36,.34,.30),1.1,.75,.010,.55,'uv',.2,(.22,.21,.19)),rbw=tiles('rbw',(.55,.49,.42),(.58,.52,.45),1.5,1.0,.012,.55,'uv',.2,(.26,.25,.23)),
- ifs=mat('ifs',(.52,.475,.40),.6),finp=mat('finp',(.045,.050,.085),.35,.5),brn=mat('brn',(.20,.165,.14),.55),yfin=mat('yfin',(.62,.42,.04),.45),dkp=mat('dkp',(.018,.019,.022),.45,.3),exbl=mat('exbl',(.02,.09,.42),.45),pred=mat('pred',(.62,.05,.03),.45),pyel=mat('pyel',(.70,.42,.04),.45),pblu=mat('pblu',(.04,.20,.55),.45),
- lmkd=tiles('lmkd',(.27,.27,.26),(.30,.30,.29),1.2,.6,.012,.7,'uv',.15,(.20,.20,.19)),salm=mat('salm',(.60,.33,.22),.85),brk=tiles('brk',(.23,.075,.045),(.30,.10,.06),.24,.08,.012,.9,'uv',.5,(.35,.30,.26)),nfin=mat('nfin',(.20,.235,.29),.35,.6),fred=mat('fred',(.50,.025,.025),.6),fyel=mat('fyel',(.72,.45,.05),.6),fblu=mat('fblu',(.08,.30,.45),.6),
+Marina IFC, The Kross, Nexus: anh cong bo data/melinh/web (chi de xem). u = met tu goc trai khi nhin tu ngoai vao. exec() trong city_blocks.py, ghi de LANDMARKS."""
+MATERIALS.update(lmk=tiles('lmk',(.50,.49,.465),(.53,.52,.495),1.2,.6,.006,.7,'uv',.1,(.36,.35,.33)),lpod=tiles('lpod',(.40,.285,.225),(.43,.305,.24),1.2,.6,.012,.8,'uv',.35,(.27,.19,.15)),exb=tiles('exb',(.33,.31,.275),(.36,.34,.30),1.1,.75,.010,.55,'uv',.2,(.22,.21,.19)),rbw=tiles('rbw',(.55,.49,.42),(.58,.52,.45),1.5,1.0,.012,.55,'uv',.2,(.26,.25,.23)),
+ ifs=make_material('ifs',(.52,.475,.40),.6),finp=make_material('finp',(.045,.050,.085),.35,.5),brn=make_material('brn',(.20,.165,.14),.55),yfin=make_material('yfin',(.62,.42,.04),.45),dkp=make_material('dkp',(.018,.019,.022),.45,.3),exbl=make_material('exbl',(.02,.09,.42),.45),pred=make_material('pred',(.62,.05,.03),.45),pyel=make_material('pyel',(.70,.42,.04),.45),pblu=make_material('pblu',(.04,.20,.55),.45),
+ lmkd=tiles('lmkd',(.27,.27,.26),(.30,.30,.29),1.2,.6,.012,.7,'uv',.15,(.20,.20,.19)),salm=make_material('salm',(.60,.33,.22),.85),brk=tiles('brk',(.23,.075,.045),(.30,.10,.06),.24,.08,.012,.9,'uv',.5,(.35,.30,.26)),nfin=make_material('nfin',(.20,.235,.29),.35,.6),fred=make_material('fred',(.50,.025,.025),.6),fyel=make_material('fyel',(.72,.45,.05),.6),fblu=make_material('fblu',(.08,.30,.45),.6),
  g_rfc=office_glass('g_rfc',(.085,.200,.250),.05,.03,.92,.004,.004),g_nex=office_glass('g_nex',(.100,.215,.265),.06,.03,.92,.004,.0),g_rbk=office_glass('g_rbk',(.028,.225,.190),.07,.04,.84,.004,.004,(.16,.34,.32)),g_krs=office_glass('g_krs',(.170,.265,.320),.07,.03,.92,.005,.02),g_wf=office_glass('g_wf',(.220,.290,.350),.09,.04,.9,.005,.05),g_lim=office_glass('g_lim',(.230,.310,.340),.08,.04,.9,.004,.03),g_cj=office_glass('g_cj',(.300,.420,.365),.06,.12,.35,.003,.0),g_cjb=office_glass('g_cjb',(.110,.200,.340),.15,.05,.85,.004,.05),g_ifc=office_glass('g_ifc',(.026,.046,.080),.12,.04,.85,.003,.0),g_lob=office_glass('g_lob',(.045,.055,.055),.30,.05,.6,.006,.08,(.20,.19,.16)))
 def flush_glazing(W,g,z0,z1,mod,fl,o=0.,m='fdk',mw=.022,mo=.035,u0=0,u1=None):      # vach kinh phang, nep manh
     u1=W.L if u1 is None else u1; n=max(1,round((u1-u0)/mod)); nf=max(1,round((z1-z0)/fl)); pane(W,g,u0,u1,z0,z1,n,nf,o)
@@ -48,7 +48,7 @@ def the_landmark(q):
             for a,b in((0,6.3),(8.9,12.8)): W.quad('lmkd',a,b,0,50.6,0)
             for k in range(16): z=2+3.25*k; (W.box('yfin',7.0,8.2,z,z+3.25,-.5,-.05) if z>31 else pane(W,'g_hdk',6.3,8.9,z,z+3.25,2,1,-.5))
             [W.quad('lmkd',a,b,31,50.6,-.05) for a,b in((6.3,7.0),(8.2,8.9))]; W.box('lmk',0,.8,0,57,-.6,.14); W.box('lmk',0,L,50.2,50.9,-.4,.1)
-            for a,b in((1,4),(7,4),(7.2,10.2),(13.2,10.2)): B.add('lmk',[W.p(a+k,o,z) if z>52 else W.p(b+k,o,z) for o in(0,-.4) for z in(51,56.5) for k in(-.25,.25)],[(0,1,3,2),(4,6,7,5),(0,2,6,4),(1,5,7,3)],[(0,0)]*16)
+            for a,b in((1,4),(7,4),(7.2,10.2),(13.2,10.2)): bag.add('lmk',[W.p(a+k,o,z) if z>52 else W.p(b+k,o,z) for o in(0,-.4) for z in(51,56.5) for k in(-.25,.25)],[(0,1,3,2),(4,6,7,5),(0,2,6,4),(1,5,7,3)],[(0,0)]*16)
             bay(W,13.6,20.2,range(12),lambda z:z>=30.5,4)
         else:
             for a,b in zip(P_,P_[1:]): bay(W,a+.4,b-.4,range(12))
@@ -61,7 +61,7 @@ def eximbank(q,H=50):
         for j in range(nf): z=7.4+j*fl; W.box(m,0,W.L,z-.15,z+1.35,-.4,.0); flush_glazing(W,'g_rbk',z+1.35,z+fl-.15,1.5,9,-.18,'fgn',.025,.04)
         W.box(m,0,W.L,H-.5,H+1.0,-.4,.06); [W.box(m,a,b,0,H+1,-.4,.08) for a,b in((0,.9),(W.L-.9,W.L))]
         if E and W.L<9 and H>48:      # cua vom + tran tuong bo tron
-            m0,rr=W.L/2,1.75; V=[(m0+rr*math.cos(i*math.pi/14),48.6+rr*math.sin(i*math.pi/14)) for i in range(15)]; ring_=[(m0-rr,42.2),(m0+rr,42.2)]+V; W.box('lmk',.9,W.L-.9,41.5,H+1,-.4,.10); V2=[(m0+2.6*math.cos(i*math.pi/14),H+.9+1.7*math.sin(i*math.pi/14)) for i in range(15)]; B.add('lmk',[W.p(u,o,z) for o in(.1,-.4) for u,z in V2],[tuple(range(15))]+[(i,i+15,i+16,i+1) for i in range(14)],[(0,0)]*(15+56)); B.add('g_rbk',[W.p(u,.13,z) for u,z in ring_],[tuple(range(len(ring_)))],[(u/1.2,z/1.7) for u,z in ring_])
+            m0,rr=W.L/2,1.75; V=[(m0+rr*math.cos(i*math.pi/14),48.6+rr*math.sin(i*math.pi/14)) for i in range(15)]; ring_=[(m0-rr,42.2),(m0+rr,42.2)]+V; W.box('lmk',.9,W.L-.9,41.5,H+1,-.4,.10); V2=[(m0+2.6*math.cos(i*math.pi/14),H+.9+1.7*math.sin(i*math.pi/14)) for i in range(15)]; bag.add('lmk',[W.p(u,o,z) for o in(.1,-.4) for u,z in V2],[tuple(range(15))]+[(i,i+15,i+16,i+1) for i in range(14)],[(0,0)]*(15+56)); bag.add('g_rbk',[W.p(u,.13,z) for u,z in ring_],[tuple(range(len(ring_)))],[(u/1.2,z/1.7) for u,z in ring_])
             [W.box('hsl',m0-rr,m0+rr,z-.04,z+.04,.1,.17) for z in(43.9,45.5,47.1,48.7)]; [W.box('hsl',u-.03,u+.03,42.2,48.7,.1,.17) for u in(m0-.6,m0+.6)]
         if W.L>15: n=max(1,round(W.L/7)); [W.box(m,W.L*i/n-.35,W.L*i/n+.35,0,H,-.4,.05) for i in range(1,n)]
         flush_glazing(W,'g_lob',0,7.3,2,3.6,-1.0)
@@ -107,7 +107,7 @@ def the_riverbank(q):
         if W.n.x>.8:
             n=max(1,round(W.L/1.5)); 
             for i in range(n):
-                a,b=W.L*i/n,W.L*(i+1)/n; ha,hb=Hs(S_+a),Hs(S_+b); B.add('g_rbk',[W.p(a,0,8),W.p(b,0,8),W.p(b,0,hb),W.p(a,0,ha)],[(0,1,2,3)],[(k0+i,0),(k0+i+1,0),(k0+i+1,(hb-8)/3.45),(k0+i,(ha-8)/3.45)]); W.box('fgn',a-.018,a+.018,8,ha,-.02,.03); W.box('fgn',a,b,min(ha,hb)-.1,max(ha,hb)+.05,-.3,.05)
+                a,b=W.L*i/n,W.L*(i+1)/n; ha,hb=Hs(S_+a),Hs(S_+b); bag.add('g_rbk',[W.p(a,0,8),W.p(b,0,8),W.p(b,0,hb),W.p(a,0,ha)],[(0,1,2,3)],[(k0+i,0),(k0+i+1,0),(k0+i+1,(hb-8)/3.45),(k0+i,(ha-8)/3.45)]); W.box('fgn',a-.018,a+.018,8,ha,-.02,.03); W.box('fgn',a,b,min(ha,hb)-.1,max(ha,hb)+.05,-.3,.05)
             k0+=n; [W.box('fgn',0,W.L,z-.03,z+.03,-.02,.03) for z in np.arange(8,min(Hs(S_),Hs(S_+W.L)),3.45)]
             flush_glazing(W,'g_lob',0,8,2,4,-2); W.box('hso',0,W.L,7.6,8,-2.2,0); u_=lambda s:s-S_
             S_<38 and S_+W.L>22 and [W.box(m_,max(0,22-S_)+e_,min(W.L,38-S_)-e_,za_,zb_,0,o_) for m_,e_,za_,zb_,o_ in(('hsl',0,45.5,46.1,1.8),('g_hdk',.15,46.1,47.6,1.6),('hsl',0,47.6,48.2,1.9))]; S_<42 and S_+W.L>20 and W.box('hsl',max(0,20-S_),min(W.L,42-S_),9.0,9.6,0,5.5); xc=30.
@@ -161,7 +161,7 @@ def cj_building(q,H=81.):
             for j in range(14): z=27+3.5*j; W.box('dkp',30.6,34.6,z,z+1.4,.0,.10)
         if top:
             facade_text('CJ',W,1.6,H-8.2,3.0,'finp',.12,.1)
-            for x,z,m in((8.3,H-5.2,'pblu'),(9.6,H-7.3,'pyel'),(7.6,H-8.3,'pred')): B.add(m,[W.p(x+1.15*math.cos(i*math.tau/20),.16,z+1.3*math.sin(i*math.tau/20)) for i in range(20)],[tuple(range(20))],[(0,0)]*20)
+            for x,z,m in((8.3,H-5.2,'pblu'),(9.6,H-7.3,'pyel'),(7.6,H-8.3,'pred')): bag.add(m,[W.p(x+1.15*math.cos(i*math.tau/20),.16,z+1.3*math.sin(i*math.tau/20)) for i in range(20)],[tuple(range(20))],[(0,0)]*20)
 def ifc_tower(q,pod):
     q=drop_collinear(q); c=np.mean(q,0); sc=lambda e,r=0,ox=0,oy=0:[tuple(c+np.array([ox,oy])+np.array([[math.cos(r),-math.sin(r)],[math.sin(r),math.cos(r)]])@((np.array(p)-c)*(1+e/np.linalg.norm(np.array(p)-c)))) for p in q]
     lobby(q,14,'ifs',4,9)
@@ -196,7 +196,7 @@ def barracks(q,H=19.4):      # 4 tang: vom tret, 2 tang cap o vuong, tang tren v
             for a,b,*_ in one:
                 V=[]; k=12
                 for t in range(k+1): x=(a+b)/2-(b-a)/2*math.cos(math.pi*t/k); V+=[W.p(x,.0,zt-r+r*math.sin(math.pi*t/k)),W.p(x,.0,zt)]
-                B.add('yel',V,[(2*t,2*t+2,2*t+3,2*t+1) for t in range(k)],[(0,0)]*4*k)
+                bag.add('yel',V,[(2*t,2*t+2,2*t+3,2*t+1) for t in range(k)],[(0,0)]*4*k)
         for z in(5.0,9.5,14.2): W.box('yelt',-.05,W.L+.05,z,z+.28,-.05,.22); W.box('yelt',0,W.L,z+.75,z+.95,-.1,.08)
         for i in range(n+1): W.box('yel',max(0,i*d-.35),min(W.L,i*d+.35),0,H-1,-.05,.14)
         cornice(W,'yelt',H-1.4,((.35,.2),(.35,.4),(.3,.6)))
@@ -217,7 +217,7 @@ def parking_block(q,H=15.):      # khoi thap truoc thap hong: tuong trang, hai h
     for W in walls(q): n=max(1,round(W.L/5.5)); d=W.L/n; facade(W,'wht',0,H,[(z,z+1.5,[(i*d+.5,(i+1)*d-.5,'g_hdk',2,1) for i in range(n)]) for z in(4.2,8.2,11.6)] if W.L>4 else [],.4,fr=None); W.box('hsl',-.3,W.L+.3,H-.35,H,-.2,.5)
 _f=Wall((-8.4,221.6),(23.2,237.6))      # tuong rao son mau: chi lay mau, KHONG chep tranh
 for _i in range(10):
-    _a,_b=_f.L*_i/10,_f.L*(_i+1)/10; _f.box(('fred','fred','fyel','fblu')[_i%4],_a,_b,.45,2.7,-.08,0); _f.box('fblu',_a,_b,0,.45,-.08,.01); _m=(_a+_b)/2; B.add('wht' if _i%4!=2 else 'fblu',[_f.p(_m+1.2*math.cos(t*math.tau/24),.012,1.6+.72*math.sin(t*math.tau/24)) for t in range(24)],[tuple(range(24))],[(0,0)]*24)
-LMK.pop(1151188380,None); LMSKIP-={1151188382}; LMSKIP|={1151026868,1151188380}
-LMK.update({165887817:the_landmark,1151169399:eximbank,1151169398:lambda q:parking_block(q,13),1101627942:lotte_annex,1151199131:lotte_podium,1116582923:lambda q:blue_glass_tower(q,108,'g_rfc','finp',5,8.85),1116582924:lambda q:blue_glass_tower(q,137,'g_nex','nfin',4,8.85),
+    _a,_b=_f.L*_i/10,_f.L*(_i+1)/10; _f.box(('fred','fred','fyel','fblu')[_i%4],_a,_b,.45,2.7,-.08,0); _f.box('fblu',_a,_b,0,.45,-.08,.01); _m=(_a+_b)/2; bag.add('wht' if _i%4!=2 else 'fblu',[_f.p(_m+1.2*math.cos(t*math.tau/24),.012,1.6+.72*math.sin(t*math.tau/24)) for t in range(24)],[tuple(range(24))],[(0,0)]*24)
+LANDMARKS.pop(1151188380,None); LMSKIP-={1151188382}; LMSKIP|={1151026868,1151188380}
+LANDMARKS.update({165887817:the_landmark,1151169399:eximbank,1151169398:lambda q:parking_block(q,13),1101627942:lotte_annex,1151199131:lotte_podium,1116582923:lambda q:blue_glass_tower(q,108,'g_rfc','finp',5,8.85),1116582924:lambda q:blue_glass_tower(q,137,'g_nex','nfin',4,8.85),
  820801081:the_riverbank,1435251318:the_kross,409004246:the_waterfront,193085711:lim_block,193141998:cj_building,1432358258:lambda q:ifc_tower(q,[(163.8,752.1),(196.1,786.4),(169.7,811.0),(137.3,776.6)]),1151188382:louvred_block,741094459:barracks,165887834:riverside_office,165887836:parking_block})

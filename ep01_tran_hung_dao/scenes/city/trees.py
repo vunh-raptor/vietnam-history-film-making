@@ -2,9 +2,9 @@
 Loai: dau (dau rai/sao den), me, viet, bang (bang Dai Loan), si, young (cay moi trong), palm (co dau), cau (cau vua), tue (van tue), hedge*, co.
 Khung canh: space colonization trong khoi tan; la: tung la la luoi that dung co that (anh Mapillary t08-t16, b03-b04)."""
 import sys,os,math; EP=os.path.abspath(os.path.join(os.path.dirname(__file__),'..','..')); sys.path.insert(0,os.path.join(EP,'..','lib'))
-import bpy,core as C,numpy as np
+import bpy,core,numpy as np
 from mathutils.kdtree import KDTree
-s=C.reset(); only=C.argv('only')
+s=core.reset(); only=core.argv('only')
 def nrm(v): return v/np.maximum(1e-9,np.linalg.norm(v,axis=-1,keepdims=True))
 def leafmat(name,col,back,rough=.38,hue=.02,yellow=.03):
     m=bpy.data.materials.new(name); m.use_nodes=True; N,L=m.node_tree.nodes,m.node_tree.links; b=N['Principled BSDF']; out=next(n for n in N if n.type=='OUTPUT_MATERIAL')
@@ -14,7 +14,7 @@ def leafmat(name,col,back,rough=.38,hue=.02,yellow=.03):
     mr=N.new('ShaderNodeMapRange'); mr.inputs[3].default_value=.5-hue; mr.inputs[4].default_value=.5+hue; L.new(o.outputs['Random'],mr.inputs[0]); L.new(mr.outputs[0],h.inputs['Hue']); mv=N.new('ShaderNodeMapRange'); mv.inputs[3].default_value=.78; mv.inputs[4].default_value=1.22; ml=N.new('ShaderNodeMath'); ml.operation='FRACT'; mm=N.new('ShaderNodeMath'); mm.operation='MULTIPLY'; mm.inputs[1].default_value=17.3; L.new(o.outputs['Random'],mm.inputs[0]); L.new(mm.outputs[0],ml.inputs[0]); L.new(ml.outputs[0],mv.inputs[0]); L.new(mv.outputs[0],h.inputs['Value'])
     L.new(h.outputs[0],b.inputs['Base Color']); b.inputs['Roughness'].default_value=rough; b.inputs['Specular IOR Level'].default_value=.45
     t=N.new('ShaderNodeBsdfTranslucent'); x=N.new('ShaderNodeMix'); x.data_type='RGBA'; x.blend_type='MULTIPLY'; x.inputs[0].default_value=1; x.inputs[7].default_value=(*back,1); L.new(h.outputs[0],x.inputs[6]); L.new(x.outputs[2],t.inputs[0]); mx=N.new('ShaderNodeMixShader'); mx.inputs[0].default_value=.38; L.new(b.outputs[0],mx.inputs[1]); L.new(t.outputs[0],mx.inputs[2]); L.new(mx.outputs[0],out.inputs[0]); return m
-def barkmat(name,tint,sc=1.4): return C.pbr(name,'bark_brown_02',sc,tint,bump=2.2)
+def barkmat(name,tint,sc=1.4): return core.pbr(name,'bark_brown_02',sc,tint,bump=2.2)
 LM=dict(dau=leafmat('l_dau',(.034,.078,.016),(2.2,2.4,.9)),me=leafmat('l_me',(.052,.105,.020),(2.0,2.2,.8),.5),viet=leafmat('l_viet',(.021,.056,.014),(2.2,2.5,1.0),.30),bang=leafmat('l_bang',(.070,.130,.022),(2.0,2.1,.7),.4),si=leafmat('l_si',(.024,.062,.015),(2.1,2.4,.9),.32),young=leafmat('l_young',(.062,.130,.022),(2,2.1,.7),.4,yellow=.05),palm=leafmat('l_palm',(.040,.085,.022),(1.8,2,.8),.42,yellow=.01),tue=leafmat('l_tue',(.022,.055,.014),(1.6,1.8,.8),.35,yellow=.01),
  hedge=leafmat('l_hedge',(.036,.085,.018),(2,2.2,.8),.4),hedgey=leafmat('l_hedgey',(.18,.25,.025),(1.6,1.6,.6),.45),hedger=leafmat('l_hedger',(.11,.040,.022),(1.8,1.2,1.0),.4),hedgeg=leafmat('l_hedgeg',(.050,.080,.034),(1.7,1.9,1.1),.55),grass=leafmat('l_grass',(.062,.115,.022),(1.8,1.8,.7),.5,yellow=.06))
 BK=dict(dark=barkmat('b_dark',(.42,.38,.35)),grey=barkmat('b_grey',(.80,.76,.70),1.0),palm=barkmat('b_palm',(.75,.68,.58),2.5),pole=barkmat('b_pole',(1.1,.85,.55),3))
@@ -158,11 +158,11 @@ JOB={
 for k,f in JOB.items():
     if not only or any(k.startswith(o) for o in only.split(',')): f()
 if not only: bpy.ops.wm.save_as_mainfile(filepath=EP+'/models/trees.blend',compress=True)
-if C.argv('view'):
-    x=0; bpy.ops.mesh.primitive_plane_add(size=900); bpy.context.object.data.materials.append(C.pbr('g','aerial_grass_rock',.5))
+if core.argv('view'):
+    x=0; bpy.ops.mesh.primitive_plane_add(size=900); bpy.context.object.data.materials.append(core.pbr('g','aerial_grass_rock',.5))
     for me in sorted(bpy.data.meshes,key=lambda m:m.name):
         if me.name in('Plane',) or me.name.startswith(('hedge','grass','ball','cone')) and not only: continue
         o=bpy.data.objects.new(me.name,me); s.collection.objects.link(o); w=o.dimensions.x; o.location=(x+w/2,0,0); x+=w*.86+.5
-    C.hdri(s,'kloofendal_48d_partly_cloudy_puresky',1.0,sun=60); C.sun((50,0,25),3.2,(1,.95,.87),.6); s.render.engine='CYCLES'; p=bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type='OPTIX'; p.get_devices(); [setattr(d,'use',d.type=='OPTIX') for d in p.devices]; s.cycles.device='GPU'; s.cycles.samples=96; s.cycles.use_denoising=True; s.cycles.denoiser='OPTIX'; s.view_settings.view_transform='AgX'; s.view_settings.look='AgX - Medium High Contrast'
-    s.render.resolution_x,s.render.resolution_y=2400,900; hh=float(C.argv('hh','9')); C.camera(s,[(1,(x/2,-x*1.02,1.8),(x/2,0,hh*.45))],lens=36); s.render.image_settings.file_format='JPEG'; s.render.filepath=EP+'/render/stills/trees.jpg'; bpy.ops.render.render(write_still=True)
+    core.hdri(s,'kloofendal_48d_partly_cloudy_puresky',1.0,sun=60); core.sun((50,0,25),3.2,(1,.95,.87),.6); s.render.engine='CYCLES'; p=bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type='OPTIX'; p.get_devices(); [setattr(d,'use',d.type=='OPTIX') for d in p.devices]; s.cycles.device='GPU'; s.cycles.samples=96; s.cycles.use_denoising=True; s.cycles.denoiser='OPTIX'; s.view_settings.view_transform='AgX'; s.view_settings.look='AgX - Medium High Contrast'
+    s.render.resolution_x,s.render.resolution_y=2400,900; hh=float(core.argv('hh','9')); core.camera(s,[(1,(x/2,-x*1.02,1.8),(x/2,0,hh*.45))],lens=36); s.render.image_settings.file_format='JPEG'; s.render.filepath=EP+'/render/stills/trees.jpg'; bpy.ops.render.render(write_still=True)
 print('DONE trees')

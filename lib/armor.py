@@ -3,7 +3,7 @@ Gia dinh: mau son den thep vang, day do, ao choang, ngu mu; so hang la giap; cac
 import bpy,math,random,numpy as np,cv2,os
 from mathutils import Vector,Matrix
 from mathutils.bvhtree import BVHTree
-import people as P
+import people
 from node_builder import *
 PATTERN_DIR=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','character')+'/'; rad=math.radians; smoothstep=lambda x,a,b: (lambda t: t*t*(3-2*t))(np.clip((np.asarray(x,'f8')-a)/(b-a),0,1))
 _PATTERNS={}
@@ -109,7 +109,7 @@ def on_limb(k,bone,t0,lt,rw,off,shift=0.,mirrored=False):
     return f
 # ================= bo giap chien
 def lamellar_armor(rig,skin,G_=None,lamella_color=(.020,.012,.011),edge=(.55,.34,.12),cord=(.42,.018,.012),gold=(.86,.56,.20),arm_guards=True,skirt=True,shoulders=True,name=''):
-    k=BodyFrame(rig,skin); n=rig.name+name; O=[]; L=Merger(k,n+'_la',lamella_material('giap_la'+name,lamella_color,edge)); V=Merger(k,n+'_vang',gold_material('giap_vang'+name,gold)); D=Merger(k,n+'_day',P.flat_mat('day_giap'+name,cord,.75)); T=Merger(k,n+'_da',leather_material()); f=lambda t,z: k.torso(t,z,.030)
+    k=BodyFrame(rig,skin); n=rig.name+name; O=[]; L=Merger(k,n+'_la',lamella_material('giap_la'+name,lamella_color,edge)); V=Merger(k,n+'_vang',gold_material('giap_vang'+name,gold)); D=Merger(k,n+'_day',people.flat_mat('day_giap'+name,cord,.75)); T=Merger(k,n+'_da',leather_material()); f=lambda t,z: k.torso(t,z,.030)
     zt,zd=k.shoulder_z-.075,k.waist_z-.005; rows=6; h=.066
     for j in range(rows):      # than giap: hang la doc
         z=zd+.045+(zt-zd-.03)*(j)/(rows-1); nn=46; ths=(np.arange(nn)+.5*(j%2))*2*math.pi/nn; ths=[t for t in ths if not(j>=rows-1 and 1.05<(t%(2*math.pi))<2.1 or j>=rows-1 and 4.18<(t%(2*math.pi))<5.23)]; lamella_row(L,f,ths,z,2*math.pi*.165/nn,h); lacing(D,lambda t,z: k.torso(t,z,.0375),ths,z-.012)
@@ -154,7 +154,7 @@ def limb_row(G,k,bone,phs,t,w,h,off):      # hang la quanh bap tay
         a,d=k.limb(bone,np.array(t),np.array(ph),off,.3); b,_=k.limb(bone,np.array(t),np.array(ph+.05),off,.3); c,_=k.limb(bone,np.array(t+h/L),np.array(ph),off,.3); tx=(b-a)/np.linalg.norm(b-a); up=(a-c)/np.linalg.norm(a-c); G.add(a+tx*(u[...,None]*w/2*1.12)-up*(v[...,None]*h)+d*((n+.007*v+.0012*(i%2))[...,None]),F,.18+.82*edge,[(bone,1.)])
 # ================= mu tru
 def helmet(rig,skin,k,gold=(.86,.56,.20),plume=(.45,.02,.015),name=''):
-    n=rig.name+name; W=[('head',1.)]; V=Merger(k,n+'_mu_vang',gold_material('giap_vang'+name,gold)); L=Merger(k,n+'_mu_la',lamella_material('giap_la'+name)); D=Merger(k,n+'_mu_day',P.flat_mat('day_giap'+name,(.42,.018,.012),.75)); c=np.array([0,skin.cy+.004,skin.zt]); rx,ry=skin.rs+.016,skin.ry+.014; ng=72; a=np.linspace(0,2*math.pi,ng,endpoint=False)
+    n=rig.name+name; W=[('head',1.)]; V=Merger(k,n+'_mu_vang',gold_material('giap_vang'+name,gold)); L=Merger(k,n+'_mu_la',lamella_material('giap_la'+name)); D=Merger(k,n+'_mu_day',people.flat_mat('day_giap'+name,(.42,.018,.012),.75)); c=np.array([0,skin.cy+.004,skin.zt]); rx,ry=skin.rs+.016,skin.ry+.014; ng=72; a=np.linspace(0,2*math.pi,ng,endpoint=False)
     def ring(r,z,front_dip=0.): return np.stack([c[0]+np.sin(a)*rx*r,c[1]-np.cos(a)*ry*r,c[2]+z+front_dip*np.cos(a)],-1)
     pr=[(1.02,-.075),(1.03,-.060),(1.02,-.040),(.965,-.012),(.86,.012),(.70,.030),(.50,.043),(.30,.050),(.16,.053)]; L.add(np.concatenate([ring(r,z,.018 if i<3 else .010) for i,(r,z) in enumerate(pr)]),grid_faces(ng,len(pr),True),np.repeat([.6,.3,.25,.2,.2,.2,.2,.3,.5],ng),W)
     for i in range(8):      # gan noi doc mu
@@ -175,7 +175,7 @@ def helmet(rig,skin,k,gold=(.86,.56,.20),plume=(.45,.02,.015),name=''):
         a_=rg.random()*6.283; r=rg.random()**.5*.007; p=Vector((math.cos(a_)*r,c[1]+math.sin(a_)*r,c[2]+.150)); v=Vector((math.cos(a_)*.16,math.sin(a_)*.16+.10,1.)).normalized(); Q=[p]; LL=rg.uniform(.26,.44)
         for i in range(8): v=(v+Vector((rg.gauss(0,.035)+.05*math.sin(i*1.1+a_),.34+rg.gauss(0,.04),-.40+.07*i))).normalized(); p=p+v*(LL/8); Q.append(p.copy())
         S.append(Q)
-    cv=bpy.data.hair_curves.new(n+'_ngu'); cv.add_curves([9]*len(S)); cv.attributes['position'].data.foreach_set('vector',np.array([q[:] for s_ in S for q in s_],'f4').ravel()); rr=cv.attributes.get('radius') or cv.attributes.new('radius','FLOAT','POINT'); rr.data.foreach_set('value',np.tile(.00042*(1-.6*np.linspace(0,1,9)),len(S)).astype('f4')); cv.materials.append(silk_material('ngu_do'+name,plume,.25)); o=bpy.data.objects.new(n+'_ngu',cv); bpy.context.collection.objects.link(o); P.bone_attach_rest(o,rig,'head'); O.append(o); return O
+    cv=bpy.data.hair_curves.new(n+'_ngu'); cv.add_curves([9]*len(S)); cv.attributes['position'].data.foreach_set('vector',np.array([q[:] for s_ in S for q in s_],'f4').ravel()); rr=cv.attributes.get('radius') or cv.attributes.new('radius','FLOAT','POINT'); rr.data.foreach_set('value',np.tile(.00042*(1-.6*np.linspace(0,1,9)),len(S)).astype('f4')); cv.materials.append(silk_material('ngu_do'+name,plume,.25)); o=bpy.data.objects.new(n+'_ngu',cv); bpy.context.collection.objects.link(o); people.bone_attach_rest(o,rig,'head'); O.append(o); return O
 # ================= vai mo phong
 def collider(rig,skin,swell=.030):      # vat can cho vai: than phong nhe, it mat, an khi render
     b=skin.b; keep=skin.body; me=bpy.data.meshes.new(rig.name+'_can'); idx=sorted(keep); mp={q:i for i,q in enumerate(idx)}; N=[b.data.vertices[i].normal for i in idx]; me.from_pydata([(skin.V[i]+n*swell)[:] for i,n in zip(idx,N)],[],[tuple(mp[i] for i in p.vertices) for p in skin.F]); o=bpy.data.objects.new(rig.name+'_can',me); bpy.context.collection.objects.link(o)

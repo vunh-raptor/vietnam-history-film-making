@@ -1,7 +1,7 @@
 """Tuong Tran Hung Dao, cong truong Me Linh. Nan bang truong khoang cach (SDF) theo moc 3D do tu anh (tools/statue_landmarks.py, statue_reference_views.py).
 He truc: x = ben trai tuong, y = phia sau (nguc huong -y = phuong vi 65 do), z tu mat be; met that. blender -b --python scenes/city/statue_sdf.py [-- h=.016 views=1]"""
 import sys,os,math,json,time; EP=os.path.abspath(os.path.join(os.path.dirname(__file__),'..','..')); sys.path.insert(0,os.path.join(EP,'..','lib'))
-import bpy,numpy as np,openvdb,core as C,people as P
+import bpy,numpy as np,openvdb,core,people
 from mathutils import Matrix,Vector
 T0=time.time(); tick=lambda n:print('%.0fs'%(time.time()-T0),n,flush=True); rs=np.random.RandomState(7); A=np.array; F4=np.float32
 def nrm(v): v=A(v,float); return v/np.linalg.norm(v)
@@ -64,7 +64,7 @@ class Loft:     # radii at 8 angles (0 = left, 90 = back, 180 = right, 270 = fro
         return g
     def bb(s,m=.3): r=s.R.max()+m; return (s.cx.min()-r,s.cy.min()-r,s.z0-.1),(s.cx.max()+r,s.cy.max()+r,s.z1+.05)
 def rot(ax,deg): return A(Matrix.Rotation(math.radians(deg),3,ax))
-sin,cos,pi=np.sin,np.cos,math.pi; H=float(C.argv('h','.016')); B=Vol((-2.0,-2.6,-.05),(2.2,1.9,6.95),H)
+sin,cos,pi=np.sin,np.cos,math.pi; H=float(core.argv('h','.016')); B=Vol((-2.0,-2.6,-.05),(2.2,1.9,6.95),H)
 # ================= than
 REF=json.load(open(EP+'/data/melinh/statue_ref.json'))['user']
 class View:
@@ -97,18 +97,18 @@ class View:
 N3=View('n3'); N4=View('n4'); C1=View('c1'); N1=View('n1'); S1,S2,S3=View('s1'),View('s2'),View('s3')
 def tri(*o):          # giao hoi tia tu nhieu anh: (view,u,v)...
     r_=[(V_.c,V_.ray(u,v)) for V_,u,v in o]; M_=sum(np.eye(3)-np.outer(d,d) for c,d in r_); return np.linalg.solve(M_,sum((np.eye(3)-np.outer(d,d))@c for c,d in r_))
-sys.path.insert(0,EP+'/scenes/city'); import image_sampling as SM                                   # bong tuong tach tu anh s2, s3 (tools/mask_sides.py)
+sys.path.insert(0,EP+'/scenes/city'); import image_sampling                                   # bong tuong tach tu anh s2, s3 (tools/mask_sides.py)
 def carve(V,zmin,tol=.008,k=.04,skip=None):
     sl,q=V.box((-9,-9,zmin),(9,9,9))
     for nm,V_ in(('s2',S2),('s3',S3)):
-        g=SM.load(EP+f'/data/melinh/sm_{nm}.npy'); ppm=3*V_.f/np.linalg.norm(V_.c-A([0,0,3.5]))
+        g=image_sampling.load(EP+f'/data/melinh/sm_{nm}.npy'); ppm=3*V_.f/np.linalg.norm(V_.c-A([0,0,3.5]))
         for c in range(0,q[0].size,16):
-            X_=q[0][c:c+16]; u,v=np.broadcast_arrays(*V_.px(X_,q[1],q[2])); m_=SM.look(g,u*3+1,v*3+1)/ppm-tol; m_=m_-np.clip((zmin+.25-q[2])/.25,0,1)*.6; m_=m_ if skip is None else m_-skip(X_,q[1],q[2]); sc=(slice(sl[0].start+c,sl[0].start+c+X_.size),sl[1],sl[2]); a=V.d[sc]; h_=np.maximum(k-np.abs(a-m_),0)/k; V.d[sc]=(np.maximum(a,m_)+h_*h_*k*.25).astype(F4)
+            X_=q[0][c:c+16]; u,v=np.broadcast_arrays(*V_.px(X_,q[1],q[2])); m_=image_sampling.look(g,u*3+1,v*3+1)/ppm-tol; m_=m_-np.clip((zmin+.25-q[2])/.25,0,1)*.6; m_=m_ if skip is None else m_-skip(X_,q[1],q[2]); sc=(slice(sl[0].start+c,sl[0].start+c+X_.size),sl[1],sl[2]); a=V.d[sc]; h_=np.maximum(k-np.abs(a-m_),0)/k; V.d[sc]=(np.maximum(a,m_)+h_*h_*k*.25).astype(F4)
 def relief(V,nm,V_,amp,lo=(-9,-9,-9),hi=(9,9,9),cmin=.25,skip=None):      # cham van noi theo sang toi cua anh, chi o mat nhin thay
-    g=SM.load(EP+f'/data/melinh/rl_{nm}.npy'); gx=[np.gradient(V.d[:],V.h,axis=a).astype(F4) if 0 else None for a in range(3)]; sl,q=V.box(lo,hi); ix=np.argwhere(np.abs(V.d[sl])<V.h*3.2); ix+=A([x.start for x in sl]); i0=np.clip(ix,1,V.n-2); n_=np.stack([V.d[tuple((i0+e).T)]-V.d[tuple((i0-e).T)] for e in np.eye(3,dtype=int)],1); n_/=np.linalg.norm(n_,axis=1)[:,None]+1e-6
+    g=image_sampling.load(EP+f'/data/melinh/rl_{nm}.npy'); gx=[np.gradient(V.d[:],V.h,axis=a).astype(F4) if 0 else None for a in range(3)]; sl,q=V.box(lo,hi); ix=np.argwhere(np.abs(V.d[sl])<V.h*3.2); ix+=A([x.start for x in sl]); i0=np.clip(ix,1,V.n-2); n_=np.stack([V.d[tuple((i0+e).T)]-V.d[tuple((i0-e).T)] for e in np.eye(3,dtype=int)],1); n_/=np.linalg.norm(n_,axis=1)[:,None]+1e-6
     P_=ix*V.h+V.lo; r_=P_-V_.c; dp=np.linalg.norm(r_,axis=1); cs=-(n_*r_).sum(1)/dp; u,v=V_.px(P_[:,0],P_[:,1],P_[:,2]); cell=V.h*V_.f/dp.mean()*1.6; a=((u-u.min())/cell).astype(int); b=((v-v.min())/cell).astype(int); key=a*(b.max()+1)+b; mn=np.full(key.max()+1,1e9); np.minimum.at(mn,key,dp); w=np.clip((cs-cmin)/.35,0,1)*(dp<mn[key]+.07)*((u>1)&(u<V_.w-2)&(v>1)&(v<V_.h-2))
     if skip is not None: w=w*skip(u,v)
-    V.d[tuple(ix.T)]-=(amp*w*SM.look(g,u,v)).astype(F4)
+    V.d[tuple(ix.T)]-=(amp*w*image_sampling.look(g,u,v)).astype(F4)
 def slab(V,V_,P2,h_,dep=.16,fade=None,rnd=.010):      # dap them mot lop vai day h_ m trong da giac pixel, chi o mat nhin thay; do day duoc lam muot de khong ra bac voxel
     P2=A(P2,float); ix=np.argwhere(np.abs(V.d)<h_+V.h*6); P_=ix*V.h+V.lo; u,v=V_.px(P_[:,0],P_[:,1],P_[:,2]); m_=8
     ok=(u>P2[:,0].min()-m_)&(u<P2[:,0].max()+m_)&(v>P2[:,1].min()-m_)&(v<P2[:,1].max()+m_); ix=ix[ok]; P_=P_[ok]; u=u[ok]; v=v[ok]; r_=P_-V_.c; dp=np.linalg.norm(r_,axis=1); dd=V.d[tuple(ix.T)]
@@ -272,7 +272,7 @@ S2.draw(B,[(545,480),(585,470),(600,510),(612,548)],[.02,.04,.045,.03],.06,lift=
 
 
 
-kh=float(C.argv('kh','.0065')); KV=Vol((-1.25,-1.05,4.15),(1.35,1.05,5.35),kh); d_=B.d
+kh=float(core.argv('kh','.0065')); KV=Vol((-1.25,-1.05,4.15),(1.35,1.05,5.35),kh); d_=B.d
 for ax in range(3): t_=(KV.lo[ax]+np.arange(KV.n[ax])*kh-B.lo[ax])/B.h; i_=np.clip(t_.astype(int),0,B.n[ax]-2); f_=np.clip(t_-i_,0,1).astype(F4).reshape([-1 if j==ax else 1 for j in range(3)]); d_=np.take(d_,i_,ax)*(1-f_)+np.take(d_,i_+1,ax)*f_
 KV.d=d_.astype(F4); del d_
 def RG(V_,L,k=.014,lift=-.004):
@@ -315,10 +315,10 @@ def ramp(q):
 w=ramp([(KV.lo[a]+np.arange(KV.n[a])*kh).reshape([-1 if j==a else 1 for j in range(3)]) for a in range(3)]); KV.d=(d_*(1-w)+KV.d*w+.05*np.clip(1-w/.07,0,1)).astype(F4); del d_
 sl,q=B.box(KV.lo,KV.lo+KV.n*kh); B.d[sl]+=.06*np.clip((ramp(q)-.12)/.25,0,1); tick('texture')
 # ================= DAU: khung mat MPFB + net nan them
-HY=30; HC=A([-.04,.0,0]); hh=float(C.argv('hh','.0075')); HV=Vol((-.75,-.78,5.0),(1.0,.85,6.95),hh); RH=A([[cos(math.radians(HY)),-sin(math.radians(HY)),0],[sin(math.radians(HY)),cos(math.radians(HY)),0],[0,0,1]])   # hang = truc x',y',z cua dau
-s=C.reset(); Tm=P.person('THD',age=.60,skin='middleage_asian_male',muscle=.75,weight=.62,height=.5,outfit='soldier',beard=0,headgear='none',pose_spec={},detail=False); bpy.context.view_layer.update()
+HY=30; HC=A([-.04,.0,0]); hh=float(core.argv('hh','.0075')); HV=Vol((-.75,-.78,5.0),(1.0,.85,6.95),hh); RH=A([[cos(math.radians(HY)),-sin(math.radians(HY)),0],[sin(math.radians(HY)),cos(math.radians(HY)),0],[0,0,1]])   # hang = truc x',y',z cua dau
+s=core.reset(); Tm=people.person('THD',age=.60,skin='middleage_asian_male',muscle=.75,weight=.62,height=.5,outfit='soldier',beard=0,headgear='none',pose_spec={},detail=False); bpy.context.view_layer.update()
 bd=next(o for o in Tm.children if o.name.endswith('_body')); e=bd.evaluated_get(bpy.context.evaluated_depsgraph_get()); me=e.to_mesh(); me.calc_loop_triangles(); VV=A([bd.matrix_world@v.co for v in me.vertices]); TR=A([t.vertices[:] for t in me.loop_triangles],np.int32); e.to_mesh_clear()
-top=VV[:,2].max(); hm=VV[VV[:,2]>top-.22]; cx=(hm[:,0].min()+hm[:,0].max())/2; cy=(hm[:,1].min()+hm[:,1].max())/2; print('head box',hm.min(0),hm.max(0)); S=float(C.argv('hs','4.25')); 
+top=VV[:,2].max(); hm=VV[VV[:,2]>top-.22]; cx=(hm[:,0].min()+hm[:,0].max())/2; cy=(hm[:,1].min()+hm[:,1].max())/2; print('head box',hm.min(0),hm.max(0)); S=float(core.argv('hs','4.25')); 
 pt=(VV-[cx,cy,top])*S*[1.08,1.0,.98]; loc=pt.copy(); FF=json.load(open(EP+'/data/melinh/face_fit.json')); sm_=A(FF['sim']); _a=np.linalg.norm(sm_[:3]); RS=A(Matrix.Rotation(_a,3,Vector(sm_[:3]/_a)))
 simf=lambda P_:(A(P_)*sm_[6:9]-[0,0,-.6])@RS.T@RH+sm_[3:6]          # luoi goc -> vi tri dau do tu anh (tools/fit_face.py)
 wp=simf(loc); MS=simf(FF['mesh']); DX=A(FF['X'])-MS; DX[[i_ for i_,n_ in enumerate(FF['names']) if n_[0]=='b'],1]*=.45; ker=lambda a,b:np.exp(-((a[:,None]-b[None])**2).sum(-1)/.13**2); WT=np.linalg.solve(ker(MS,MS)+.12*np.eye(len(MS)),DX); wp=wp+ker(wp,MS)@WT; FW=nrm(simf([0,-1,0])-simf([0,0,0])); print('huong mat',FW)
@@ -502,7 +502,7 @@ def mesh(V,name,ad):
     g=openvdb.FloatGrid(4*V.h); g.copyFromArray(np.clip(V.d,-4*V.h,4*V.h)); g.gridClass=openvdb.GridClass.LEVEL_SET; g.transform=openvdb.createLinearTransform(V.h); p,t,q=g.convertToPolygons(0,ad); p=p.astype(np.float64); cv=blur(np.clip(V.d,-.12,.12),max(2,int(.020/V.h))); ix=np.clip((p/V.h).round().astype(int),0,V.n-1); e=cv[ix[:,0],ix[:,1],ix[:,2]]
     me=bpy.data.meshes.new(name); me.from_pydata((p+V.lo).tolist(),[],[x[::-1] for x in t.tolist()]+[x[::-1] for x in q.tolist()]); me.polygons.foreach_set('use_smooth',np.ones(len(me.polygons),bool)); a=me.attributes.new('loi','FLOAT','POINT'); a.data.foreach_set('value',(np.clip(e/.013,-1,1)).astype(F4)); o=bpy.data.objects.new(name,me); print(name,len(me.polygons)); return o
 for o in list(bpy.data.objects): bpy.data.objects.remove(o,do_unlink=True)
-O=mesh(B,'tuong',float(C.argv('ad','.25'))); O2=mesh(HV,'dau',float(C.argv('ad','.25'))); O3=mesh(KV,'khan',float(C.argv('ad','.25'))); s=bpy.context.scene; [s.collection.objects.link(o) for o in(O,O2,O3)]; O.select_set(True); O2.select_set(True); O3.select_set(True); bpy.context.view_layer.objects.active=O; bpy.ops.object.join(); tick('mesh')
+O=mesh(B,'tuong',float(core.argv('ad','.25'))); O2=mesh(HV,'dau',float(core.argv('ad','.25'))); O3=mesh(KV,'khan',float(core.argv('ad','.25'))); s=bpy.context.scene; [s.collection.objects.link(o) for o in(O,O2,O3)]; O.select_set(True); O2.select_set(True); O3.select_set(True); bpy.context.view_layer.objects.active=O; bpy.ops.object.join(); tick('mesh')
 m=bpy.data.materials.new('bronze_ml'); m.use_nodes=True; nt=m.node_tree; N=nt.nodes; L=nt.links; bs=next(n for n in N if n.type=='BSDF_PRINCIPLED'); at=N.new('ShaderNodeAttribute'); at.attribute_name='loi'; tc=N.new('ShaderNodeTexCoord')
 def nz_(sc,det=6): n=N.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value=sc; n.inputs['Detail'].default_value=det; L.new(tc.outputs['Object'],n.inputs['Vector']); return n
 na,nb_=nz_(1.6),nz_(9); ad_=N.new('ShaderNodeMath'); ad_.operation='MULTIPLY_ADD'; L.new(at.outputs['Fac'],ad_.inputs[0]); ad_.inputs[1].default_value=.62; mx=N.new('ShaderNodeMath'); mx.operation='MULTIPLY_ADD'; L.new(na.outputs['Fac'],mx.inputs[0]); mx.inputs[1].default_value=.22; nbm=N.new('ShaderNodeMath'); nbm.operation='MULTIPLY_ADD'; nbm.inputs[1].default_value=.45; nbm.inputs[2].default_value=.46; L.new(nb_.outputs['Fac'],nbm.inputs[0]); L.new(nbm.outputs[0],mx.inputs[2]); L.new(mx.outputs[0],ad_.inputs[2])
@@ -513,10 +513,10 @@ O.data.materials.clear(); O.data.materials.append(m)
 bpy.data.libraries.write(EP+'/models/statue.blend',{O},fake_user=True); tick('saved')
 # ================= anh doi chieu
 ref=json.load(open(EP+'/data/melinh/statue_ref.json')); import bpy_extras
-C.hdri(s,'kloofendal_48d_partly_cloudy_puresky',1.0); C.quality(s,900,900,16); C.sun((48,0,-25),2.6); s.view_settings.look='AgX - Medium High Contrast'; s.render.film_transparent=True; s.render.image_settings.file_format='PNG'; s.render.image_settings.color_mode='RGBA'
+core.hdri(s,'kloofendal_48d_partly_cloudy_puresky',1.0); core.quality(s,900,900,16); core.sun((48,0,-25),2.6); s.view_settings.look='AgX - Medium High Contrast'; s.render.film_transparent=True; s.render.image_settings.file_format='PNG'; s.render.image_settings.color_mode='RGBA'
 def shoot(eye,tgt,fov,fn,res=900):
     c=bpy.data.cameras.new('c'); o=bpy.data.objects.new('c',c); s.collection.objects.link(o); o.location=eye; o.rotation_euler=(Vector(tgt)-Vector(eye)).to_track_quat('-Z','Y').to_euler(); c.angle=fov; c.clip_end=500; s.camera=o; s.render.resolution_x=s.render.resolution_y=res; s.render.filepath=fn; bpy.ops.render.render(write_still=True)
-if C.argv('views','all')=='face': ref['views']={}; ref['user']={}
+if core.argv('views','all')=='face': ref['views']={}; ref['user']={}
 for k,v in {**ref['views'],**ref['user']}.items(): shoot(v['eye'],v['target'],v['fov'],f'{EP}/render/stills/sv_{k}.png')
 for o_ in bpy.data.objects:
     if o_.type=='LIGHT' and o_.data.type=='SUN': o_.rotation_euler=(Vector((.75,.75,-.12))).to_track_quat('-Z','Y').to_euler(); o_.data.energy=3.2

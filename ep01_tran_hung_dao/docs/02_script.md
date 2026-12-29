@@ -1,6 +1,6 @@
 # Tập 1: Con nước Bạch Đằng
 
-**Đường:** Trần Hưng Đạo (TP.HCM) · **Thời lượng:** 5:02 · **71 cú máy**
+**Đường:** Trần Hưng Đạo (TP.HCM) · **Thời lượng:** 5:02 · **72 cú máy**
 
 **Lựa chọn:** giữa lời cha trối (lấy ngôi vua) và nước. Trận Bạch Đằng ai cũng biết; ít người biết vị tướng ấy mang trong lòng một lời xúi ông cướp ngôi, đúng lúc nắm toàn bộ binh quyền.
 
@@ -20,17 +20,17 @@ Câu trong ngoặc kép dịch từ sử sách, nguồn ở `01_sources.md`. Ph�
 | 0:05 | 8.6 s | `intro` 121–326 | hôm nay | chim Lạc bay cạnh máy | bóng chim trên mặt cầu: có thứ đang bay cùng ta | cùng hướng bay |  |
 | 0:13 | 9.0 s | `intro` 327–542 | hôm nay | chim Lạc | chim hiện ra trong tòa nhà gương | bóng → hình phản chiếu |  |
 | 0:22 | 8.0 s | `intro` 543–734 | hôm nay | chim Lạc bay cạnh máy | con đường không người, lá rơi, nắng xiên | cùng hướng bay | Người Sài Gòn gọi tên ông mỗi ngày, để chỉ đường. |
-| 0:30 | 12.5 s | `intro` 735–1034 | hôm nay | người đứng dưới chân tượng | tượng hiện từ dáng đen tới mặt; bàn tay chỉ xuống sông | hết đường → người đứng cuối đường | Ít ai hỏi ông đang chỉ cái gì. |
-| 0:43 | 9.0 s | `earth` 1–216 | hôm nay | thứ bàn tay chỉ tới | chỗ ông chỉ ở rất xa: một khúc sông phía bắc | tay chỉ xuống → rơi xuống | *CON NƯỚC BẠCH ĐẰNG*<br>*Những con đường mang tên người  ·  Tập 1* |
+| 0:30 | 12.5 s | `intro` 735–1034 | hôm nay | người đứng dưới chân tượng | tượng hiện từ dáng đen tới mặt; bàn tay chỉ xuống sông | hết đường → người đứng cuối đường | Ít ai hỏi ông đang chỉ cái gì.<br>*CON NƯỚC BẠCH ĐẰNG Những con đường mang tên người  ·  Tập 1* |
+| 0:43 | 9.0 s | `earth` 1–216 | hôm nay | thứ bàn tay chỉ tới | chỗ ông chỉ ở rất xa: một khúc sông phía bắc | tay chỉ xuống → rơi xuống |  |
 
 ## Đêm, nước cạn
 
 | Từ | Dài | Nguồn hình | Mạch | Nhìn theo ai | Người xem biết thêm | Vì sao cắt sang | Lời đọc và chữ |
 |---|---|---|---|---|---|---|---|
-| 0:52 | 1.8 s | `stake_driving-mallet` 16–59 | con nước | người đóng cọc | gỗ giáng xuống đầu cọc, trong lửa đuốc | rơi xuống → giáng xuống |  |
+| 0:52 | 1.8 s | `stake_driving-mallet` 16–59 | con nước | người đóng cọc | gỗ giáng xuống đầu cọc, trong lửa đuốc; người giữ cọc nhắm mắt | rơi xuống → giáng xuống |  |
 | 0:53 | 4.0 s | `stake_driving-back` 48–143 | con nước | người đóng cọc | cả một rừng đuốc: hàng trăm người cùng làm việc này | đầu cọc → người vung vồ | *SÔNG BẠCH ĐẰNG, 1288 những đêm trước trận đánh* |
 | 0:57 | 5.5 s | `stake_field-among` 1–132 | con nước | một người đi giữa bãi | cọc dày, vót nhọn, đóng ngay lòng sông cạn | lưng người → chỗ người ấy bước vào |  |
-| 1:03 | 2.5 s | `stake_driving-foot` 70–129 | con nước | người đóng cọc | bùn, chân trần, cọc lún thêm một nhát | đi → chân trong bùn |  |
+| 1:03 | 2.5 s | `stake_driving-foot` 70–129 | con nước | người đóng cọc | từ sát mặt bùn nhìn lên: hai người, một cây cọc, lún thêm một nhát | cả bãi cọc → một cây cọc |  |
 | 1:05 | 4.5 s | `tide_rising-bare` 1–108 | con nước | người đứng trên bờ bãi | nước đang cạn tới đáy, cọc trơ hết | một cọc → cả bãi |  |
 | 1:10 | 5.0 s | `general_waiting-back` 1–120 | con nước | Trần Hưng Đạo, từ sau lưng | có một người đứng nhìn tất cả, không nói | bãi cọc → người nhìn bãi cọc |  |
 | 1:15 | 2.5 s | `general_waiting-hands` 60–119 | con nước | Trần Hưng Đạo | tay đặt trên chuôi gươm, không siết | lưng → tay |  |
@@ -91,9 +91,10 @@ Câu trong ngoặc kép dịch từ sử sách, nguồn ở `01_sources.md`. Ph�
 
 | Từ | Dài | Nguồn hình | Mạch | Nhìn theo ai | Người xem biết thêm | Vì sao cắt sang | Lời đọc và chữ |
 |---|---|---|---|---|---|---|---|
-| 3:23 | 2.0 s | `under_hull` 118–165 | con nước | dưới thân tàu | cọc xuyên vào thân tàu | nhú lên → đâm vào |  |
-| 3:25 | 2.2 s | `ship_strikes` 66–119 | con nước | người trên thuyền nấp | con tàu khựng lại | dưới nước → trên mặt nước |  |
-| 3:27 | 3.5 s | `tide_rising-emptied` 1–84 | con nước | người đứng trên bờ bãi | nước rút hẳn, cọc lại trơ ra: đúng chỗ đứng đêm ấy | tàu khựng → nước bỏ đi |  |
+| 3:23 | 0.9 s | `under_hull` 107–127 | con nước | dưới thân tàu | thân tàu sà xuống đúng đầu cọc | nhú lên → sắp chạm |  |
+| 3:24 | 1.7 s | `ship_hold` 6–46 | con nước | sau lưng một thủy thủ trong khoang tối | khoang tàu yên một nhịp, rồi cọc xuyên qua ván đáy, nước ùa vào | sắp chạm → yên bên trong → vỡ |  |
+| 3:26 | 2.2 s | `ship_strikes` 66–119 | con nước | người trên thuyền nấp | con tàu khựng lại | trong khoang → trên mặt nước |  |
+| 3:28 | 3.0 s | `tide_rising-emptied` 1–72 | con nước | người đứng trên bờ bãi | nước rút hẳn, cọc lại trơ ra: đúng chỗ đứng đêm ấy | tàu khựng → nước bỏ đi |  |
 | 3:31 | 2.0 s | `general_order-arm` 70–117 | con nước | người lính cạnh Hưng Đạo Vương | tay gươm chỉ thẳng | nước cạn → lệnh |  |
 | 3:33 | 2.5 s | `general_order-back` 96–155 | con nước | sau vai Hưng Đạo Vương | ông chỉ đoàn tàu mắc cạn | tay chỉ → thứ được chỉ |  |
 | 3:35 | 2.2 s | `ambush_closes-oars` 1–54 | con nước | người chèo | thuyền lao ra | lệnh → mái chèo |  |
@@ -103,7 +104,7 @@ Câu trong ngoặc kép dịch từ sử sách, nguồn ở `01_sources.md`. Ph�
 | 3:43 | 0.4 s | `father_hands-hands` 30–39 | một đời (chớp về) | ông nhớ | tay cha | cọc giữ tàu → tay giữ tay |  |
 | 3:43 | 1.8 s | `ambush_closes` 90–131 | con nước | người chèo | áp sát | tay → mũi thuyền |  |
 | 3:45 | 0.4 s | `iron_tip-hands` 104–113 | một đời (chớp về) | ông nhớ | mũi sắt rời tay | áp sát → buông ra |  |
-| 3:45 | 1.7 s | `arrow_storm` 90–129 | con nước | người trên thuyền | tàu chìm trong mưa tên | rơi → rơi |  |
+| 3:46 | 1.7 s | `arrow_storm` 90–129 | con nước | người trên thuyền | tàu chìm trong mưa tên | rơi → rơi |  |
 | 3:47 | 0.5 s | `campfire-general` 200–211 | một đời (chớp về) | ông nhớ | đôi mắt bên lửa | lửa → lửa |  |
 | 3:48 | 2.7 s | `general_order-still` 104–167 | con nước | người lính cạnh Hưng Đạo Vương | ông đứng yên giữa tất cả | mắt lúc ấy → mắt lúc này |  |
 | 3:50 | 9.0 s | `battle_wide-quiet` 1–216 | con nước | người đứng trên xác tàu | lặng: cả một dòng sông bị giữ lại | ngắn → dài, ồn → lặng |  |

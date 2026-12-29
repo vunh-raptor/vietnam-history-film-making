@@ -332,8 +332,6 @@ def animate(rig,keys):
     for f,sp in keys:
         for pb in rig.pose.bones: pb.matrix_basis=Matrix()
         pose(rig,POSES[sp] if isinstance(sp,str) else sp); ground(rig)
-        if isinstance(sp,dict) and 'clasp' in sp:      # hai tay chum tren mot can (bua, cheo): doc theo huong ban tay phai
-            R=rig.matrix_world.to_3x3(); d=Vector(sp['axis']).normalized() if 'axis' in sp else ((R@rig.pose.bones['hand_r'].vector).normalized()*.75+Vector((0,0,1))*.25).normalized(); m=Vector(sp['center']) if 'center' in sp else (hand_pos(rig,'l')+hand_pos(rig,'r'))/2; k=sp['clasp']; [reach(rig,q,m+d*(k if q=='l' else -k),R@Vector((1 if q=='l' else -1,.2,-.4))) for q in 'lr']; [grip(rig,q,80) for q in 'lr']
         for pb in rig.pose.bones:
             pb.keyframe_insert('rotation_euler' if pb.rotation_mode!='QUATERNION' else 'rotation_quaternion',frame=f)
             if pb.name=='Root': pb.keyframe_insert('location',frame=f)

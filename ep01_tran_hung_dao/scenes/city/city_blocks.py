@@ -1,10 +1,10 @@
 """Thanh pho quanh cong truong (ban kinh ~1 km): mat dat, duong, song, cau Ba Son, day nha Ton Duc Thang, nha nen. exec() trong me_linh_square.py.
 Du lieu: data/melinh/city.json (tools/city_prep.py). Can cu hinh dang: pano Mapillary t05-t19, b00-b05 (data/melinh/corr_sel.json) + Commons (data/melinh/bason)."""
 from mathutils.geometry import tessellate_polygon
-CT=json.load(open(D+('/city_nat.json' if C.argv('nat','0')=='1' else '/city.json'))); TEX2=os.path.join(EP,'..','assets','tex2k')
+CITY_DATA=json.load(open(DATA+('/city_nat.json' if core.argv('nat','0')=='1' else '/city.json'))); TEX2=os.path.join(EP,'..','assets','tex2k')
 class NodeTree:
     """Viet node gon."""
-    def __init__(z,name,blend=False): z.m=bpy.data.materials.new(name); z.m.use_nodes=True; z.N,z.L=z.m.node_tree.nodes,z.m.node_tree.links; z.b=z.N['Principled BSDF']; z.out=next(n for n in z.N if n.type=='OUTPUT_MATERIAL'); MT[name]=z.m
+    def __init__(z,name,blend=False): z.m=bpy.data.materials.new(name); z.m.use_nodes=True; z.N,z.L=z.m.node_tree.nodes,z.m.node_tree.links; z.b=z.N['Principled BSDF']; z.out=next(n for n in z.N if n.type=='OUTPUT_MATERIAL'); MATERIALS[name]=z.m
     def n(z,t,ins=None,**k):
         q=z.N.new('ShaderNode'+t); [setattr(q,a,v) for a,v in k.items()]
         for i,v in (ins or {}).items():
@@ -50,8 +50,8 @@ paver('walk2','square_concrete_pavers',.42,.62,(1.0,.97,.93)); paver('yard2','co
 def concrete(name,sc,c):      # be tong: chi lay sang/toi cua anh, mau rieng + vet nuoc doc
     z=NodeTree(name); hv=z.n('RGBToBW',{0:z.tex('concrete_wall_008','diff',sc)}).outputs[0]; st=z.n('TexNoise',{'Vector':z.n('VectorMath',{0:z.pos(),1:(1.3,1.3,.07)},operation='MULTIPLY').outputs[0],'Scale':1,'Detail':6}).outputs[0]
     v=z.math('MULTIPLY',z.math('MULTIPLY',z.mr(hv,.12,.42,.80,1.10),z.mr(z.noise(.10,6),.3,.7,.84,1.08)),z.mr(st,.35,.65,.86,1.05)); z.base(z.mul((*c,1),z.n('CombineColor',{0:v,1:v,2:v}).outputs[0]),.82,hv,.006,.5)
-concrete('gutter',.30,(.25,.24,.22)); concrete('roofg',.10,(.17,.165,.155)); concrete('conc',.22,(.25,.24,.22)); concrete('concw',.16,(.30,.29,.27)); MT['kerb']=MT['conc']; MT['vsl']=tiles('vsl',(.40,.375,.335),(.43,.40,.36),1.4,1.33,.014,.5,'uv',.25,(.25,.23,.20)); paver('soil','aerial_grass_rock',.12,.55,(.62,.86,.40)); paver('far','aerial_grass_rock',.02,.42,(.9,1.0,.8))
-MT['cable']=mat('cable',(.72,.72,.70),.35,.0); MT['steel']=mat('steel',(.115,.130,.142),.45,.5); MT['redst']=mat('redst',(.30,.025,.020),.5,.2); MT['wood']=mat('wood',(.10,.06,.035),.7)
+concrete('gutter',.30,(.25,.24,.22)); concrete('roofg',.10,(.17,.165,.155)); concrete('conc',.22,(.25,.24,.22)); concrete('concw',.16,(.30,.29,.27)); MATERIALS['kerb']=MATERIALS['conc']; MATERIALS['vsl']=tiles('vsl',(.40,.375,.335),(.43,.40,.36),1.4,1.33,.014,.5,'uv',.25,(.25,.23,.20)); paver('soil','aerial_grass_rock',.12,.55,(.62,.86,.40)); paver('far','aerial_grass_rock',.02,.42,(.9,1.0,.8))
+MATERIALS['cable']=make_material('cable',(.72,.72,.70),.35,.0); MATERIALS['steel']=make_material('steel',(.115,.130,.142),.45,.5); MATERIALS['redst']=make_material('redst',(.30,.025,.020),.5,.2); MATERIALS['wood']=make_material('wood',(.10,.06,.035),.7)
 def river_material():
     z=NodeTree('river'); p=z.pos(); mp=z.n('Mapping',{0:p}); fc=mp.inputs['Location'].driver_add('default_value'); [setattr(c.driver,'expression',e) for c,e in zip(fc,('frame*.006','frame*.018','frame*.012'))]; mp.inputs['Scale'].default_value=(1,.55,1); h=None
     for sc,w in((.10,.9),(.55,.42),(2.6,.13),(9,.035)): q=z.math('MULTIPLY',z.noise(sc,3,mp.outputs[0]),w); h=q if h is None else z.math('ADD',h,q)
@@ -66,7 +66,7 @@ def ground_sheet(m,ps,z):
         for a,b,c in T:
             A,B_,C_=V[a],V[b],V[c]; k=(B_[0]-A[0])*(C_[1]-A[1])-(B_[1]-A[1])*(C_[0]-A[0])
             if abs(k)>1e-9: F.append((a,b,c) if k>0 else (a,c,b))
-        B.add(m,V,F)
+        bag.add(m,V,F)
 def offset_line(q,o):      # doi song song polyline (trai duong = ben trai)
     q=np.asarray(q,float); t=np.gradient(q,axis=0) if len(q)>1 else q; t[0]=q[1]-q[0]; t[-1]=q[-1]-q[-2]; t/=np.maximum(1e-9,np.linalg.norm(t,axis=1))[:,None]
     for i in range(1,len(q)-1):
@@ -77,56 +77,56 @@ def ribbon(m,q,o0,o1,z0,z1=None,uv=False,zf=None):
     F=[(i,i+1,n+i+1,n+i) for i in range(n-1)] if o1>o0 or (o1==o0 and z1<z0) else [(i+1,i,n+i,n+i+1) for i in range(n-1)]
     U=[]
     for f in F: U+=[((0 if k<n else 1),d[k%n]) for k in f]
-    B.add(m,V,F,U)
+    bag.add(m,V,F,U)
 def resample(q,st):
     q=np.asarray(q,float); d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))]; n=max(1,int(math.ceil(d[-1]/st))); t=np.linspace(0,d[-1],n+1); return np.c_[np.interp(t,d,q[:,0]),np.interp(t,d,q[:,1])],t
-ground_sheet('asphalt2',CT['far'],0); W_=[[(-4000,-4000),(4000,-4000),(4000,4000),(-4000,4000)]]; ground_sheet('river',[W_],-1.8)
+ground_sheet('asphalt2',CITY_DATA['far'],0); W_=[[(-4000,-4000),(4000,-4000),(4000,4000),(-4000,4000)]]; ground_sheet('river',[W_],-1.8)
 FARB=[[[(-4000,-4000),(4000,-4000),(4000,4000),(-4000,4000)],[(-1079,-1079),(-1079,1079),(1079,1079),(1079,-1079)]]]
 import copy
-ground_sheet('walk2',CT['walk'],.15); ground_sheet('yard2',CT['yard'],.15); ground_sheet('soil',CT['grass'],.20)
-for c in CT['kerb']:
+ground_sheet('walk2',CITY_DATA['walk'],.15); ground_sheet('yard2',CITY_DATA['yard'],.15); ground_sheet('soil',CITY_DATA['grass'],.20)
+for c in CITY_DATA['kerb']:
     q=np.asarray(c,float)
     if len(q)<2: continue
     ribbon('gran',q,0,0,0,.17) if False else None
     n=len(q); i_=offset_line(q,.20); V=[(*p,0) for p in q]+[(*p,.17) for p in q]+[(*p,.17) for p in i_]+[(*p,.10) for p in i_]; F=[]
     for k in range(n-1): F+=[(k,k+1,n+k+1,n+k),(n+k,n+k+1,2*n+k+1,2*n+k),(2*n+k,2*n+k+1,3*n+k+1,3*n+k)]
-    B.add('gran',V,F); g=offset_line(q,-.45); B.add('gutter',[(*p,.004) for p in g]+[(*p,.004) for p in q],[(k,k+1,n+k+1,n+k) for k in range(n-1)]) if max(abs(q).max(0))<520 else None      # ranh be tong sat via
-for q in CT['mid']: r_,_=resample(q,6); ribbon('wear',r_,-1.35,1.35,.004,uv=True)
+    bag.add('gran',V,F); g=offset_line(q,-.45); bag.add('gutter',[(*p,.004) for p in g]+[(*p,.004) for p in q],[(k,k+1,n+k+1,n+k) for k in range(n-1)]) if max(abs(q).max(0))<520 else None      # ranh be tong sat via
+for q in CITY_DATA['mid']: r_,_=resample(q,6); ribbon('wear',r_,-1.35,1.35,.004,uv=True)
 for f0,f1 in((0,.27),(.27,.5),(.5,.74),(.74,1)): ribbon('wear',[(float(west_kerb(y)+(east_kerb(y)-west_kerb(y))*(f0+f1)/2),float(y)) for y in np.arange(-108,109,6)],-1.4,1.4,.004,uv=True)
 def dashes(m,q,w,on,off,z=.010):
     r_,t=resample(q,.5); k=0; per=max(1,int((on+off)/.5)); o=max(1,int(on/.5))
     for i in range(0,len(r_)-o,per): ribbon(m,r_[i:i+o+1],-w/2,w/2,z)
-for q in CT['lane']: dashes('pw',q,.15,2.0,4.0)
-for q in CT['cent']: r_,_=resample(q,4); ribbon('py',r_,.09,.21,.010); ribbon('py',r_,-.21,-.09,.010)
-NAT=C.argv('nat','0')=='1'      # anh 360 do: Ton Duc Thang phia nam cau khong co vach mep, sat via la dai be tong sang
-for q in CT['edge']:
-    if NAT and 5<np.mean([p[0] for p in q])<95 and 100<np.mean([p[1] for p in q])<330: continue
+for q in CITY_DATA['lane']: dashes('pw',q,.15,2.0,4.0)
+for q in CITY_DATA['cent']: r_,_=resample(q,4); ribbon('py',r_,.09,.21,.010); ribbon('py',r_,-.21,-.09,.010)
+NATURAL=core.argv('nat','0')=='1'      # anh 360 do: Ton Duc Thang phia nam cau khong co vach mep, sat via la dai be tong sang
+for q in CITY_DATA['edge']:
+    if NATURAL and 5<np.mean([p[0] for p in q])<95 and 100<np.mean([p[1] for p in q])<330: continue
     r_,_=resample(q,4); ribbon('pw',r_,-.075,.075,.010)
-for a,b in CT['zebra']:
+for a,b in CITY_DATA['zebra']:
     a,b=np.array(a),np.array(b); L=np.linalg.norm(b-a); t=(b-a)/L; n=np.array([-t[1],t[0]])
-    for k in range(int(L/1.0)): p=a+t*(.35+k*1.0); B.add('pw',[(*(p+n*sx*1.6+t*sy*.225),.011) for sx,sy in((-1,-1),(-1,1),(1,1),(1,-1))][::-1],[(0,1,2,3)])
+    for k in range(int(L/1.0)): p=a+t*(.35+k*1.0); bag.add('pw',[(*(p+n*sx*1.6+t*sy*.225),.011) for sx,sy in((-1,-1),(-1,1),(1,1),(1,-1))][::-1],[(0,1,2,3)])
 rp=random.Random(8)
-for q in CT['mid']:      # mieng va + nap cong
+for q in CITY_DATA['mid']:      # mieng va + nap cong
     if max(abs(v) for p in q for v in p)>600: continue
     r_,t=resample(q,3)
     for i in range(2,len(r_)-3):
         if rp.random()<.035: a=rp.uniform(-1.2,.2); ribbon('deckroad' if rp.random()<.5 else 'patch',r_[i:i+rp.choice((2,2,3))],a,a+rp.uniform(.8,1.6),.0055)
-        elif rp.random()<.028: c=r_[i]; B.add('cover',[(c[0]+.36*math.cos(k*math.pi/10),c[1]+.36*math.sin(k*math.pi/10),.012) for k in range(20)],[tuple(range(20))])
+        elif rp.random()<.028: c=r_[i]; bag.add('cover',[(c[0]+.36*math.cos(k*math.pi/10),c[1]+.36*math.sin(k*math.pi/10),.012) for k in range(20)],[tuple(range(20))])
 asphalt_material('patch',.68); z_=NodeTree('cover'); z_.base((.085,.075,.065),.55,z_.n('TexBrick',{'Vector':z_.pos(),'Scale':9}).outputs[1],.004,.8)
 # ----------------- bo ke + lan can doc song
 ND=[]
-for q in CT['shore']:
+for q in CITY_DATA['shore']:
     q=np.asarray(q); n=len(q)
     for a,b in zip(q,q[1:]):
         if max(abs(a).max(),abs(b).max())>1078: continue
         W=Wall(tuple(a),tuple(b)); m=(a+b)/2; d1=m[0]<330-.0*m[1] and m[1]<1000 and m[1]>-560
-        B.add('conc',[(*a,-3),(*b,-3),(*b,.42 if d1 else .15),(*a,.42 if d1 else .15)],[(0,1,2,3),(3,2,1,0)])
+        bag.add('conc',[(*a,-3),(*b,-3),(*b,.42 if d1 else .15),(*a,.42 if d1 else .15)],[(0,1,2,3),(3,2,1,0)])
         if d1:
             W.box('conc',0,W.L,.0,.42,-.22,.22)
             if W.L>1.2:
                 n_=max(1,round(W.L/2.4)); W.box('steel',0,W.L,1.38,1.45,-.035,.035); W.box('steel',0,W.L,.52,.56,-.02,.02); [W.box('steel',W.L*i/n_-.045,W.L*i/n_+.045,.42,1.5,-.045,.045) for i in range(n_)]; k=int(W.L/.14)
-                for i in range(k): u=W.L*(i+.5)/k; B.add('steel',[W.p(u-.009,-.009,.56),W.p(u+.009,-.009,.56),W.p(u+.009,.009,.56),W.p(u-.009,.009,.56),W.p(u-.009,-.009,1.38),W.p(u+.009,-.009,1.38),W.p(u+.009,.009,1.38),W.p(u-.009,.009,1.38)],[(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)])
-for p in CT['piers']: prism('conc',p if signed_area(p)>0 else p[::-1],-2.4,-.4,'yard2')
+                for i in range(k): u=W.L*(i+.5)/k; bag.add('steel',[W.p(u-.009,-.009,.56),W.p(u+.009,-.009,.56),W.p(u+.009,.009,.56),W.p(u-.009,.009,.56),W.p(u-.009,-.009,1.38),W.p(u+.009,-.009,1.38),W.p(u+.009,.009,1.38),W.p(u-.009,.009,1.38)],[(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)])
+for p in CITY_DATA['piers']: prism('conc',p if signed_area(p)>0 else p[::-1],-2.4,-.4,'yard2')
 # ================= cau Ba Son
 def smooth_curve(q,st):      # duong cong tron qua cac diem
     r_,t=resample(q,st); 
@@ -138,7 +138,7 @@ def bridge_deck(q,st,prof,hw,sec='box',walk=0,rail_=(1,1),med=True,lanes=3,skip=
     f('deckroad',-hw,.0,hw,.0); S=[(e,.95 if not walk else .32),(e+.28,.95 if not walk else .32),(e+.34,-.30),(e*.62 if sec=='box' else e*.80,-1.55 if sec=='box' else -.95),(hw*.50,-2.15 if sec=='box' else -1.25)]
     for sg in(1,-1):
         for (a,za),(b,zb) in zip(S,S[1:]): f(mm,sg*a,za,sg*b,zb) if sg<0 else f(mm,sg*b,zb,sg*a,za); 
-    c=[(*p,h) for p,h in zip(offset_line(r_,-hw*.5),zf+S[-1][1])]+[(*p,h) for p,h in zip(offset_line(r_,hw*.5),zf+S[-1][1])]; B.add(mm,c,[(i+1,i,n+i,n+i+1) for i in range(n-1)])
+    c=[(*p,h) for p,h in zip(offset_line(r_,-hw*.5),zf+S[-1][1])]+[(*p,h) for p,h in zip(offset_line(r_,hw*.5),zf+S[-1][1])]; bag.add(mm,c,[(i+1,i,n+i,n+i+1) for i in range(n-1)])
     for sg in(1,-1):
         if walk:      # via di bo + gac be tong
             a,b=hw+.30,e; f('yard2',*((a,.30,b,.30) if sg>0 else (-b,.30,-a,.30))); J=[(hw-.02,0),(hw+.01,.29),(hw+.04,.31),(hw+.32,.31),(hw+.33,.295)]      # bo via thap nhu anh b06 (truoc day dung nham gac be tong)
@@ -148,15 +148,15 @@ def bridge_deck(q,st,prof,hw,sec='box',walk=0,rail_=(1,1),med=True,lanes=3,skip=
         o=offset_line(r_,sg*ro)
         for i in range(n-1):
             if skip and skip(sg,(d[i]+d[i+1])/2): continue
-            for zz,w_ in(((top,.055),(z0+.16,.024)) if walk else ((top,.05),(top-.28,.025),(z0+.12,.025))): A,B_=o[i],o[i+1]; t=(B_-A)/max(1e-6,np.linalg.norm(B_-A)); nn=np.array([-t[1],t[0]])*w_; za,zb=zf[i]+zz,zf[i+1]+zz; B.add('steel',[(*(A-nn),za-w_),(*(A+nn),za-w_),(*(A+nn),za+w_),(*(A-nn),za+w_),(*(B_-nn),zb-w_),(*(B_+nn),zb-w_),(*(B_+nn),zb+w_),(*(B_-nn),zb+w_)],[(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)])
+            for zz,w_ in(((top,.055),(z0+.16,.024)) if walk else ((top,.05),(top-.28,.025),(z0+.12,.025))): A,B_=o[i],o[i+1]; t=(B_-A)/max(1e-6,np.linalg.norm(B_-A)); nn=np.array([-t[1],t[0]])*w_; za,zb=zf[i]+zz,zf[i+1]+zz; bag.add('steel',[(*(A-nn),za-w_),(*(A+nn),za-w_),(*(A+nn),za+w_),(*(A-nn),za+w_),(*(B_-nn),zb-w_),(*(B_+nn),zb-w_),(*(B_+nn),zb+w_),(*(B_-nn),zb+w_)],[(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)])
             L=np.linalg.norm(o[i+1]-o[i]); k=max(1,int(L/(3.0 if walk else 2.0))); kk=max(1,int(L/.165)) if walk else 0
-            for j in range(k): p=o[i]+(o[i+1]-o[i])*j/k; h=zf[i]+(zf[i+1]-zf[i])*j/k; B.add('steel',[(p[0]+dx,p[1]+dy,h+zz) for zz in(z0,top) for dx,dy in((-.05,-.05),(.05,-.05),(.05,.05),(-.05,.05))],BF,[(0,0)]*24)
+            for j in range(k): p=o[i]+(o[i+1]-o[i])*j/k; h=zf[i]+(zf[i+1]-zf[i])*j/k; bag.add('steel',[(p[0]+dx,p[1]+dy,h+zz) for zz in(z0,top) for dx,dy in((-.05,-.05),(.05,-.05),(.05,.05),(-.05,.05))],BOX_FACES,[(0,0)]*24)
             _t=(o[i+1]-o[i])/max(1e-6,L); _n=np.array([-_t[1],_t[0]])*.045      # nan dep dung ngang (anh b06)
-            for j in range(kk): p=o[i]+(o[i+1]-o[i])*(j+.5)/kk; h=zf[i]+(zf[i+1]-zf[i])*j/kk; B.add('steel',[(p[0]+dx,p[1]+dy,h+zz) for zz in(z0+.1,top-.03) for dx,dy in((-_t[0]*.007-_n[0],-_t[1]*.007-_n[1]),(_t[0]*.007-_n[0],_t[1]*.007-_n[1]),(_t[0]*.007+_n[0],_t[1]*.007+_n[1]),(-_t[0]*.007+_n[0],-_t[1]*.007+_n[1]))],[(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)])
+            for j in range(kk): p=o[i]+(o[i+1]-o[i])*(j+.5)/kk; h=zf[i]+(zf[i+1]-zf[i])*j/kk; bag.add('steel',[(p[0]+dx,p[1]+dy,h+zz) for zz in(z0+.1,top-.03) for dx,dy in((-_t[0]*.007-_n[0],-_t[1]*.007-_n[1]),(_t[0]*.007-_n[0],_t[1]*.007-_n[1]),(_t[0]*.007+_n[0],_t[1]*.007+_n[1]),(-_t[0]*.007+_n[0],-_t[1]*.007+_n[1]))],[(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)])
     for i,fl in((0,1),(n-1,-1)):      # bit dau gac be tong
         for sg in(1,-1):
             if walk: continue
-            c=[(*offset_line(r_,sg*o)[i],zf[i]+h) for o,h in((hw-.02,0),(e,.95),(e+.28,.95),(e+.34,-.3))]; B.add(mm,c,[(0,1,2,3),(3,2,1,0)])
+            c=[(*offset_line(r_,sg*o)[i],zf[i]+h) for o,h in((hw-.02,0),(e,.95),(e+.28,.95),(e+.34,-.3))]; bag.add(mm,c,[(0,1,2,3),(3,2,1,0)])
     if med:      # dai phan cach be tong giua
         J=[(.30,0),(.20,.30),(.12,.90)]
         for sg in(1,-1):
@@ -168,21 +168,21 @@ def bridge_deck(q,st,prof,hw,sec='box',walk=0,rail_=(1,1),med=True,lanes=3,skip=
         for k in range(1,lanes): 
             o=sg*(.5+(hw-.9)/lanes*k) if med else -hw+.35+(2*hw-.7)/lanes*k; oo=offset_line(r_,o); L=d
             for s0 in np.arange(3,d[-1]-3,6.5):
-                P_=[(np.interp(s_,d,oo[:,0]),np.interp(s_,d,oo[:,1]),np.interp(s_,d,zf)+.012) for s_ in(s0,s0+2.2)]; A,B_=np.array(P_[0][:2]),np.array(P_[1][:2]); t=(B_-A)/max(1e-6,np.linalg.norm(B_-A)); nn=np.array([-t[1],t[0]])*.075; B.add('pw',[(*(A-nn),P_[0][2]),(*(B_-nn),P_[1][2]),(*(B_+nn),P_[1][2]),(*(A+nn),P_[0][2])][::-1],[(3,2,1,0)])
+                P_=[(np.interp(s_,d,oo[:,0]),np.interp(s_,d,oo[:,1]),np.interp(s_,d,zf)+.012) for s_ in(s0,s0+2.2)]; A,B_=np.array(P_[0][:2]),np.array(P_[1][:2]); t=(B_-A)/max(1e-6,np.linalg.norm(B_-A)); nn=np.array([-t[1],t[0]])*.075; bag.add('pw',[(*(A-nn),P_[0][2]),(*(B_-nn),P_[1][2]),(*(B_+nn),P_[1][2]),(*(A+nn),P_[0][2])][::-1],[(3,2,1,0)])
         for o in((sg*.55,sg*(hw-.40)) if med else (-hw+.35,hw-.35)): f('pw',o-.08,.012,o+.08,.012)
     return r_,d,zf
 def bridge_column(x,y,ztop,rx,ry,ang,m='concw'):      # tru loe dau, tiet dien bau duc
     c,s_=math.cos(ang),math.sin(ang); n=20; V=[]; Z=[(0,1.0),(max(.5,ztop-3.4),1.0),(ztop-2.2,1.06),(ztop-1.2,1.22),(ztop-.5,1.50),(ztop,1.78)]
     for h,k in Z:
         for i in range(n): a=math.tau*i/n; u=math.copysign(abs(math.cos(a))**.7,math.cos(a))*rx*(k if True else 1); v=math.copysign(abs(math.sin(a))**.7,math.sin(a))*ry*(1+(k-1)*.35); V.append((x+u*c-v*s_,y+u*s_+v*c,h))
-    B.add(m,V,[(j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i) for j in range(len(Z)-1) for i in range(n)])
+    bag.add(m,V,[(j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i) for j in range(len(Z)-1) for i in range(n)])
 def along(r_,d,s0): p=np.array([np.interp(s0,d,r_[:,0]),np.interp(s0,d,r_[:,1])]); q=np.array([np.interp(s0+1,d,r_[:,0]),np.interp(s0+1,d,r_[:,1])]); p0=np.array([np.interp(s0-1,d,r_[:,0]),np.interp(s0-1,d,r_[:,1])]); t=(q-p0)/max(1e-6,np.linalg.norm(q-p0)); return p,t,np.array([-t[1],t[0]])
 def street_lamp(p,t,z0,h=9,dbl=True,m='steel'):      # den tay cong doi (anh b01, b02)
     n=10; 
     for sg in((1,-1) if dbl else (1,)):
         P_=[(0,0,0),(0,0,h*.55),(0,0,h*.80),(.12,0,h*.90),(.55,0,h*.97),(1.3,0,h*1.0),(2.3,0,h*1.015)]; R_=[.10,.075,.06,.05,.045,.04,.035]; V=[]
         for (u,_,z),r in zip(P_,R_): V+=[(p[0]+t[0]*sg*u+math.cos(i*math.tau/8)*r,p[1]+t[1]*sg*u+math.sin(i*math.tau/8)*r,z0+z+(0 if u<.1 else math.sin(i*math.tau/8)*r)) for i in range(8)]
-        B.add(m,V,[(j*8+i,j*8+(i+1)%8,j*8+8+(i+1)%8,j*8+8+i) for j in range(6) for i in range(8)]); c=np.array(p)+np.array(t)*sg*2.55; nn=np.array([-t[1],t[0]]); B.add('lamp',[(*(c+np.array(t)*a*.38+nn*b*.13),z0+h*1.015+zz) for zz in(-.05,.05) for a,b in((-1,-1),(1,-1),(1,1),(-1,1))],BF,[(0,0)]*24)
+        bag.add(m,V,[(j*8+i,j*8+(i+1)%8,j*8+8+(i+1)%8,j*8+8+i) for j in range(6) for i in range(8)]); c=np.array(p)+np.array(t)*sg*2.55; nn=np.array([-t[1],t[0]]); bag.add('lamp',[(*(c+np.array(t)*a*.38+nn*b*.13),z0+h*1.015+zz) for zz in(-.05,.05) for a,b in((-1,-1),(1,-1),(1,1),(-1,1))],BOX_FACES,[(0,0)]*24)
 CL=[(-191,898),(-175.5,881.5),(94.5,629),(111.5,615),(128,601.5),(145,589.5),(165,577),(185.5,564.5),(206,552.5),(501,390.5),(648,309),(668,298)]
 def ba_son_bridge():
     S1=[(0,.25),(24,.8),(70,3.6),(115,6.0),(180,6.9),(395,7.6),(450,8.6),(528,11.2),(620,12.9),(735,13.3),(800,12.2),(866,9.6),(930,5.8),(1000,1.6),(1055,.15)]; xs,zs=zip(*S1)
@@ -195,7 +195,7 @@ def ba_son_bridge():
     for sg in(1,-1):
         c=offset_line(ra,sg*(10.9+2.45+.45)); n=len(ra); R_=[]
         for k in range(9): a=-math.pi/2+math.pi*k/8; o=offset_line(ra,sg*(13.3+1.05*math.cos(a))); R_.append([(*o[i],za[i]-.45+.72*math.sin(a)) for i in range(n)])
-        V=[v for r in R_ for v in r]; F=[(k*n+i,k*n+i+1,k*n+n+i+1,k*n+n+i) for k in range(8) for i in range(n-1)]; B.add('concw',V,F if sg<0 else [f[::-1] for f in F])
+        V=[v for r in R_ for v in r]; F=[(k*n+i,k*n+i+1,k*n+n+i+1,k*n+n+i) for k in range(8) for i in range(n-1)]; bag.add('concw',V,F if sg<0 else [f[::-1] for f in F])
     # thap: hai chan nghieng cong ve phia Thu Thiem, chum dinh
     s_t=float(np.interp(0,[0],[0]))+ (np.linalg.norm(np.array([385,456])-np.array([206,552.5]))+528-off); P0,T0,N0=along(ra,da,s_t); zb=-1.8; zd=float(np.interp(s_t,da,za)); H=113.
     HZ=np.array([0,15,33,51,74,90,97,106,113.]); LEAN=np.array([0,0,1.8,5.0,10.8,16.2,18.9,23.2,27.2]); OUT=np.array([20.6,19.2,16.6,14.0,10.7,8.3,7.1,5.3,3.6]); TH=np.array([5.0,4.7,4.2,3.8,3.3,3.0,2.9,2.8,2.7]); DP=np.array([8.2,7.9,7.0,6.2,5.3,4.8,4.6,4.4,4.2])
@@ -209,13 +209,13 @@ def ba_son_bridge():
         for h,l in zip(hs,lean):
             th,dp=f(h,TH),f(h,DP); c=f(h,OUT)-th/2; cen.append((c,l,zb+h))
             for a,b in ringpts(0,0,0,th,dp,sg): p=P0+N0*sg*(c+a)+T0*(l+b); V.append((*p,zb+h))
-        LEG[sg]=np.array(cen); n=len(hs); F=[(j*8+i,j*8+(i+1)%8,j*8+8+(i+1)%8,j*8+8+i) for j in range(n-1) for i in range(8)]; B.add('concw',V,F if sg<0 else [q[::-1] for q in F])
+        LEG[sg]=np.array(cen); n=len(hs); F=[(j*8+i,j*8+(i+1)%8,j*8+8+(i+1)%8,j*8+8+i) for j in range(n-1) for i in range(8)]; bag.add('concw',V,F if sg<0 else [q[::-1] for q in F])
     # vom dinh noi hai chan
     V=[]; c0=f(110.4,OUT)-f(110.4,TH)/2; l0=lean[-1]; n=14
     for j in range(n+1):
         a=math.pi*j/n
         for t_,b in ringpts(0,0,0,2.7,4.2,1): r=c0+t_; p=P0+N0*r*math.cos(a)+T0*(l0+b+1.0*math.sin(a)); V.append((*p,zb+110.4+max(0,c0*.95+t_)*math.sin(a)))
-    B.add('concw',V,[(j*8+i,j*8+(i+1)%8,j*8+8+(i+1)%8,j*8+8+i) for j in range(n) for i in range(8)]); 
+    bag.add('concw',V,[(j*8+i,j*8+(i+1)%8,j*8+8+(i+1)%8,j*8+8+i) for j in range(n) for i in range(8)]); 
     for sg in(1,-1):      # be tru + cap
         p=P0+N0*sg*18; a=math.atan2(T0[1],T0[0]); q=[tuple(p+T0*x+N0*y) for x,y in((-8,-5.5),(8,-5.5),(10,0),(8,5.5),(-8,5.5),(-10,0))]; prism('conc',q if signed_area(q)>0 else q[::-1],-5,.2,'conc')
         L_=LEG[sg]
@@ -224,8 +224,8 @@ def ba_son_bridge():
                 hh=22+(i/13)*82; c=np.interp(hh,L_[:,2]-zb,L_[:,0]); l=np.interp(hh,L_[:,2]-zb,L_[:,1]); th,dp=f(hh,TH),f(hh,DP); A=P0+N0*sg*(c+.2)+T0*(l+side*dp/2); A=np.array([*A,zb+hh]); s_=s_t+side*(s0+ds*i); p,t,nn=along(ra,da,s_); zz=float(np.interp(s_,da,za)); E_=np.array([*(p+nn*sg*13.6),zz+.75])
                 dv=E_-A; Lc=np.linalg.norm(dv); dv/=Lc; u=np.cross(dv,[0,0,1]); u/=np.linalg.norm(u); w=np.cross(dv,u); m=10; V=[]
                 for k in range(m+1): x=k/m; c_=A+(E_-A)*x-np.array([0,0,1])*Lc*Lc/9000*4*x*(1-x)*.35; r=.105 if .012<x<.985 else .17; V+=[tuple(c_+u*r*math.cos(j*math.tau/8)+w*r*math.sin(j*math.tau/8)) for j in range(8)]
-                B.add('cable',V,[(k*8+j,k*8+(j+1)%8,k*8+8+(j+1)%8,k*8+8+j) for k in range(m) for j in range(8)])
-                t3=np.array([*t,0])*side; q=[E_-t3*1.6-[0,0,.75],E_+t3*1.9-[0,0,.75],E_+t3*1.1+[0,0,.02],E_-t3*.55+[0,0,.55]]; n3=np.array([*nn,0])*.16; B.add('cable',[tuple(x_-n3) for x_ in q]+[tuple(x_+n3) for x_ in q],BF,[(0,0)]*24)      # tai neo hinh vay
+                bag.add('cable',V,[(k*8+j,k*8+(j+1)%8,k*8+8+(j+1)%8,k*8+8+j) for k in range(m) for j in range(8)])
+                t3=np.array([*t,0])*side; q=[E_-t3*1.6-[0,0,.75],E_+t3*1.9-[0,0,.75],E_+t3*1.1+[0,0,.02],E_-t3*.55+[0,0,.55]]; n3=np.array([*nn,0])*.16; bag.add('cable',[tuple(x_-n3) for x_ in q]+[tuple(x_+n3) for x_ in q],BOX_FACES,[(0,0)]*24)      # tai neo hinh vay
     for s_ in np.arange(22,off-14,33):      # tru cap cau dan
         p,t,n_=along(r1,d1,s_); zt=float(np.interp(s_,d1,z1))-2.12
         if zt<1.6: continue
@@ -239,13 +239,13 @@ def ba_son_bridge():
     for q,Z in(([(73,305),(78,323),(134,523),(137,530),(140.5,536),(145,542),(150,546),(156,549.5),(163,551.5),(171,552),(180,551)],[(0,.015),(20,.5),(60,2.0),(140,5.2),(200,7.6),(265,9.7),(300,10.4)]),([(192,575),(162,595.5),(142,609),(123,624),(103,641.5),(2,735),(-6,742)],[(0,10.4),(40,8.9),(80,7.4),(140,5.3),(215,2.0),(262,.1)])):
         x_,y_=zip(*Z); rr,dd,zz=bridge_deck(q,3.0,lambda d:np.interp(d,x_,y_),3.7,'slab',0,med=False,lanes=2)
         for i in range(len(rr)-1):      # tuong chan doan dau thap
-            if zz[i]<3.2: [B.add('conc',[(*offset_line(rr,sg*3.9)[i],0),(*offset_line(rr,sg*3.9)[i+1],0),(*offset_line(rr,sg*3.9)[i+1],zz[i+1]),(*offset_line(rr,sg*3.9)[i],zz[i])],[(0,1,2,3),(3,2,1,0)]) for sg in(1,-1)]
+            if zz[i]<3.2: [bag.add('conc',[(*offset_line(rr,sg*3.9)[i],0),(*offset_line(rr,sg*3.9)[i+1],0),(*offset_line(rr,sg*3.9)[i+1],zz[i+1]),(*offset_line(rr,sg*3.9)[i],zz[i])],[(0,1,2,3),(3,2,1,0)]) for sg in(1,-1)]
         for s_ in np.arange(20,dd[-1]-8,28):
             h=float(np.interp(s_,dd,zz)); p,t,n_=along(rr,dd,s_)
             if h>3.4: bridge_column(*p,h-1.2,1.35,.95,math.atan2(n_[1],n_[0]))
         for s_ in np.arange(25,dd[-1],36): p,t,n_=along(rr,dd,s_); street_lamp(p+n_*4.0,-n_,float(np.interp(s_,dd,zz))+.9,8.5,False)
 ba_son_bridge(); DECKL=[CL[1:],[(78,323),(134,523),(171,553)],[(192,575),(103,641),(2,735)]]
-for dk in CT['deck']:      # cac cau khac: ban don gian, giua cao 6 m
+for dk in CITY_DATA['deck']:      # cac cau khac: ban don gian, giua cao 6 m
     q=dk['q']; L=sum(math.dist(a,b) for a,b in zip(q,q[1:]))
     if L<30: continue
     bridge_deck(q,8,lambda d:3.0*np.sin(np.clip(d/d[-1],0,1)*math.pi)**.7+.2,dk['w']/2,'slab',0,med=False,lanes=max(1,int(dk['n'])))
@@ -261,8 +261,8 @@ def curtain_wall(q,h,g='g_blue',mod=1.5,fl=3.8,band=('hso',.5,.05),fin=('vfr',.0
         for i in range(0,n+1,fin[3]): W.box(fin[0],W.L*i/n-fin[1],W.L*i/n+fin[1],z0,h+top,-.02,fin[2])
         W.box(band[0],0,W.L,h-.2,h+top,-.2,.02)
     c=np.mean(q,0); prism('rnc',[tuple(c+(np.array(p)-c)*.5) for p in q],h-.2,h+3.5,roof)
-MT.update(g_blue=office_glass('g_blue',(.085,.155,.255),.07,.03,.9,.005,.01,(.20,.28,.38)),g_blue2=office_glass('g_blue2',(.12,.18,.245),.10,.04,.9,.006,.05),g_green=office_glass('g_green',(.050,.165,.150),.09,.03,.88,.005,.02,(.2,.33,.3)),g_drk=office_glass('g_drk',(.030,.040,.055),.35,.05,.8,.008,.04),g_grid=office_glass('g_grid',(.060,.11,.12),.35,.07,.6,.01,.35),
- gold2=mat('gold2',(.42,.27,.07),.35,.6),bronze=mat('bronze',(.13,.075,.05),.4,.6),pink=tiles('pink',(.56,.43,.35),(.60,.46,.375),3.3,3.4,.02,.75,'uv',.15,(.42,.32,.26)),yel=tiles('yel',(.62,.44,.17),(.65,.46,.18),8,4,.004,.85,'uv',.05,(.5,.36,.15)),yelt=mat('yelt',(.66,.55,.34),.8),wht=tiles('wht',(.62,.61,.58),(.65,.64,.61),4,3.6,.012,.7,'uv',.1,(.45,.44,.42)),beige=tiles('beige',(.46,.40,.31),(.49,.43,.33),1.6,.8,.012,.6,'uv',.2,(.33,.29,.23)),louv=mat('louv',(.60,.60,.58),.5),green=mat('greenp',(.10,.24,.17),.6))
+MATERIALS.update(g_blue=office_glass('g_blue',(.085,.155,.255),.07,.03,.9,.005,.01,(.20,.28,.38)),g_blue2=office_glass('g_blue2',(.12,.18,.245),.10,.04,.9,.006,.05),g_green=office_glass('g_green',(.050,.165,.150),.09,.03,.88,.005,.02,(.2,.33,.3)),g_drk=office_glass('g_drk',(.030,.040,.055),.35,.05,.8,.008,.04),g_grid=office_glass('g_grid',(.060,.11,.12),.35,.07,.6,.01,.35),
+ gold2=make_material('gold2',(.42,.27,.07),.35,.6),bronze=make_material('bronze',(.13,.075,.05),.4,.6),pink=tiles('pink',(.56,.43,.35),(.60,.46,.375),3.3,3.4,.02,.75,'uv',.15,(.42,.32,.26)),yel=tiles('yel',(.62,.44,.17),(.65,.46,.18),8,4,.004,.85,'uv',.05,(.5,.36,.15)),yelt=make_material('yelt',(.66,.55,.34),.8),wht=tiles('wht',(.62,.61,.58),(.65,.64,.61),4,3.6,.012,.7,'uv',.1,(.45,.44,.42)),beige=tiles('beige',(.46,.40,.31),(.49,.43,.33),1.6,.8,.012,.6,'uv',.2,(.33,.29,.23)),louv=make_material('louv',(.60,.60,.58),.5),green=make_material('greenp',(.10,.24,.17),.6))
 def colonial_house(q,h,nf,arcade=False,m='yel'):      # nha vang kieu Phap doc Ton Duc Thang (anh t05, t06)
     q=drop_collinear(q); roof_cap('roofg',q,h-.3); fh=(h-.8)/nf
     for W in walls(q):
@@ -277,7 +277,7 @@ def colonial_house(q,h,nf,arcade=False,m='yel'):      # nha vang kieu Phap doc T
                 for i in range(n):      # vom cung
                     a,b=i*d+.45,(i+1)*d-.45; c=(a+b)/2; r=(b-a)/2; zt=z+fh-.62; k=10; V=[]
                     for t in range(k+1): x=c-r*math.cos(math.pi*t/k); V+=[W.p(x,.0,zt-.65+.65*math.sin(math.pi*t/k)),W.p(x,.0,zt)]
-                    B.add(m,V,[(2*t,2*t+2,2*t+3,2*t+1) for t in range(k)],[(0,0)]*4*k)
+                    bag.add(m,V,[(2*t,2*t+2,2*t+3,2*t+1) for t in range(k)],[(0,0)]*4*k)
         cornice(W,'yelt',h-.8,((.25,.15),(.25,.35),(.35,.55)))
 def slab_hotel(q,h,z0=0,mod=3.3,fl=3.35,m='pink',crown='LOTTE LEGEND HOTEL'):      # Lotte Legend (t10, t11)
     q=drop_collinear(q); roof_cap('roofg',q,h-.4)
@@ -328,15 +328,15 @@ def lim_tower(q,h):      # Lim Tower: hai dau cong thu lai (t17)
     for j in range(nf):
         z0,z1=h*j/nf,h*(j+1)/nf; k0,k1=f(z0),f(z1); Q0=[c+(np.array(p)-c)*[k0,k0] for p in q]; Q1=[c+(np.array(p)-c)*[k1,k1] for p in q]
         for a,b,a1,b1 in zip(Q0,Q0[1:]+Q0[:1],Q1,Q1[1:]+Q1[:1]):
-            W=Wall(tuple(a),tuple(b)); n=max(1,round(W.L/1.5)); g=RF.randrange(900); B.add('g_blue2',[(*a,z0+.7),(*b,z0+.7),(*b1,z1),(*a1,z1)],[(0,1,2,3)],[(g,j),(g+n,j),(g+n,j+1),(g,j+1)]); W.box('hsl',-.1,W.L+.1,z0,z0+.72,-.6,.22); [W.box('fdk',W.L*i/n-.03,W.L*i/n+.03,z0+.7,z1,-.12,.06) for i in range(n+1)]
+            W=Wall(tuple(a),tuple(b)); n=max(1,round(W.L/1.5)); g=facade_random.randrange(900); bag.add('g_blue2',[(*a,z0+.7),(*b,z0+.7),(*b1,z1),(*a1,z1)],[(0,1,2,3)],[(g,j),(g+n,j),(g+n,j+1),(g,j+1)]); W.box('hsl',-.1,W.L+.1,z0,z0+.72,-.6,.22); [W.box('fdk',W.L*i/n-.03,W.L*i/n+.03,z0+.7,z1,-.12,.06) for i in range(n+1)]
     roof_cap('roofg',[tuple(c+(np.array(p)-c)*f(h)) for p in q],h)
-BD={}
-for b in CT['bld']: BD.setdefault(b['id'],b)
-def outline(k): q=[tuple(p) for p in BD[k]['q']]; return q if signed_area(q)>0 else q[::-1]
+BUILDINGS={}
+for b in CITY_DATA['bld']: BUILDINGS.setdefault(b['id'],b)
+def outline(k): q=[tuple(p) for p in BUILDINGS[k]['q']]; return q if signed_area(q)>0 else q[::-1]
 def sign(k,txt,z,sz,m='white',nx=.7,o=.12):
     W=max((w for w in walls(drop_collinear(outline(k))) if w.n.x>nx),key=lambda w:w.L,default=None)
     if W: facade_text(txt,W,max(.5,W.L/2-len(txt)*sz*.32),z,sz,m,o,.08)
-LMK={1151192398:lambda q:colonial_house(q,19.5,5),741094459:lambda q:colonial_house(q,18.5,5,True),165887817:lambda q:balcony_tower(q,66),1151169398:lambda q:generic_block(q,18,7,'ww1'),
+LANDMARKS={1151192398:lambda q:colonial_house(q,19.5,5),741094459:lambda q:colonial_house(q,18.5,5,True),165887817:lambda q:balcony_tower(q,66),1151169398:lambda q:generic_block(q,18,7,'ww1'),
  165887836:lambda q:curtain_wall(q,48,'g_green',2.2,3.7,('beige',1.05,.22),('beige',.30,.30,2)),165887834:lambda q:curtain_wall(q,31,'g_green',2.0,3.7,('beige',1.0,.15),('beige',.25,.25,2)),1101627942:lambda q:lotte_hotel(q,70),1151169399:lambda q:curtain_wall(q,50,'g_green',1.6,3.5,('wht',1.2,.12),('wht',.30,.2,3)),1151199131:lambda q:slab_hotel(q,13.5,0,4.2,4.2,'pink',None),
  1116582923:lambda q:curtain_wall(q,97.5,'g_blue',1.5,3.9,('fdk',.07,.015),('bronze',.16,.30,4),top=3),1116582924:lambda q:curtain_wall(q,137,'g_blue',1.5,3.9,('fdk',.07,.02),('steel',.05,.10,2),top=4),
  820801081:lambda q:curtain_wall(q,92,'g_green',1.5,4.0,('fdk',.06,.015),('fdk',.025,.05,1),top=3),1435251318:lambda q:curtain_wall(q,137,'g_drk',1.5,3.8,('hso',.6,.08),('bronze',.10,.22,2)),409004246:lambda q:(curtain_wall(q,112,'g_hil',1.5,4.0,('hso',.6,.05),('hsl',.08,.30,2),top=5),[W.box('gold2',u,u+1.3,z,z+3.2,.05,.12) for W in walls(drop_collinear(q)) if W.L>12 for j,z in enumerate(np.arange(14,104,4.0)) for u in(W.L*.42+(j%3)*1.6,)]),
@@ -346,11 +346,11 @@ LMK={1151192398:lambda q:colonial_house(q,19.5,5),741094459:lambda q:colonial_ho
 LMSKIP={1151129912,1435251319,1432358260,1151186316,1151186317,1432358259,1151188382,1151199132,1595534715}
 load_part('ton_duc_thang_buildings')
 load_part('skyline')      # Thu Thiem, Golden River, Grand Marina, Landmark 81
-for k,f in LMK.items():
-    if k in BD: f(outline(k))
+for k,f in LANDMARKS.items():
+    if k in BUILDINGS: f(outline(k))
 # ================= nha nen: cua so lom that, tang tret cua hang, ban cong
 KN={165491081:88,39598465:84,39598474:30,165377269:32,287478465:42,138673259:52,187895161:48,165887821:50,165491089:9,39514793:15,39514795:12,341504305:19,193142034:30,193142038:26,39598511:145,39598491:82,165520768:58,187895175:42,289737773:24,39598469:20,39598470:18,39598473:22,261:10}
-SHOPC=[mat('shop%d'%i,c,.5) for i,c in enumerate(((.45,.03,.03),(.03,.10,.32),(.55,.36,.03),(.04,.22,.10),(.55,.55,.52),(.09,.09,.10),(.42,.14,.02)))]; [MT.__setitem__('shop%d'%i,m) for i,m in enumerate(SHOPC)]
+SHOPC=[make_material('shop%d'%i,c,.5) for i,c in enumerate(((.45,.03,.03),(.03,.10,.32),(.55,.36,.03),(.04,.22,.10),(.55,.55,.52),(.09,.09,.10),(.42,.14,.02)))]; [MATERIALS.__setitem__('shop%d'%i,m) for i,m in enumerate(SHOPC)]
 WCOL=[('w_cream',(.52,.45,.32)),('w_white',(.58,.57,.54)),('w_grey',(.38,.38,.37)),('w_yel',(.56,.42,.20)),('w_blue',(.40,.46,.48)),('w_pink',(.50,.37,.31)),('w_beige',(.45,.38,.28))]
 for n_,c in WCOL:
     z=NodeTree(n_); st=z.math('MULTIPLY',z.mr(z.noise(.22,7),.3,.7,.62,1.08),z.mr(z.n('TexNoise',{'Vector':z.n('VectorMath',{0:z.pos(),1:(2.2,2.2,.10)},operation='MULTIPLY').outputs[0],'Scale':1,'Detail':5}).outputs[0],.35,.65,.80,1.06)); z.base(z.mul((*c,1),z.n('CombineColor',{0:st,1:st,2:z.math('POWER',st,1.1)}).outputs[0]),.85)
@@ -365,7 +365,7 @@ def shophouse(q,h,seed):
         facade(W,m,0,h+.8,rows,.20,fr='fdk' if st else 'white',fw=.055)
         if W.L>3.5: 
             i=0
-            while i<n: w_=r.randint(1,3); a,b=i*d+.05,min(W.L,(i+w_)*d)-.05; W.box('shop%d'%r.randrange(7),a,b,min(3.15,fh-.45),min(3.15,fh-.45)+r.uniform(.6,.95),0,.16); r.random()<.45 and B.add('shop%d'%r.randrange(7),[W.p(a,.1,2.95),W.p(b,.1,2.95),W.p(b,1.35,2.5),W.p(a,1.35,2.5)],[(0,3,2,1),(0,1,2,3)]); i+=w_
+            while i<n: w_=r.randint(1,3); a,b=i*d+.05,min(W.L,(i+w_)*d)-.05; W.box('shop%d'%r.randrange(7),a,b,min(3.15,fh-.45),min(3.15,fh-.45)+r.uniform(.6,.95),0,.16); r.random()<.45 and bag.add('shop%d'%r.randrange(7),[W.p(a,.1,2.95),W.p(b,.1,2.95),W.p(b,1.35,2.5),W.p(a,1.35,2.5)],[(0,3,2,1),(0,1,2,3)]); i+=w_
         for j in range(1,lv):
             z=j*fh
             if st==0: W.box(tr,-.05,W.L+.05,z-.10,z+.08,-.02,.14)
@@ -376,15 +376,15 @@ def shophouse(q,h,seed):
     c=np.mean(q,0); A2=abs(signed_area(q))
     if A2>50: k=r.uniform(.25,.45); o=np.array([r.uniform(-.12,.12)*(max(p[i] for p in q)-min(p[i] for p in q)) for i in(0,1)]); prism(m,[tuple(c+o+(np.array(p)-c)*k) for p in q],h-.1,h+2.8,'roofg')
     for _ in range(r.randint(1,3) if A2>40 else 0): p=c+(np.array(r.choice(q))-c)*r.uniform(.45,.7); prism('tank',[(p[0]+.6*math.cos(math.tau*i/10),p[1]+.6*math.sin(math.tau*i/10)) for i in range(10)],h+.7,h+2.2,'tank')
-done|={193142025} if False else set(); PT=[b for b in CT['bld'] if b['part'] and b['h']]; nb=0; from collections import Counter
+done|={193142025} if False else set(); PT=[b for b in CITY_DATA['bld'] if b['part'] and b['h']]; nb=0; from collections import Counter
 def inside(p,q):
     x,y=p; k=False
     for (x1,y1),(x2,y2) in zip(q,q[1:]+q[:1]):
         if (y1>y)!=(y2>y) and x<(x2-x1)*(y-y1)/(y2-y1)+x1: k=not k
     return k
-for b in CT['bld']:
+for b in CITY_DATA['bld']:
     k=b['id']; q=[tuple(p) for p in b['q']]; q=q if signed_area(q)>0 else q[::-1]; c=np.mean(q,0); A_=abs(signed_area(q)); r_=random.Random(k)
-    if k in done or k in LMK or k in LMSKIP or A_<16 or k in(1151203205,1151203206,1151203207,1151203208,1151203209,1151203210): continue
+    if k in done or k in LANDMARKS or k in LMSKIP or A_<16 or k in(1151203205,1151203206,1151203207,1151203208,1151203209,1151203210): continue
     if any(math.hypot(c[0]-x,c[1]-y)<d for x,y,d in((-246,-416,48),)) or min(np.linalg.norm(c-m_) for m_ in MAIN)<9: continue
     h=b['h'] or KN.get(k,0)
     if not h:
@@ -398,9 +398,9 @@ for b in CT['bld']:
     elif math.hypot(*c)<620 and h>4: shophouse(q,h,k)
     else: generic_block(q,h,k)
     nb+=1
-print('nha nen',nb,'mat',sum(len(d[1]) for d in B.d.values()),flush=True)
+print('nha nen',nb,'mat',sum(len(d[1]) for d in bag.d.values()),flush=True)
 def horizon_blocks():      # chan troi: khoi nha xa ngoai 1 km o phia khong co du lieu OSM; vi tri/hinh khoi uoc chung
-    r=random.Random(21); ww=('ww0','ww1','ww2','ww3','ww3'); w0=[[tuple(p) for p in q[0]] for q in CT['water']]
+    r=random.Random(21); ww=('ww0','ww1','ww2','ww3','ww3'); w0=[[tuple(p) for p in q[0]] for q in CITY_DATA['water']]
     for _ in range(900):
         a=r.uniform(0,math.tau); R_=1120+2300*r.random()**1.5; c=(R_*math.cos(a),R_*math.sin(a))
         if any(inside(c,q) for q in w0): continue

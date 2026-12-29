@@ -3,6 +3,7 @@
     python edit.py draft [ra.mp4]                  960×540; cú nào chưa dựng khung thì ghép từ bản xem chuyển động, rồi tới ảnh thử
     python edit.py final [ra.mp4] [--sound a.wav]  1280×720 (hình 1280×536); thiếu khung là báo lỗi
     python edit.py draft --only tide_rising        chỉ ghép các cú có nguồn bắt đầu bằng chữ này
+    python edit.py draft --until 128               chỉ ghép tới giây này
 
 Khung hình: render/frames/<nguồn>/f_####.jpg. Đánh số theo nguồn, nên nhiều cú dùng chung một nguồn."""
 import argparse
@@ -120,6 +121,10 @@ class Film:
 
 
 # ---------------------------------------------------------------- chữ
+CORNER = {"top left": 7, "top right": 9, "bottom left": 1, "bottom right": 3}
+BRONZE = r"\1c&H18202C&"  # nâu đen như đồng của tượng: chữ trên trời sáng
+
+
 def clock(seconds):
     return f"{int(seconds // 3600)}:{int(seconds % 3600 // 60):02d}:{seconds % 60:05.2f}"
 
@@ -135,14 +140,19 @@ def subtitles(times, total, width, height, path):
 
     styles = [
         style("Sub", "Segoe UI", 21, "&H00F2F2F2", 0, 0, 2, 9), style("Quote", "Cambria", 24, "&H00D8E6F0", 0, 1, 2, 7),
-        style("Loc", "Segoe UI", 16, "&H00FFFFFF", 1, 0, 7, 84, 3, 1., 44), style("Title", "Cambria", 56, "&H00E4EEF4", 0, 0, 5, 0, 7, 0),
-        style("TitleSub", "Segoe UI", 18, "&H00D0D0D0", 0, 0, 2, 190, 1.5, .6), style("Card", "Cambria", 32, "&H00F2F2F2", 0, 0, 5, 0, 1, 0),
+        style("Loc", "Segoe UI", 23, "&H00F2F2F2", 1, 0, 7, 86, 3, 0, 40), style("Title", "Cambria", 47, "&H0018202C", 0, 0, 4, 0, 6, 0, 596),
+        style("Card", "Cambria", 32, "&H00F2F2F2", 0, 0, 5, 0, 1, 0),
         style("Cred", "Segoe UI", 16, "&H00DDDDDD", 0, 0, 5, 0)]
     events = []
     for start, shot in times:
         for line in shot.lines:
             a = start / board.FPS + line.at
             text = line.text.replace("/", r"\N") + (rf"\N{{\fs{round(13 * k)}\i0}}{line.source}" if line.source else "")
+            if line.style == "Loc":
+                text = rf"{{\an{CORNER[line.spot]}{BRONZE if line.dark else ''}}}{text}"
+            if line.note:
+                gap = "" if line.style == "Loc" else rf"\N{{\fs{round(9 * k)}}}\h"
+                text += rf"{gap}\N{{\fs{round(17 * k)}\b0\fsp{k:.1f}}}{line.note}"
             events.append(f"Dialogue: 0,{clock(a)},{clock(min(a + line.length, total / board.FPS - .04))},{line.style},,0,0,0,,{{\\fad(300,300)}}{text}")
     with open(path, "w", encoding="utf-8-sig") as f:
         f.write(f"[Script Info]\nScriptType: v4.00+\nPlayResX: {width}\nPlayResY: {height}\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\n"
@@ -157,12 +167,15 @@ def main():
     a.add_argument("out", nargs="?")
     a.add_argument("--sound")
     a.add_argument("--only")
+    a.add_argument("--until", type=float)
     a = a.parse_args()
     final = a.mode == "final"
     w, h, height = (*FULL, 720) if final else (960, 402, 540)
     out = a.out or f"render/EP1_{a.mode}.mp4"
     shots = [s for s in board.SHOTS if not a.only or s.source.startswith(a.only)]
     times, total = board.timeline(shots)
+    if a.until:
+        times, total = board.timeline([s for start, s in times if start / board.FPS < a.until])
     subtitles(times, total, w, height, "render/subtitles.ass")
     sound = ["-i", a.sound, "-c:a", "aac", "-b:a", "192k"] if a.sound else ["-an"]
     ff = subprocess.Popen(

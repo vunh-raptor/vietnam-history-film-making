@@ -2,10 +2,10 @@
 Mat bang: OSM (city_nat.json, osm_far.json). Chieu cao: do tren anh 360 Mapillary (tools/fit_skyline.py, skyline_heights.py). Mat tien: dem tang/nhip tren anh Mapillary + Commons data/melinh/lm81 (c117574726, c179846185-187, c144722734).
 Suy doan: mat khuat khong co anh; phan hoan thien cua Grand Marina (anh 2023-24 con dang xay); nha OSM khong ghi so tang."""
 FR=random.Random(81)
-MT.update(g_hm=office_glass('g_hm',(.070,.120,.190),.07,.03,.92,.004,.0),g_hm2=office_glass('g_hm2',(.030,.060,.110),.07,.04,.90,.004,.0),g_mt=office_glass('g_mt',(.105,.165,.225),.08,.03,.92,.004,.0),g_op=office_glass('g_op',(.085,.128,.180),.14,.04,.90,.005,.02),g_gr=office_glass('g_gr',(.090,.165,.215),.34,.05,.86,.006,.06,(.20,.22,.22)),
+MATERIALS.update(g_hm=office_glass('g_hm',(.070,.120,.190),.07,.03,.92,.004,.0),g_hm2=office_glass('g_hm2',(.030,.060,.110),.07,.04,.90,.004,.0),g_mt=office_glass('g_mt',(.105,.165,.225),.08,.03,.92,.004,.0),g_op=office_glass('g_op',(.085,.128,.180),.14,.04,.90,.005,.02),g_gr=office_glass('g_gr',(.090,.165,.215),.34,.05,.86,.006,.06,(.20,.22,.22)),
  g_gm=office_glass('g_gm',(.095,.125,.150),.12,.05,.88,.005,.03),g_gmt=office_glass('g_gmt',(.045,.115,.115),.14,.05,.86,.005,.0),g_gal=office_glass('g_gal',(.055,.070,.080),.25,.05,.78,.006,.18,(.36,.34,.29)),g_lm=office_glass('g_lm',(.110,.215,.290),.10,.04,.92,.003,.0),g_lmd=office_glass('g_lmd',(.026,.056,.092),.12,.05,.88,.003,.0),g_sun=office_glass('g_sun',(.030,.070,.120),.18,.05,.80,.004,.05),
- terra=mat('terra',(.47,.215,.150),.70),brnb=mat('brnb',(.085,.048,.036),.50,.3),cream=mat('cream',(.56,.53,.475),.70),galw=tiles('galw',(.40,.37,.32),(.43,.40,.345),1.2,.6,.010,.75,'uv',.15,(.28,.26,.22)),opg=mat('opg',(.40,.385,.355),.80),slb=mat('slb',(.47,.46,.44),.6),slv=mat('slv',(.36,.375,.385),.38,.55),gmg=mat('gmg',(.200,.208,.212),.55,.2),dkm=mat('dkm',(.030,.036,.045),.50,.3),lmf=mat('lmf',(.055,.105,.150),.35,.5),lmc=mat('lmc',(.42,.50,.56),.35,.5),lmsp=mat('lmsp',(.50,.51,.50),.45,.4),crw=mat('crw',(.60,.60,.585),.75),crg=mat('crg',(.33,.34,.345),.75),
- ap0=window_wall('ap0',(.52,.515,.495),(.045,.065,.085),.66,.52),ap1=window_wall('ap1',(.34,.345,.345),(.045,.065,.085),.70,.55),ap2=window_wall('ap2',(.60,.55,.46),(.09,.10,.10),.55,.50),ap3=window_wall('ap3',(.45,.46,.455),(.045,.075,.110),.78,.60,.6),rtile=mat('rtile',(.27,.105,.065),.8),rgrey=mat('rgrey',(.33,.34,.34),.6),manr=mat('manr',(.075,.150,.235),.5,.2))
+ terra=make_material('terra',(.47,.215,.150),.70),brnb=make_material('brnb',(.085,.048,.036),.50,.3),cream=make_material('cream',(.56,.53,.475),.70),galw=tiles('galw',(.40,.37,.32),(.43,.40,.345),1.2,.6,.010,.75,'uv',.15,(.28,.26,.22)),opg=make_material('opg',(.40,.385,.355),.80),slb=make_material('slb',(.47,.46,.44),.6),slv=make_material('slv',(.36,.375,.385),.38,.55),gmg=make_material('gmg',(.200,.208,.212),.55,.2),dkm=make_material('dkm',(.030,.036,.045),.50,.3),lmf=make_material('lmf',(.055,.105,.150),.35,.5),lmc=make_material('lmc',(.42,.50,.56),.35,.5),lmsp=make_material('lmsp',(.50,.51,.50),.45,.4),crw=make_material('crw',(.60,.60,.585),.75),crg=make_material('crg',(.33,.34,.345),.75),
+ ap0=window_wall('ap0',(.52,.515,.495),(.045,.065,.085),.66,.52),ap1=window_wall('ap1',(.34,.345,.345),(.045,.065,.085),.70,.55),ap2=window_wall('ap2',(.60,.55,.46),(.09,.10,.10),.55,.50),ap3=window_wall('ap3',(.45,.46,.455),(.045,.075,.110),.78,.60,.6),rtile=make_material('rtile',(.27,.105,.065),.8),rgrey=make_material('rgrey',(.33,.34,.34),.6),manr=make_material('manr',(.075,.150,.235),.5,.2))
 def footprint(q,k=1.):      # chu nhat xoay quanh tam
     return q
 def floor_bands(W,g,z0,z1,mod,fl,sl='slb',so=.10,sh=.14,m='fdk',mw=.03,mo=.05,every=1,u0=0,u1=None,o=0):
@@ -16,7 +16,7 @@ def floor_bands(W,g,z0,z1,mod,fl,sl='slb',so=.10,sh=.14,m='fdk',mw=.03,mo=.05,ev
 def balcony_rows(W,u0,u1,z0,z1,fl,dep=1.2,out=.9,g='g_gr',sl='slb',fin=None,rl='rail'):
     """O ban cong: khoet lui dep, tam san vuon out, lan can kinh."""
     nf=max(1,round((z1-z0)/fl)); fh=(z1-z0)/nf; pane(W,g,u0,u1,z0,z1,max(1,round((u1-u0)/1.5)),nf,-dep)
-    for u in(u0,u1): B.add(sl if fin is None else fin,[W.p(u,-dep,z0),W.p(u,0,z0),W.p(u,0,z1),W.p(u,-dep,z1)],[(0,1,2,3),(3,2,1,0)],[(0,z0),(dep,z0),(dep,z1),(0,z1)]*2)
+    for u in(u0,u1): bag.add(sl if fin is None else fin,[W.p(u,-dep,z0),W.p(u,0,z0),W.p(u,0,z1),W.p(u,-dep,z1)],[(0,1,2,3),(3,2,1,0)],[(0,z0),(dep,z0),(dep,z1),(0,z1)]*2)
     for j in range(nf+1):
         z=z0+j*fh; W.box(sl,u0,u1,z-.11,z+.11,-dep,out)
         if j<nf: W.box(rl,u0+.05,u1-.05,z+.12,z+1.12,out-.06,out-.03); W.box('fdk',u0,u1,z+1.12,z+1.17,out-.08,out-.01)
@@ -89,7 +89,7 @@ def opera(q,h,zp=19.,seed=0):      # Opera Residence: kinh xanh dam; cot ban con
             if j%5==0 and j: sh=[max(-2.2,min(2.2,s_+r.choice((-1.1,1.1)))) for s_ in sh]
             x=0
             for p,s_ in zip(pos,sh):
-                a,b=p+s_-hw_,p+s_+hw_; pane(W,'g_op',x,a,z,z+fl,max(1,round((a-x)/1.4)),1); W.box('nfin',x,a,z-.05,z+.05,0,.05); pane(W,'g_gal',a,b,z,z+fl,3,1,-1.3); W.box('slb',a,b,z-.10,z+.10,-1.3,.55); W.box('rail',a+.05,b-.05,z+.1,z+1.1,.47,.50); [B.add('dkm',[W.p(u,-1.3,z),W.p(u,0,z),W.p(u,0,z+fl),W.p(u,-1.3,z+fl)],[(0,1,2,3),(3,2,1,0)]) for u in(a,b)]; x=b
+                a,b=p+s_-hw_,p+s_+hw_; pane(W,'g_op',x,a,z,z+fl,max(1,round((a-x)/1.4)),1); W.box('nfin',x,a,z-.05,z+.05,0,.05); pane(W,'g_gal',a,b,z,z+fl,3,1,-1.3); W.box('slb',a,b,z-.10,z+.10,-1.3,.55); W.box('rail',a+.05,b-.05,z+.1,z+1.1,.47,.50); [bag.add('dkm',[W.p(u,-1.3,z),W.p(u,0,z),W.p(u,0,z+fl),W.p(u,-1.3,z+fl)],[(0,1,2,3),(3,2,1,0)]) for u in(a,b)]; x=b
             pane(W,'g_op',x,W.L,z,z+fl,max(1,round((W.L-x)/1.4)),1); W.box('nfin',x,W.L,z-.05,z+.05,0,.05)
             for a,b in((-1.5,cw_),(W.L-cw_*(1 if long else .7),W.L+1.5)): W.box('slb',a,b,z-.11,z+.11,-.4,1.5); W.box('rail',a,b,z+.11,z+1.1,1.42,1.45); W.box('fdk',a,b,z+1.1,z+1.15,1.40,1.47)
         for i in range(round(W.L/1.4)+1): u=min(W.L,i*1.4); any(abs(u-p)<4 for p in pos) or W.box('fdk',u-.02,u+.02,zp,h,0,.05)
@@ -128,7 +128,7 @@ def golden_river(q,h,txt=None,fl=3.45):      # Vinhomes Golden River: kinh xanh 
         end=W.L<24; n=max(1,round(W.L/(8.6 if not end else 6.0))); d=W.L/n
         for i in range(n):
             a=i*d; g0=a+d*(.70 if not end else .55); floor_bands(W,'g_gr',0,h,1.25,fh,'nfin',.05,.13,'fdk',.03,.06,u0=a,u1=g0); pane(W,'g_lmd',g0,a+d,0,h,2,nf,-1.3)
-            for u in(g0,a+d): B.add('dkm',[W.p(u,-1.3,0),W.p(u,0,0),W.p(u,0,h),W.p(u,-1.3,h)],[(0,1,2,3),(3,2,1,0)])
+            for u in(g0,a+d): bag.add('dkm',[W.p(u,-1.3,0),W.p(u,0,0),W.p(u,0,h),W.p(u,-1.3,h)],[(0,1,2,3),(3,2,1,0)])
             for j in range(nf):
                 z=j*fh; W.box('gmg',g0,a+d,z-.10,z+.10,-1.3,.30 if j%2 else .12); W.box('rail',g0+.05,a+d-.05,z+.10,z+1.10,.10,.13); r.random()<.38 and W.box('crg',g0-.05,g0+.07,z+.1,z+fh-.1,-.3,.18)
                 if end and j%4<2: W.box('gmg',a+d*.10,a+d*.10+.8,z+.3,z+fh-.3,-.02,.10)
@@ -180,7 +180,7 @@ def landmark81():
         W.quad('lmsp',0,W.L,380,402); n=4
         for i in range(n+1): W.box('lmsp',W.L*i/n-(.26 if i in(0,n) else .09),W.L*i/n+(.26 if i in(0,n) else .09),380,457,-.3,.05)
         for z in np.arange(402,457.1,2.5): W.box('lmsp',0,W.L,z-.16,z+.16,-.3,.02)
-        for k,z in enumerate(np.arange(402,454,5.0)): B.add('lmsp',[W.p(W.L*(k%2),0,z),W.p(W.L*(k%2)+(.45 if k%2==0 else -.45),0,z),W.p(W.L*(1-k%2),0,z+5),W.p(W.L*(1-k%2)-(.45 if k%2==0 else -.45),0,z+5)],[(0,1,2,3),(3,2,1,0)])
+        for k,z in enumerate(np.arange(402,454,5.0)): bag.add('lmsp',[W.p(W.L*(k%2),0,z),W.p(W.L*(k%2)+(.45 if k%2==0 else -.45),0,z),W.p(W.L*(1-k%2),0,z+5),W.p(W.L*(1-k%2)-(.45 if k%2==0 else -.45),0,z+5)],[(0,1,2,3),(3,2,1,0)])
     c=np.mean(q,0); prism('lmsp',[tuple(c+np.array(o)*.9) for o in((-1,-1),(1,-1),(1,1),(-1,1))],456,459,'lmsp'); prism('dkm',[tuple(c+np.array(o)*.25) for o in((-1,-1),(1,-1),(1,1),(-1,1))],459,461.2,'dkm')
 # ---------------- Central Park, Sunwah, Saigon Pearl, Manor... (cach 1,2-2,3 km)
 def apartment_tower(q,h,w='ap0',g='g_sun',rec=11.,fl=3.4,cr='crg',lines='crw',rd=1.5,kr=.62):      # thap can ho: luoi cua so + khe toi co ban cong
@@ -190,7 +190,7 @@ def apartment_tower(q,h,w='ap0',g='g_sun',rec=11.,fl=3.4,cr='crg',lines='crw',rd
         n=max(1,round(W.L/rec)); d=W.L/n
         for i in range(n):
             a=i*d; r0,r1=a+d*.40,a+d*.40+2.9; pane(W,w,a,r0,0,h+1.4,max(1,round((r0-a)/2.6)),nf); pane(W,w,r1,a+d,0,h+1.4,max(1,round((a+d-r1)/2.6)),nf); pane(W,g,r0,r1,0,h,2,nf,-rd)
-            [B.add(lines,[W.p(u,-rd,0),W.p(u,0,0),W.p(u,0,h),W.p(u,-rd,h)],[(0,1,2,3),(3,2,1,0)]) for u in(r0,r1)]; [W.box(lines,r0,r1,j*fh-.12,j*fh+.12,-rd,-.1) for j in range(1,nf+1)]
+            [bag.add(lines,[W.p(u,-rd,0),W.p(u,0,0),W.p(u,0,h),W.p(u,-rd,h)],[(0,1,2,3),(3,2,1,0)]) for u in(r0,r1)]; [W.box(lines,r0,r1,j*fh-.12,j*fh+.12,-rd,-.1) for j in range(1,nf+1)]
             W.box(lines,a-.25,a+.25,0,h+1.8,-.05,.35)
         [W.box(lines,0,W.L,j*fh-.12,j*fh+.12,-.05,.10) for j in range(0,nf+1,1)] if W.L>9 else None; W.box(cr,0,W.L,h+.6,h+1.8,-.3,.2)
     if kr: crown(q,h,kr,6.5,cr); crown(q,h,.35,10.,cr)
@@ -213,10 +213,10 @@ def the_manor(q,h):      # The Manor: hai thap kem mai mansard xanh tren khoi th
     P_=lambda u,v: tuple((a*(1-u)+b*u)*(1-v)+(d*(1-u)+c*u)*v); R_=lambda u0,u1,v0,v1:[P_(u0,v0),P_(u1,v0),P_(u1,v1),P_(u0,v1)]
     apartment_tower(R_(0,1,.06,.94),h*.72,'ap2','g_sun',10,3.3,'cream','cream',1.1,0)
     for u0,u1 in((.10,.46),(.56,.95)):
-        t=R_(u0,u1,0,1); apartment_tower(t,h,'ap2','g_sun',10,3.3,'cream','cream',1.1,0); m=np.mean(t,0); q0=[tuple(m+(np.array(p)-m)*.80) for p in t]; q1=[tuple(m+(np.array(p)-m)*.46) for p in t]; prism('cream',q0,h,h+3.5,'cream'); B.add('manr',[(*p,h+3.5) for p in q0]+[(*p,h+11) for p in q1],[(i,(i+1)%4,4+(i+1)%4,4+i) for i in range(4)]+[(4,5,6,7)])
+        t=R_(u0,u1,0,1); apartment_tower(t,h,'ap2','g_sun',10,3.3,'cream','cream',1.1,0); m=np.mean(t,0); q0=[tuple(m+(np.array(p)-m)*.80) for p in t]; q1=[tuple(m+(np.array(p)-m)*.46) for p in t]; prism('cream',q0,h,h+3.5,'cream'); bag.add('manr',[(*p,h+3.5) for p in q0]+[(*p,h+11) for p in q1],[(i,(i+1)%4,4+(i+1)%4,4+i) for i in range(4)]+[(4,5,6,7)])
 OSF={}
 for b in json.load(open(EP+'/data/melinh/osm_far.json',encoding='utf8')): b['q']=[tuple(p) for p in b['q']]; b['q']=b['q'] if signed_area(b['q'])>0 else b['q'][::-1]; OSF[b['id']]=b
-LMK.update({1518796651:hallmark,1518796654:mett,1518796656:crest,1159237479:lambda q:galleria(q,56),1159237480:lambda q:galleria(q,55),1159237481:lambda q:galleria(q,56),1159237476:galleria_podium,1159237477:galleria_podium,1159237478:galleria_podium,1347034688:lambda q:opera(q,103,seed=1),1347034687:lambda q:opera(q,98,seed=2),1082491359:opera_podium,
+LANDMARKS.update({1518796651:hallmark,1518796654:mett,1518796656:crest,1159237479:lambda q:galleria(q,56),1159237480:lambda q:galleria(q,55),1159237481:lambda q:galleria(q,56),1159237476:galleria_podium,1159237477:galleria_podium,1159237478:galleria_podium,1347034688:lambda q:opera(q,103,seed=1),1347034687:lambda q:opera(q,98,seed=2),1082491359:opera_podium,
  1518796652:lambda q:thu_thiem_podium(q,21,'dkm','g_hm2'),1518796657:lambda q:thu_thiem_podium(q,20,'slv','g_mt'),1518796655:lambda q:thu_thiem_podium(q,20,'gmg','g_gal'),1518796658:lambda q:thu_thiem_podium(q,20,'gmg','g_gal'),
  1151026866:lambda q:grand_marina(q,188,strip=5),1595534711:lambda q:grand_marina(q,188,strip=4),1595534714:lambda q:grand_marina(q,188,strip=5),1151026867:lambda q:grand_marina(q,180,strip=4),1151026864:lambda q:grand_marina(q,150,strip=3),1151026862:lambda q:grand_marina(q,96,strip=3,can=False),1151026863:lambda q:grand_marina(q,96,strip=3,can=False)})
 def edge_strip(q,i,t):      # lay dai rong t doc canh i cua mat bang (khi OSM ve gop khoi de)
@@ -228,11 +228,11 @@ FAR={781472132:lambda q:grand_marina(q,172,3.6,'slv',True,0),1595757583:lambda q
  875450341:lambda q:sunwah(q,150),875450342:lambda q:sunwah(edge_strip(drop_collinear(q),next(i for i,(a,b) in enumerate(zip(drop_collinear(q),drop_collinear(q)[1:]+drop_collinear(q)[:1])) if b[1]<a[1]-40 and b[0]>a[0]),27.),150),1047550718:lambda q:sunwah(q,146,True),
  193288959:lambda q:the_manor(q,86),1041009973:lambda q:the_manor(q,100),1041009972:lambda q:apartment_tower(q,58,'ap2',lines='cream',cr='cream'),193288949:lambda q:apartment_tower(q,120,'ap2',lines='cream',cr='cream'),1041161640:lambda q:apartment_tower(q,128,'ap2',lines='cream',cr='cream'),193288938:lambda q:apartment_tower(q,120,'ap2',lines='cream',cr='cream'),502984598:lambda q:apartment_tower(q,84,'ap3',lines='crw',cr='crw',kr=.4),
  576987250:lambda q:apartment_tower(q,164,'ap0'),576987251:lambda q:apartment_tower(q,38,'ap3',lines='crw',cr='crw',kr=0),1300985216:lambda q:pearl_plaza(q,126),1300985217:lambda q:apartment_tower(q,90,'ap1',kr=0),192289496:lambda q:apartment_tower(q,68,'ap1')}
-TTG=json.load(open(EP+'/data/melinh/tt_green.json')); paver('lawn','aerial_grass_rock',.055,.50,(.52,.92,.26)); paver('earth','aerial_grass_rock',.045,.72,(1.15,.95,.66)); ground_sheet('lawn',TTG['grass'],.215); ground_sheet('earth',TTG['soil'],.17); BTF=json.load(open(EP+'/data/melinh/bt_fill.json')); CT['ttrees']=TTG['trees']+BTF['trees']      # bo Thu Thiem (tools/thu_thiem_green.py)
+TTG=json.load(open(EP+'/data/melinh/tt_green.json')); paver('lawn','aerial_grass_rock',.055,.50,(.52,.92,.26)); paver('earth','aerial_grass_rock',.045,.72,(1.15,.95,.66)); ground_sheet('lawn',TTG['grass'],.215); ground_sheet('earth',TTG['soil'],.17); BTF=json.load(open(EP+'/data/melinh/bt_fill.json')); CITY_DATA['ttrees']=TTG['trees']+BTF['trees']      # bo Thu Thiem (tools/thu_thiem_green.py)
 def far_city():
     n=0; ww=('ww0','ww0','ww1','ww1','ww2','ww4','ap0')
     for k,b in OSF.items():
-        if k in BD or k in LMK: continue
+        if k in BUILDINGS or k in LANDMARKS: continue
         q=b['q']; t=b['t']
         if k in FAR:
             if FAR[k]: FAR[k](q)
@@ -258,4 +258,4 @@ def far_city():
         for i,W in enumerate(X): pane(W,w,0,W.L,0,h+.8,max(1,round(W.L/2.6)),max(1,round(h/3.5))) if W.L<9 and i%2==0 else W.quad(r.choice(('rnc','wht','roofg')),0,W.L,0,h+.8)
         roof_cap(r.choice(('roofg','roofg','rtile','rgrey')),[tuple(p) for p in q],h)
     q=OSF[7932943]['q']; c=np.mean(q,0); apartment_tower([(x-c[0]+1532,y-c[1]+2126) for x,y in q],162,'ap0')      # thap Central Park OSM thieu: tim bang giao hai tia nhin c117574726 + pano b05 (sai so vi tri ~ +-100 m theo chieu sau)
-    landmark81(); print('nha xa OSM',n,'mat',sum(len(d[1]) for d in B.d.values()),flush=True)
+    landmark81(); print('nha xa OSM',n,'mat',sum(len(d[1]) for d in bag.d.values()),flush=True)

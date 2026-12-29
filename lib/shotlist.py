@@ -12,10 +12,18 @@ SECONDS_PER_SYLLABLE = .29  # giọng kể chậm; thay bằng độ dài thật
 class Line:
     at: float
     text: str  # chữ trên hình, "/" là xuống dòng
-    style: str  # Sub, Quote, Loc, Title, TitleSub, Card, Cred
+    style: str  # Sub, Quote, Loc, Title, Card, Cred
     spoken: str = ""  # lời đọc; rỗng nếu chỉ hiện chữ
     seconds: float = 0.0  # thời gian hiện; 0 = theo lời đọc
     source: str = ""
+    note: str = ""  # dòng nhỏ nằm dưới
+    spot: str = "top left"  # góc hình đặt chữ nơi chốn: top/bottom left/right
+    dark: bool = False  # chữ sẫm, khi sau chữ là trời sáng
+
+    @property
+    def shown(self):
+        """Toàn bộ chữ người xem thấy, gộp một dòng."""
+        return f"{self.text.replace('/', ' ')} {self.note}".strip()
 
     @property
     def length(self):
@@ -32,13 +40,15 @@ def quote(at, text, source, spoken=None):
     return Line(at, text, "Quote", (spoken or text).replace("/", " ").strip("“” "), 0.0, source)
 
 
-def place(at, text, seconds=3.4):
-    """Nơi chốn và năm, chỉ dùng khi vào một mạch hay một thời mới."""
-    return Line(at, text, "Loc", "", seconds)
+def place(at, text, note="", seconds=3.4, spot="top left", dark=False):
+    """Nơi chốn và năm, chỉ dùng khi vào một mạch hay một thời mới. note: dòng nhỏ bên dưới.
+
+    Chọn góc nào của chính khung hình ấy đang trống và phẳng; góc ấy sáng thì dùng chữ sẫm, đừng viền chữ trắng."""
+    return Line(at, text, "Loc", "", seconds, note=note, spot=spot, dark=dark)
 
 
-def card(at, text, seconds, style="Card"):
-    return Line(at, text, style, "", seconds)
+def card(at, text, seconds, style="Card", note=""):
+    return Line(at, text, style, "", seconds, note=note)
 
 
 @dataclass(frozen=True)

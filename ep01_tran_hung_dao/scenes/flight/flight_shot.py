@@ -2,7 +2,7 @@
 
     blender -b --python flight_shot.py -- fr=1,150 [pct=100] [spp=24] [out=intro]   khung xem thử -> render/stills/<out>_####.jpg
     blender -b --python flight_shot.py -- all=1 [span=1-120] [out=intro]            cả đoạn, hoặc một khúc -> render/frames/<out>
-    bản xem chuyển động cỡ nhỏ: all=1 out=motion/intro pct=36 spp=5 every=2 blur=0 (đoạn kết: film=ending out=motion/ending)
+    bản xem chuyển động cỡ nhỏ: all=1 out=motion/intro pct=60 spp=6 every=2 blur=0 (đoạn kết: film=ending out=motion/ending)
     thêm check=1 để dò va chạm, bird=0 để tắt lớp chim và lá gần, path=<file.json> để ghi đường máy cho check_camera.py"""
 import os
 import sys

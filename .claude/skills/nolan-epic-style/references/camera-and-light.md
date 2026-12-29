@@ -35,6 +35,8 @@ Trước khi gõ tọa độ, viết ra ba điều: nhìn theo ai, cách ngườ
 - Luôn có vật gần trôi qua khung (cọc, vai, mái chèo, dây neo). Không có vật gần thì chuyển động trông như trôi trong chân không.
 - Hai cảnh cách nhau nhiều năm mà trả lời nhau (cha trối cho con, rồi con lúc sắp mất) thì dùng **đúng một khung hình**: cùng cỡ mặt, cùng hướng nhìn, cùng khoảng nét. Chỉ đổi ánh sáng (đêm nến, sáng sương). Người xem tự thấy hai cảnh là một, không cần lời.
 - Kẻ địch thấy từ phía ta: dáng buồm, thân tàu, tiếng. Không có cảnh trong lòng địch, trừ khi cần đúng một cú.
+- Hai người nói chuyện: cú toàn đặt ai bên nào thì cận mặt giữ bên ấy, người ở bên phải nhìn sang trái, người kia nhìn sang phải. Kiểm bằng số: mọi máy của cảnh nằm cùng một phía của đường nối hai người (tích có hướng cùng dấu). Tập 1 từng để hai khuôn mặt bên lửa cùng nhìn về một phía, trông như không ai nghe ai.
+- Đoàn đông (tàu, thuyền, quân): máy đi cùng tốc độ, nép ngay sau một chiếc sao cho nó cao quá khung và chiếm một phần ba hình, những chiếc còn lại chồng lớp về phía sáng. Đứng ngoài nhìn cả đoàn dàn hàng thì mười con tàu vẫn trông thưa và nhỏ.
 
 ## 3. Máy chuyển động thế nào
 
@@ -71,8 +73,11 @@ Ngày:
 - Da dưới lửa vẫn đỏ dù đèn đã đúng, nên khi chấm màu còn phải kéo sắc đỏ về hổ phách (`_amber` trong `tools/grade.py`), chừa vải đỏ. Mức .24 là vừa; quá .35 thì da ngả xanh ô-liu.
 - Vùng tối thật sự tối: để mất nửa khung cũng được. Đêm sáng xanh nhìn thấy hết là đêm giả.
 - Trăng chỉ được dùng nếu đêm ấy có trăng thật ở hướng đó (tính từ lịch), và chỉ làm viền.
+- Mặt người bên lửa: máy lệch 55–65° so với hướng mặt, và lửa ở **phía bên kia** sống mũi. Nửa mặt xa máy sáng, nửa gần chìm, mắt vẫn có điểm sáng. Máy đứng cùng phía với lửa thì mặt sáng đều, bóng như nhựa. Thêm một viền lạnh rất yếu ở phía tối để tóc tách khỏi trời đêm.
+- Mặt người ngoài trời đầy mây: ánh trời đến từ mọi phía nên mặt bẹt. Lấy bớt ánh sáng chứ đừng thêm: dựng một tấm đen ngoài khung ở phía má gần máy, để nửa mặt xa đón trời (`_black_card` trong `camera_setups.py`).
+- Nền sau mặt có hai ba ngọn lửa xa, nhòe: bóng tối có chiều sâu. Không để ngọn nào chạm vào đường viền mặt hay vai.
 
-Trong nhà: một cửa hoặc một ngọn đèn. Người quay lưng ra cửa, ánh sáng ôm từ sau.
+Trong nhà: một cửa hoặc một ngọn đèn. Người quay lưng ra cửa, ánh sáng ôm từ sau. Ngoài cửa không để trời nước trống trơn: một bờ cây mờ trong sương, cách 150–250 m, cho mắt chỗ đo xa gần (`misty_shore` trong `interiors.py`).
 
 Không khớp ánh sáng tuyệt đối giữa các cú cũng được, miễn cùng hướng cảm xúc. Không nhượng bộ ngược lại: đừng chiếu đều cả cảnh để khớp cho dễ.
 
@@ -87,6 +92,7 @@ Không khớp ánh sáng tuyệt đối giữa các cú cũng được, miễn c
 
 - Cấm hồng, tím, trời chuyển màu kiểu tranh, sao ban ngày, mây bông xếp hàng.
 - Đỏ là màu đắt: khăn, ngù mũ, dải lụa, con nước cuối trận. Rải đỏ khắp nơi thì tới lúc cần nó không còn sức.
+- Nước nhuốm đỏ: chỉ lòng nước đỏ, mặt nước vẫn phản chiếu trời thành những dải ngang. Nhuộm cả phần phản chiếu thì sông thành tấm thảm; để vệt loang chạy về điểm tụ thì thành vân đá. Vệt phải nằm ngang, mép mềm, đỏ sẫm ngả nâu.
 - Không phủ một lớp nâu lên cả khung. Sắc ấm phải có chỗ trung tính hoặc mát đứng cạnh thì mắt mới thấy ấm.
 - Kéo mức đen bằng đường cong mềm (`_deepen` trong `tools/grade.py`), không trừ thẳng. Trừ thẳng làm chỗ tối dần gãy thành một vạch ngang, rõ nhất ở cảnh nước sâu và trời đêm.
 
@@ -144,5 +150,12 @@ Người dựng bằng MPFB đẹp ở dáng, vải, tay, và lộ giả ở m�
 - **Tia nắng**: làm ở hậu kỳ, kéo vùng trời sáng quanh mặt trời theo phương tỏa tròn (`tools/grade.py`), rẻ và điều khiển được; vị trí mặt trời tính từ đường máy. Tia nắng chỉ nằm trên trời, sương, nước: để nó phủ lên người đứng gần máy thì dáng đen nhạt đi, người trông như trong suốt (tham số `over_dark`).
 - **Giảm sáng một đèn có nhấp nháy**: nhân cả giá trị khóa lẫn hai tay nắm Bezier (`dim` trong `camera_setups.py`). Chỉ nhân giá trị thì giữa hai khóa đèn vọt lại mức cũ, thành chớp mà ảnh tĩnh không lộ.
 - **Vệt sáng lạ trên mặt, tai**: tắt lần lượt từng đèn ở cỡ nhỏ để tìm thủ phạm, thường là một ngọn nến xa chiếu qua kẽ tóc.
+- **Người cầm dụng cụ (vồ, chèo, giáo)**: tính đường đi của đầu dụng cụ trước, cho nó chạm đúng đích, rồi mới cho hai bàn tay bám theo cán (`lib/striking.py`). Đặt dáng tay rồi để dụng cụ chạy theo tay thì lệch vài phân ở tay thành cả gang ở đầu, vồ vung hụt cọc mà ảnh tĩnh giữa chừng không lộ. Khóa góc xoay bằng quaternion ở mọi khung; khóa cách khung bằng góc Euler thì cán lật ngược đi một khung.
+- **Tầm với**: đích phải nằm trong tầm tay (vai tới giữa nắm tay chừng 55 cm). Với không tới thì dời người lại gần hoặc hạ đích xuống, đừng kéo tay. Vồ, búa giáng xuống thì đích ngang bụng; đích cao ngang cằm thì lúc chạm cán vắt ngang miệng, trông như thổi sáo. Khi ấy kê sàn ván cho người đứng cao lên, như thợ thật vẫn làm. Lòng bàn tay luôn quay về một phía của cán suốt động tác, khuỷu mở ra khi giơ cao và hạ xuống khi chạm.
+- **Rút, tháo, tuốt một vật ra khỏi vật khác**: cho tay trượt **đúng theo trục** của vật kia tới khi hai vật rời hẳn, rồi mới cong về tư thế sau (`pull_off` trong `stage_court.py`). Chuyển thẳng từ dáng này sang dáng kia thì mũi sắt xiên ra khỏi cán ngay khung đầu, người xem thấy hai mảnh rời chứ không thấy một cú rút.
+- **Nước phụt, bụi nước**: rất nhiều hạt nhỏ (1–8 mm), vật liệu trắng cho sáng đi xuyên, và phải ngược sáng thì mới trắng lên. Khối nước đặc thì để sẫm với vệt bọt mảnh; làm trắng cả khối là thành đống tuyết. Mẫu: `scenes/history/stage_hold.py`.
+- **Vật vỡ ra**: trước cú va dùng vật còn lành, đúng khung va mới tráo sang bản đã vỡ; để bản vỡ từ đầu thì đường nứt lộ ra trước khi có chuyện.
 - **Đêm**: nền trời gần đen, mỗi ngọn lửa một đèn điểm bán kính nhỏ có nhấp nháy, vật liệu lửa đủ sáng để lõi cháy trắng.
+- **Đuốc, lửa trại**: bốn năm lưỡi lửa chồng nhau, méo theo nhiễu đang bốc lên, gió tạt về một phía; lõi thấp vàng trắng, ngọn và rìa ngả cam rồi trong dần. Cán và đầu giẻ gần đen, lốm đốm than, và **không nhận ánh của đèn đuốc** (liên kết ánh sáng): đèn điểm nằm sát bên đốt cán trắng bệch, cả bãi đuốc thành nến cắm bánh. Mẫu: `torch`, `flame_material` trong `river_props.py`.
 - Đo tốc độ, xoay và va chạm trên đường máy bằng số trước khi dựng khung đầu tiên.
+- **Xem thử cú bay nhanh**: dựng đủ 24 khung thật mỗi giây ở cỡ nhỏ. Chèn khung bằng phần mềm làm cột đèn thành bóng đôi, tán lá nhòe, và người xem chê oan cú máy là mờ. Cảnh lịch sử đi chậm thì cách một khung cũng đủ để tìm chỗ giật.

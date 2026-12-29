@@ -3,11 +3,11 @@ R1=np.random.default_rng(118)
 def texture(z,f,uv,cs='sRGB'): return z.img(EP+'/../assets/tex/'+f,uv,cs)
 # ---- 1. coc Yen Giang: bai 118 x 20 m, coc 20-30 cm con vo, cach ~1 m, cam xuong bun
 def stakes():
-    a=G.STK['az']; al=np.array([math.sin(a),math.cos(a)]); ac=np.array([al[1],-al[0]]); L,W=G.STK['L'],G.STK['W']; st=1.05; P=[]
+    a=land.STK['az']; al=np.array([math.sin(a),math.cos(a)]); ac=np.array([al[1],-al[0]]); L,W=land.STK['L'],land.STK['W']; st=1.05; P=[]
     for i,uu in enumerate(np.arange(-14,L-14,st)):
         for vv in np.arange(-W/2+(i%2)*st/2,W/2,st): P.append(al*(uu+R1.normal()*.22)+ac*(vv+R1.normal()*.22))
     P=np.array(P); P=P[R1.random(len(P))>.17]      # vai coc da gay mat
-    c1=CP[-1][:2]*UM; f=np.array([math.sin(math.radians(float(AZk(Hk[0])))),math.cos(math.radians(float(AZk(Hk[0]))))]); q=P-c1; lo=q@f; la=q@np.array([f[1],-f[0]]); P=P[~((lo<3.2)&(abs(la)<2.6))&(np.hypot(*q.T)>2.8)]      # chua loi may ha xuong
+    c1=CAMERA_PATH[-1][:2]*METRES_PER_UNIT; f=np.array([math.sin(math.radians(float(azimuth_at(HEIGHT_KEYS[0])))),math.cos(math.radians(float(azimuth_at(HEIGHT_KEYS[0]))))]); q=P-c1; lo=q@f; la=q@np.array([f[1],-f[0]]); P=P[~((lo<3.2)&(abs(la)<2.6))&(np.hypot(*q.T)>2.8)]      # chua loi may ha xuong
     g,_=ground_fields(P[:,0],P[:,1]); V,F,U,CV=[],[],[],[]; ns=11; prof=[-.45,-.05,.12,.4,.8,1.2]
     for k,(p,gz) in enumerate(zip(P,g)):
         r=R1.uniform(.10,.15); h=R1.uniform(1.3,2.1) if R1.random()>.12 else R1.uniform(.35,1.0); an=R1.uniform(0,6.28); tl=math.radians(abs(R1.normal())*5+(R1.uniform(12,24) if R1.random()<.12 else 0)); t=np.array([math.cos(an),math.sin(an)])*math.tan(tl); bd=R1.normal(size=2)*.03; zs=[z for z in prof if z<h-.12]+[h-.05,h]; ph=R1.uniform(0,6.28,3); cut=R1.uniform(.05,.22); ca=R1.uniform(0,6.28); b=len(V); near=np.hypot(*(p-c1))<40
@@ -23,7 +23,7 @@ def stakes():
     V=np.array(V); S_=on_sphere(V[:,0],V[:,1],V[:,2]); me=bpy.data.meshes.new('coc'); me.from_pydata(S_.tolist(),[],[f if f[2]!=f[3] else f[:3] for f in F]); ul=me.uv_layers.new(name='UVMap'); uu=[]; it=iter(range(0,len(U),4))
     for f,i in zip(F,it): uu+=U[i:i+(4 if f[2]!=f[3] else 3)]
     ul.data.foreach_set('uv',np.array(uu,'f4').ravel()); at=me.attributes.new('zz','FLOAT','POINT'); at.data.foreach_set('value',np.array(CV,'f4')); me.polygons.foreach_set('use_smooth',np.ones(len(me.polygons),bool))
-    m,z,out=new_material('go_coc'); uv=z.n('ShaderNodeUVMap').outputs[0]; zz=z.n('ShaderNodeAttribute',attribute_name='zz').outputs['Fac']; uv2=z.v('MULTIPLY',uv,(1.,.55,1.)); c=texture(z,'bark_brown_02_diff.jpg',uv2); top=z.m('GREATER_THAN',zz,50.); wet=z.m('MULTIPLY',z.ss(zz,.25,1.25,1.,0.),z.m('SUBTRACT',1.,top)); c=z.mix(1.,c,(1.25,1.02,.84),'MULTIPLY'); c=z.mix(z.m('MULTIPLY',wet,.55),c,(.060,.048,.036)); c=z.mix(top,c,(.23,.15,.09)); bp=z.n('ShaderNodeBump',{'Strength':1.,'Distance':1.,'Height':z.m('MULTIPLY',z.n('ShaderNodeRGBToBW',{0:texture(z,'bark_brown_02_diff.jpg',uv2)}).outputs[0],.045/UM)}); b=z.n('ShaderNodeBsdfPrincipled',{'Base Color':c,'Roughness':z.ss(wet,0.,1.,.88,.34),'Normal':bp.outputs[0]}); add_air(z,out,b.outputs[0],z.v('SCALE',c,k=1.7)); me.materials.append(m); o=bpy.data.objects.new('coc',me); col.objects.link(o); print('coc',len(P),flush=True)
+    m,z,out=new_material('go_coc'); uv=z.n('ShaderNodeUVMap').outputs[0]; zz=z.n('ShaderNodeAttribute',attribute_name='zz').outputs['Fac']; uv2=z.v('MULTIPLY',uv,(1.,.55,1.)); c=texture(z,'bark_brown_02_diff.jpg',uv2); top=z.m('GREATER_THAN',zz,50.); wet=z.m('MULTIPLY',z.ss(zz,.25,1.25,1.,0.),z.m('SUBTRACT',1.,top)); c=z.mix(1.,c,(1.25,1.02,.84),'MULTIPLY'); c=z.mix(z.m('MULTIPLY',wet,.55),c,(.060,.048,.036)); c=z.mix(top,c,(.23,.15,.09)); bp=z.n('ShaderNodeBump',{'Strength':1.,'Distance':1.,'Height':z.m('MULTIPLY',z.n('ShaderNodeRGBToBW',{0:texture(z,'bark_brown_02_diff.jpg',uv2)}).outputs[0],.045/METRES_PER_UNIT)}); b=z.n('ShaderNodeBsdfPrincipled',{'Base Color':c,'Roughness':z.ss(wet,0.,1.,.88,.34),'Normal':bp.outputs[0]}); add_air(z,out,b.outputs[0],z.v('SCALE',c,k=1.7)); me.materials.append(m); o=bpy.data.objects.new('coc',me); collection.objects.link(o); print('coc',len(P),flush=True)
 stakes()
 # ---- 2. rung ngap man: bui su, vet, trang 2,5-5 m (cay thay the: Searsia lucida, Poly Haven CC0, dang bui tron tuong tu)
 def mangrove():
@@ -35,15 +35,15 @@ def mangrove():
                 for n in m.node_tree.nodes:
                     if n.type in('BUMP','NORMAL_MAP'): n.inputs['Strength'].default_value=0
                     if n.type=='DISPLACEMENT': [m.node_tree.links.remove(l) for l in list(n.outputs[0].links)]
-    n=int(A('ntree','9000')); az_=np.radians(R1.uniform(-108,-12,n*3)); d=np.exp(R1.uniform(math.log(125),math.log(1700),n*3)); x,y=d*np.sin(az_),d*np.cos(az_); E,sd=G.fields(x[None].astype('f4'),y[None].astype('f4')); g,s_=G.flat(x[None].astype('f4'),y[None].astype('f4'),sd,d[None].astype('f4')); fo=G.forest(x[None].astype('f4'),y[None].astype('f4'),g,s_,d[None].astype('f4'))[0]; ok=(fo>R1.uniform(.25,.8,n*3))&(E[0]<7); x,y,g=x[ok][:n],y[ok][:n],g[0][ok][:n]; k=R1.uniform(1.1,2.1,len(x))*(1+np.hypot(x,y)/1700*.5); S_=on_sphere(x,y,g-.15)
-    for i in range(len(x)): o=bpy.data.objects.new('cay',ME[i%len(ME)]); o.location=S_[i]; o.rotation_euler=(R1.normal()*.05,R1.normal()*.05,R1.uniform(0,6.28)); o.scale=(k[i]*R1.uniform(.9,1.35)/UM,k[i]*R1.uniform(.9,1.35)/UM,k[i]/UM); col.objects.link(o)
+    n=int(option('ntree','9000')); az_=np.radians(R1.uniform(-108,-12,n*3)); d=np.exp(R1.uniform(math.log(125),math.log(1700),n*3)); x,y=d*np.sin(az_),d*np.cos(az_); E,sd=land.fields(x[None].astype('f4'),y[None].astype('f4')); g,s_=land.flat(x[None].astype('f4'),y[None].astype('f4'),sd,d[None].astype('f4')); fo=land.forest(x[None].astype('f4'),y[None].astype('f4'),g,s_,d[None].astype('f4'))[0]; ok=(fo>R1.uniform(.25,.8,n*3))&(E[0]<7); x,y,g=x[ok][:n],y[ok][:n],g[0][ok][:n]; k=R1.uniform(1.1,2.1,len(x))*(1+np.hypot(x,y)/1700*.5); S_=on_sphere(x,y,g-.15)
+    for i in range(len(x)): o=bpy.data.objects.new('cay',ME[i%len(ME)]); o.location=S_[i]; o.rotation_euler=(R1.normal()*.05,R1.normal()*.05,R1.uniform(0,6.28)); o.scale=(k[i]*R1.uniform(.9,1.35)/METRES_PER_UNIT,k[i]*R1.uniform(.9,1.35)/METRES_PER_UNIT,k[i]/METRES_PER_UNIT); collection.objects.link(o)
     print('cay ngap man',len(x),flush=True)
-if A('tree','1')=='1': mangrove()
+if option('tree','1')=='1': mangrove()
 # ---- 3. tau Nguyen 27 m (theo uoc luong xac tau so 1 Takashima) mac can tren coc va o cua song
 def ships():
-    import boats as BO; keep=set(bpy.data.objects); proto=[]
+    import boats; keep=set(bpy.data.objects); proto=[]
     for sd_ in range(2):
-        BO.yuan_ship(None,seed=sd_,sails=True,torn=.03+.10*sd_); new=[o for o in bpy.data.objects if o not in keep]; keep=set(bpy.data.objects); c=bpy.data.collections.new(f'tau{sd_}')
+        boats.yuan_ship(None,seed=sd_,sails=True,torn=.03+.10*sd_); new=[o for o in bpy.data.objects if o not in keep]; keep=set(bpy.data.objects); c=bpy.data.collections.new(f'tau{sd_}')
         for o in new:
             for q in list(o.users_collection): q.objects.unlink(o)
             c.objects.link(o)
@@ -51,19 +51,19 @@ def ships():
     for m in bpy.data.materials:      # noi/bump tinh theo met: thu lai cho dung ti le khi vat bi thu 1/10.000
         if m.node_tree and m.name[0] in'yb':
             for n in m.node_tree.nodes:
-                if n.type=='BUMP': n.inputs['Distance'].default_value/=UM
+                if n.type=='BUMP': n.inputs['Distance'].default_value/=METRES_PER_UNIT
     #   phuong vi, cach (m), huong mui, nghieng ngang, nghieng doc, mac can
     T=[(-73,78,20,11,2,1),(-49,150,-150,-7,-2,1),(-88,205,65,5,1,1),(-60,330,-120,-4,1,1),(-79,470,40,2,0,0),(-93,640,150,0,0,0),(-67,820,-160,0,0,0),(-84,980,170,0,0,0),(-72,1240,-170,0,0,0),(-57,1050,185,0,0,0),(-76,1500,175,0,0,0)]
     for i,(a,d,hd,rl,pi_,ag) in enumerate(T):
-        x,y=d*math.sin(math.radians(a)),d*math.cos(math.radians(a)); g=float(ground_fields(x,y)[0][0]); zz=max(g+1.72,G.TIDE) if g>G.TIDE-1.9 else G.TIDE
+        x,y=d*math.sin(math.radians(a)),d*math.cos(math.radians(a)); g=float(ground_fields(x,y)[0][0]); zz=max(g+1.72,land.TIDE) if g>land.TIDE-1.9 else land.TIDE
         if g>.4: print('tau',i,'nam tren bai cao',round(g,1)); continue
-        o=bpy.data.objects.new('tau_i',None); o.instance_type='COLLECTION'; o.instance_collection=proto[i%2]; o.location=on_sphere(x,y,zz); o.rotation_euler=(math.radians(pi_),math.radians(rl),math.radians(180-hd)); o.scale=(1/UM,)*3; col.objects.link(o)
-if A('ship','1')=='1': ships()
+        o=bpy.data.objects.new('tau_i',None); o.instance_type='COLLECTION'; o.instance_collection=proto[i%2]; o.location=on_sphere(x,y,zz); o.rotation_euler=(math.radians(pi_),math.radians(rl),math.radians(180-hd)); o.scale=(1/METRES_PER_UNIT,)*3; collection.objects.link(o)
+if option('ship','1')=='1': ships()
 # ---- 4. soi sang: duong hanh quan, be day khong doi tren man hinh
 def waterways(*names):
     O=[]
-    for w in G.json.load(open(G.H+'/data/osm_river.json',encoding='utf8'))['elements']:
-        if w.get('tags',{}).get('name') in names: x,y=G.enu(np.array([p['lat'] for p in w['geometry']]),np.array([p['lon'] for p in w['geometry']])); O.append(np.c_[x,y])
+    for w in land.json.load(open(land.H+'/data/osm_river.json',encoding='utf8'))['elements']:
+        if w.get('tags',{}).get('name') in names: x,y=land.enu(np.array([p['lat'] for p in w['geometry']]),np.array([p['lon'] for p in w['geometry']])); O.append(np.c_[x,y])
     return O
 def river_route(p0,p1,*names):      # duong ngan nhat doc theo tim song
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import dijkstra; from scipy.spatial import cKDTree
@@ -76,20 +76,20 @@ def river_route(p0,p1,*names):      # duong ngan nhat doc theo tim song
     n=len(P); W_=coo_matrix((D_,(I,J)),(n,n)).tocsr(); a,b_=T.query(p0)[1],T.query(p1)[1]; _,pr=dijkstra(W_,directed=False,indices=a,return_predecessors=True); r=[b_]
     while r[-1]!=a and pr[r[-1]]>=0: r.append(pr[r[-1]])
     return P[r[::-1]]
-def to_local(*q): x,y=G.enu(np.array([a for a,_ in q]),np.array([b for _,b in q])); return np.c_[x,y]
+def to_local(*q): x,y=land.enu(np.array([a for a,_ in q]),np.array([b for _,b in q])); return np.c_[x,y]
 def smooth_path(P,n=26,step=None):
-    P=np.asarray(P,float); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; keep=np.r_[True,np.diff(L)>1]; P,L=P[keep],L[keep]; f=PCH(L,P,axis=0); d_end=np.hypot(*P[-1]); u_=np.linspace(0,1,900)**.55 if d_end<3000 else np.linspace(0,1,700); Q=f(u_*L[-1]); k=np.exp(-.5*(np.arange(-9,10)/3.5)**2); k/=k.sum(); E_=np.pad(Q,((9,9),(0,0)),'edge'); return np.stack([np.convolve(E_[:,j],k,'valid') for j in(0,1)],1)
-def height_along(P): d=np.hypot(*P.T); j=np.clip(G.row(np.maximum(d,21)),0,G.NH-1).astype(int); i=((np.degrees(np.arctan2(P[:,0],P[:,1]))%360)/360*G.NW).astype(int)%G.NW; e=np.maximum([float(HT[a,b]) for a,b in zip(j,i)],-1.4); e=np.convolve(np.pad(e,12,'edge'),np.ones(25)/25,'valid'); return np.maximum(e,0)+np.interp(d,[0,300,3000,3e4,3e5],[1.1,2.2,25,260,2600])-1.0
+    P=np.asarray(P,float); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; keep=np.r_[True,np.diff(L)>1]; P,L=P[keep],L[keep]; f=pchip(L,P,axis=0); d_end=np.hypot(*P[-1]); u_=np.linspace(0,1,900)**.55 if d_end<3000 else np.linspace(0,1,700); Q=f(u_*L[-1]); k=np.exp(-.5*(np.arange(-9,10)/3.5)**2); k/=k.sum(); E_=np.pad(Q,((9,9),(0,0)),'edge'); return np.stack([np.convolve(E_[:,j],k,'valid') for j in(0,1)],1)
+def height_along(P): d=np.hypot(*P.T); j=np.clip(land.row(np.maximum(d,21)),0,land.NH-1).astype(int); i=((np.degrees(np.arctan2(P[:,0],P[:,1]))%360)/360*land.NW).astype(int)%land.NW; e=np.maximum([float(HEIGHT_MAP[a,b]) for a,b in zip(j,i)],-1.4); e=np.convolve(np.pad(e,12,'edge'),np.ones(25)/25,'valid'); return np.maximum(e,0)+np.interp(d,[0,300,3000,3e4,3e5],[1.1,2.2,25,260,2600])-1.0
 prog=[]
 def light_thread(name,P,colr,w_,f0,f1):
-    P=smooth_path(P); V=on_sphere(P[:,0],P[:,1],height_along(P)); cu=bpy.data.curves.new(name,'CURVE'); cu.dimensions='3D'; sp_=cu.splines.new('POLY'); sp_.points.add(len(V)-1); sp_.points.foreach_set('co',np.c_[V,np.ones(len(V))].astype('f4').ravel()); o=bpy.data.objects.new(name,cu); col.objects.link(o); e=bpy.data.objects.new(name+'_p',None); col.objects.link(e)
+    P=smooth_path(P); V=on_sphere(P[:,0],P[:,1],height_along(P)); cu=bpy.data.curves.new(name,'CURVE'); cu.dimensions='3D'; sp_=cu.splines.new('POLY'); sp_.points.add(len(V)-1); sp_.points.foreach_set('co',np.c_[V,np.ones(len(V))].astype('f4').ravel()); o=bpy.data.objects.new(name,cu); collection.objects.link(o); e=bpy.data.objects.new(name+'_p',None); collection.objects.link(e)
     for f,v in((1,0.),(f0,0.),(f1,1.)): e.location.x=v; e.keyframe_insert('location',index=0,frame=f)
     t=bpy.data.node_groups.new(name,'GeometryNodeTree'); [t.interface.new_socket('Geometry',in_out=q,socket_type='NodeSocketGeometry') for q in('INPUT','OUTPUT')]; z=NB(t); i=t.nodes.new('NodeGroupInput'); u_=t.nodes.new('NodeGroupOutput')
     def loc(ob): q=t.nodes.new('GeometryNodeObjectInfo'); q.transform_space='ORIGINAL'; q.inputs[0].default_value=ob; return q.outputs['Location']
-    tr=t.nodes.new('GeometryNodeTrimCurve'); t.links.new(i.outputs[0],tr.inputs[0]); fe=next(q for q in tr.inputs if q.name=='End' and q.enabled); t.links.new(z.xyz(loc(e))[0],fe); ds=z.v('DISTANCE',t.nodes.new('GeometryNodeInputPosition').outputs[0],loc(cam)); rad=z.m('MULTIPLY',ds,w_*.00044); sr=t.nodes.new('GeometryNodeSetCurveRadius'); t.links.new(tr.outputs[0],sr.inputs[0]); t.links.new(rad,sr.inputs['Radius']); pc=t.nodes.new('GeometryNodeCurvePrimitiveCircle'); pc.inputs['Resolution'].default_value=6; pc.inputs['Radius'].default_value=1.; cm=t.nodes.new('GeometryNodeCurveToMesh'); t.links.new(sr.outputs[0],cm.inputs[0]); t.links.new(pc.outputs[0],cm.inputs[1])
+    tr=t.nodes.new('GeometryNodeTrimCurve'); t.links.new(i.outputs[0],tr.inputs[0]); fe=next(q for q in tr.inputs if q.name=='End' and q.enabled); t.links.new(z.xyz(loc(e))[0],fe); ds=z.v('DISTANCE',t.nodes.new('GeometryNodeInputPosition').outputs[0],loc(camera)); rad=z.m('MULTIPLY',ds,w_*.00044); sr=t.nodes.new('GeometryNodeSetCurveRadius'); t.links.new(tr.outputs[0],sr.inputs[0]); t.links.new(rad,sr.inputs['Radius']); pc=t.nodes.new('GeometryNodeCurvePrimitiveCircle'); pc.inputs['Resolution'].default_value=6; pc.inputs['Radius'].default_value=1.; cm=t.nodes.new('GeometryNodeCurveToMesh'); t.links.new(sr.outputs[0],cm.inputs[0]); t.links.new(pc.outputs[0],cm.inputs[1])
     if 'Scale' in cm.inputs: t.links.new(rad,cm.inputs['Scale'])
-    sm=t.nodes.new('GeometryNodeSetMaterial'); t.links.new(cm.outputs[0],sm.inputs[0]); m,q,out=new_material(name); em=q.n('ShaderNodeEmission',{0:(*colr,1),1:q.m('MULTIPLY',q.n('ShaderNodeLightPath').outputs['Is Camera Ray'],float(A('thr','1.7')))}); t2=m.node_tree; t2.links.new(em.outputs[0],out); sm.inputs['Material'].default_value=m; t.links.new(sm.outputs[0],u_.inputs[0]); md=o.modifiers.new('g','NODES'); md.node_group=t; o.visible_shadow=False
-if A('thread','1')=='1':
+    sm=t.nodes.new('GeometryNodeSetMaterial'); t.links.new(cm.outputs[0],sm.inputs[0]); m,q,out=new_material(name); em=q.n('ShaderNodeEmission',{0:(*colr,1),1:q.m('MULTIPLY',q.n('ShaderNodeLightPath').outputs['Is Camera Ray'],float(option('thr','1.7')))}); t2=m.node_tree; t2.links.new(em.outputs[0],out); sm.inputs['Material'].default_value=m; t.links.new(sm.outputs[0],u_.inputs[0]); md=o.modifiers.new('g','NODES'); md.node_group=t; o.visible_shadow=False
+if option('thread','1')=='1':
     ROS,GLD=(1.,.24,.26),(1.,.66,.20); vk=(21.148,106.330); tl=(21.035,105.855)
     rt=river_route(to_local((21.10,106.33))[0],to_local((20.9430,106.7702))[0],'Sông Kinh Thầy','Sông Đá Vách','Sông Đá Bạc','Sông Bạch Đằng','Sông Thái Bình','Sông Thương'); print('tuyen rut',len(rt),'diem',round(np.linalg.norm(np.diff(rt,axis=0),axis=1).sum()/1000),'km',flush=True)
     light_thread('rut_quan',np.vstack([to_local(vk),rt,to_local((20.9385,106.7725),(20.9372,106.7768),(20.9366,106.7792))]),ROS,1.25,frame_at_height(6e5),frame_at_height(4e3))
@@ -100,19 +100,19 @@ if A('thread','1')=='1':
 def route_cards():
     AZ=[-101,-79,-58,-37,-14]; EX=[(-90,82,1.25,2),(-47,95,1.35,0),(-24,88,1.2,1),(-68,104,1.5,4)]; L=[(a,62+6*(i%2),1.,i) for i,a in enumerate(AZ)]+EX
     for n,(a,dk,k,i) in enumerate(L):
-        d=dk*1000.; wd=44000.*k; hh=wd*480/1408; m,z,out=new_material(f'may_tich_{n}'); uv=z.n('ShaderNodeUVMap').outputs[0]; q=z.n('ShaderNodeTexImage'); q.image=bpy.data.images.load(EP+f'/earth/clouds/c{i}.exr',check_existing=True); q.extension='CLIP'; m.node_tree.links.new(uv,q.inputs[0]); lp=z.n('ShaderNodeLightPath').outputs; g=z.n('ShaderNodeNewGeometry').outputs; ar=air_along(z,z.v('SCALE',g['Incoming'],k=-1.),z.m('MULTIPLY',lp['Ray Length'],float(A('cair','.22')))); c=z.v('ADD',z.v('SCALE',z.v('MULTIPLY',q.outputs[0],ar[2]),k=float(A('ck','.80'))),z.v('SCALE',ar[0],k=1.)); al=z.m('MULTIPLY',q.outputs[1],camera_fade(z)[1]); em=z.n('ShaderNodeEmission',{0:c,1:1.}); tp=z.n('ShaderNodeBsdfTransparent'); mx=z.n('ShaderNodeMixShader',{0:al}); t=m.node_tree; t.links.new(tp.outputs[0],mx.inputs[1]); t.links.new(em.outputs[0],mx.inputs[2]); t.links.new(mx.outputs[0],out)
+        d=dk*1000.; wd=44000.*k; hh=wd*480/1408; m,z,out=new_material(f'may_tich_{n}'); uv=z.n('ShaderNodeUVMap').outputs[0]; q=z.n('ShaderNodeTexImage'); q.image=bpy.data.images.load(EP+f'/earth/clouds/c{i}.exr',check_existing=True); q.extension='CLIP'; m.node_tree.links.new(uv,q.inputs[0]); lp=z.n('ShaderNodeLightPath').outputs; g=z.n('ShaderNodeNewGeometry').outputs; ar=air_along(z,z.v('SCALE',g['Incoming'],k=-1.),z.m('MULTIPLY',lp['Ray Length'],float(option('cair','.22')))); c=z.v('ADD',z.v('SCALE',z.v('MULTIPLY',q.outputs[0],ar[2]),k=float(option('ck','.80'))),z.v('SCALE',ar[0],k=1.)); al=z.m('MULTIPLY',q.outputs[1],camera_fade(z)[1]); em=z.n('ShaderNodeEmission',{0:c,1:1.}); tp=z.n('ShaderNodeBsdfTransparent'); mx=z.n('ShaderNodeMixShader',{0:al}); t=m.node_tree; t.links.new(tp.outputs[0],mx.inputs[1]); t.links.new(em.outputs[0],mx.inputs[2]); t.links.new(mx.outputs[0],out)
         A0=math.radians(a); cx,cy=d*math.sin(A0),d*math.cos(A0); r=np.array([math.cos(A0),-math.sin(A0)]); base=-450.+300*(n%3)
         V=[]
         for sx,zz in((-1,0),(1,0),(1,1),(-1,1)): p_=on_sphere(cx+r[0]*sx*wd/2,cy+r[1]*sx*wd/2,base+zz*hh); V.append(tuple(p_))
-        me=bpy.data.meshes.new('mt'); me.from_pydata(V,[],[(0,1,2,3)]); ul=me.uv_layers.new(name='UVMap'); ul.data.foreach_set('uv',[0,0.08,1,.08,1,1,0,1]); me.materials.append(m); o=bpy.data.objects.new('may_tich',me); col.objects.link(o); o.visible_shadow=o.visible_diffuse=False
-if A('card','1')=='1': route_cards()
+        me=bpy.data.meshes.new('mt'); me.from_pydata(V,[],[(0,1,2,3)]); ul=me.uv_layers.new(name='UVMap'); ul.data.foreach_set('uv',[0,0.08,1,.08,1,1,0,1]); me.materials.append(m); o=bpy.data.objects.new('may_tich',me); collection.objects.link(o); o.visible_shadow=o.visible_diffuse=False
+if option('card','1')=='1': route_cards()
 # ---- 6. hat sang lo lung tren bai coc (MO): vang, hong, lam ngoc
 def dust():
-    import bmesh; f=np.array([math.sin(math.radians(float(AZk(Hk[0])))),math.cos(math.radians(float(AZk(Hk[0]))))]); rt=np.array([f[1],-f[0]]); c1=CP[-1][:2]*UM; n=int(A('nhat','520')); d=2.5*(70/2.5)**R1.random(n); la=R1.uniform(-.75,.75,n)*d; p=c1+f*d[:,None]+rt*la[:,None]; z0=R1.uniform(-1.2,1.,n)+R1.random(n)**1.6*np.minimum(1.2+d*.34,9)
+    import bmesh; f=np.array([math.sin(math.radians(float(azimuth_at(HEIGHT_KEYS[0])))),math.cos(math.radians(float(azimuth_at(HEIGHT_KEYS[0]))))]); rt=np.array([f[1],-f[0]]); c1=CAMERA_PATH[-1][:2]*METRES_PER_UNIT; n=int(option('nhat','520')); d=2.5*(70/2.5)**R1.random(n); la=R1.uniform(-.75,.75,n)*d; p=c1+f*d[:,None]+rt*la[:,None]; z0=R1.uniform(-1.2,1.,n)+R1.random(n)**1.6*np.minimum(1.2+d*.34,9)
     for k,cl in enumerate(((1.,.55,.16),(1.,.26,.40),(.20,.85,.95))):
         i=np.arange(n)%3==k; bm=bmesh.new(); C_=on_sphere(p[i,0],p[i,1],z0[i])
-        for q,r_,dd in zip(C_,R1.uniform(.0014,.0042,i.sum()),d[i]): bmesh.ops.create_icosphere(bm,subdivisions=1,radius=r_*(1+dd*.035)/UM,matrix=Matrix.Translation(Vector(q)))
-        me=bpy.data.meshes.new('hat'); bm.to_mesh(me); bm.free(); m,z,out=new_material(f'hat{k}'); e=z.n('ShaderNodeEmission',{0:(*cl,1),1:float(A('hatk','3.2'))}); z.t.links.new(e.outputs[0],out); me.materials.append(m); o=bpy.data.objects.new('hat',me); col.objects.link(o); o.visible_shadow=o.visible_diffuse=False
-        for fr_,zz in((frame_at_height(60),-.8-.3*k),(NF,.25*k)): o.location=(0,0,zz/UM); o.keyframe_insert('location',frame=fr_)
+        for q,r_,dd in zip(C_,R1.uniform(.0014,.0042,i.sum()),d[i]): bmesh.ops.create_icosphere(bm,subdivisions=1,radius=r_*(1+dd*.035)/METRES_PER_UNIT,matrix=Matrix.Translation(Vector(q)))
+        me=bpy.data.meshes.new('hat'); bm.to_mesh(me); bm.free(); m,z,out=new_material(f'hat{k}'); e=z.n('ShaderNodeEmission',{0:(*cl,1),1:float(option('hatk','3.2'))}); z.t.links.new(e.outputs[0],out); me.materials.append(m); o=bpy.data.objects.new('hat',me); collection.objects.link(o); o.visible_shadow=o.visible_diffuse=False
+        for fr_,zz in((frame_at_height(60),-.8-.3*k),(FRAME_COUNT,.25*k)): o.location=(0,0,zz/METRES_PER_UNIT); o.keyframe_insert('location',frame=fr_)
         o.hide_render=True; o.keyframe_insert('hide_render',frame=1); o.hide_render=False; o.keyframe_insert('hide_render',frame=frame_at_height(60))
-if A('hat','1')=='1': dust()
+if option('hat','1')=='1': dust()

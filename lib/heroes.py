@@ -4,7 +4,7 @@ Tu lieu hinh: ref/characters (tuong Kim Cuong chua Doi Son, tranh Truc Lam dai s
 import bpy,os,math,random,glob,types,numpy as np
 from mathutils import Vector,Matrix
 from mathutils.bvhtree import BVHTree
-import people as P
+import people
 from bl_ext.blender_org.mpfb.services.targetservice import TargetService as TS
 from bl_ext.blender_org.mpfb.services.humanservice import HumanService as HS
 from bl_ext.blender_org.mpfb.entities.clothes.mhclo import Mhclo
@@ -46,7 +46,7 @@ def face_shapes(b,parts):      # them shape key bieu cam cho than va cac phu kie
 from node_builder import *
 def skin_material(name,age,tone=(.80,.62,.50),sweat=.35,tattoo=None,mud=0.,scars=0.):
     """tuoi 0 tre .. .5 trung nien .. 1 gia (tron 3 bo da). tong: nhan mau (ram nang). mo: do bong mo hoi. xam: anh hinh xam (rest xz) hoac None. bun: cao do dinh bun (m)."""
-    m,z,out=new_material(name); S=P.MH+'/skins/'; T=[S+'young_asian_male/young_lightskinned_male_diffuse3.png',S+'middleage_asian_male/middleage_lightskinned_male_diffuse2.png',S+'old_asian_male/old_lightskinned_male_diffuse2.png']
+    m,z,out=new_material(name); S=people.MH+'/skins/'; T=[S+'young_asian_male/young_lightskinned_male_diffuse3.png',S+'middleage_asian_male/middleage_lightskinned_male_diffuse2.png',S+'old_asian_male/old_lightskinned_male_diffuse2.png']
     im=[]; uv=z.n('ShaderNodeUVMap').outputs[0]
     for f in T: n=z.n('ShaderNodeTexImage'); n.image=bpy.data.images.load(f,check_existing=True); n.interpolation='Cubic'; z.t.links.new(uv,n.inputs[0]); im.append(n.outputs[0])
     c=z.mix(min(1,age*2),im[0],im[1]) if age<=.5 else z.mix(age*2-1,im[1],im[2]); at=z.n('ShaderNodeAttribute'); at.attribute_name='rest'; r=at.outputs['Vector']; x,y,zz=z.xyz(r)
@@ -124,8 +124,8 @@ def _anchor(skin,p):
     face=skin.bvh.ray_cast(p+Vector((0,0,.2)),Vector((0,0,-1)))[2]
     return skin.uvw(sum((skin.V[i] for i in skin.T[face]),Vector())/3)
 def topknot_tie(rig,skin,color=(.105,.013,.011)):      # day vai quan hai vong o chan bui
-    G=GI.Merger(types.SimpleNamespace(rig=rig),rig.name+'_daybui',P.flat_mat('day_bui',color,.75)); c=_topknot_seat(skin); q=np.linspace(0,2*math.pi,36,endpoint=False); e=np.linspace(0,2*math.pi,9)
-    for z0 in(.0018,.0066): G.add(np.concatenate([np.stack([c.x+np.sin(q)*(.0205+.0027*math.cos(t)),c.y-np.cos(q)*(.0205+.0027*math.cos(t)),q*0+c.z+z0+.0027*math.sin(t)],-1) for t in e]),GI.grid_faces(36,9,True),None,[('head',1.)])
+    G=armor.Merger(types.SimpleNamespace(rig=rig),rig.name+'_daybui',people.flat_mat('day_bui',color,.75)); c=_topknot_seat(skin); q=np.linspace(0,2*math.pi,36,endpoint=False); e=np.linspace(0,2*math.pi,9)
+    for z0 in(.0018,.0066): G.add(np.concatenate([np.stack([c.x+np.sin(q)*(.0205+.0027*math.cos(t)),c.y-np.cos(q)*(.0205+.0027*math.cos(t)),q*0+c.z+z0+.0027*math.sin(t)],-1) for t in e]),armor.grid_faces(36,9,True),None,[('head',1.)])
     return G.build()
 def topknot(name,skin,rnd,n=15000,grey=0.):      # toc chai nguoc, bui tren dinh dau (tranh 1363: vua bui toc)
     bun=_topknot_seat(skin); db=(bun-skin.cc).normalized(); S=[]
@@ -219,7 +219,7 @@ def silver_hair():
     return material
 def character(name,M,pose_name='stand',pose_spec=None,seed=0,detail=True,tattoo=None,mud=0.,sweat=.35):
     b=body_mesh(name,M['build'],M['shape']); me=b.data; a=me.attributes.new('rest','FLOAT_VECTOR','POINT'); a.data.foreach_set('vector',_coords(me).ravel()); rig=HS.add_builtin_rig(b,'game_engine'); rig.name=name; skin=Skin(b); rnd=random.Random(seed or name); parts=[]
-    A=lambda t,p: (HS.add_mhclo_asset(os.path.join(P.MH,p),b,asset_type=t,subdiv_levels=1 if t=='Teeth' else 0),os.path.join(P.MH,p))
+    A=lambda t,p: (HS.add_mhclo_asset(os.path.join(people.MH,p),b,asset_type=t,subdiv_levels=1 if t=='Teeth' else 0),os.path.join(people.MH,p))
     ey=A('Eyes','eyes/high-poly/high-poly.mhclo')[0]; parts+=[A('Eyelashes','eyelashes/eyelashes01/eyelashes01.mhclo'),A('Teeth','teeth/teeth_base/teeth_base.mhclo'),A('Tongue','tongue/tongue01/tongue01.mhclo')]; face_shapes(b,parts); eyeballs(ey,skin)
     if tattoo: map_tattoos(rig,b,skin,**(tattoo if isinstance(tattoo,dict) else {})); tattoo=tattoo_ink
     b.data.materials.clear(); b.data.materials.append(skin_material(name+'_da',M['age'],M['tone'],sweat,tattoo,mud))
@@ -230,7 +230,7 @@ def character(name,M,pose_name='stand',pose_spec=None,seed=0,detail=True,tattoo=
     for h in H: h.parent=rig
     if grey>.9:
         for h in H: h.data.materials[0]=silver_hair()
-    rig['AH']=name; SKINS[name]=skin; P.pose(rig,pose_spec or P.POSES[pose_name]); P.ground(rig); return rig
+    rig['AH']=name; SKINS[name]=skin; people.pose(rig,pose_spec or people.POSES[pose_name]); people.ground(rig); return rig
 def eyeballs(ey,skin):      # nhan cau: toa do 'mat' quanh tung con mat + key liec
     V=_coords(ey.data); U=np.zeros_like(V); ey['tam']=0; K={k:V.copy() for k in('look_side','look_up')}
     for sg in(1,-1):
@@ -262,11 +262,11 @@ def blink(rig,nf,seed=0,interval=95):      # chop mat ngau nhien, nhanh dong cha
         for f in L:
             for g,v in((f,0),(f+2,1),(f+3,1),(f+7,0)): k.value=v; k.keyframe_insert('value',frame=g)
 
-import armor as GI
+import armor
 def skin_of(rig): return SKINS[rig['AH']]
 # ================= hinh xam: 'thai long' (rong o bung, lung, dui) va hai chu Sat That o bap tay (Toan thu q.5, q.6)
 def map_tattoos(rig,b,skin,belly=True,back=True,thighs=True,arms=True):      # toa do hinh xam tren tung dinh: xamA (minh: u,v,mat na) xamB (dui) xamC (tay)
-    k=GI.BodyFrame(rig,skin); n=len(skin.V); A=np.zeros((n,3),'f4'); L=np.zeros((n,3),'f4'); D=np.zeros((n,3),'f4'); T=np.zeros((n,3),'f4'); W=[k.w[i][0][0] if k.w[i] else '' for i in range(n)]; z0,z1=k.hip_z+.02,k.shoulder_z+.01
+    k=armor.BodyFrame(rig,skin); n=len(skin.V); A=np.zeros((n,3),'f4'); L=np.zeros((n,3),'f4'); D=np.zeros((n,3),'f4'); T=np.zeros((n,3),'f4'); W=[k.w[i][0][0] if k.w[i] else '' for i in range(n)]; z0,z1=k.hip_z+.02,k.shoulder_z+.01
     for i in skin.body:
         v=skin.V[i]; w=W[i]
         if w[:5] in('spine','pelvi','clavi'):
@@ -280,12 +280,12 @@ def map_tattoos(rig,b,skin,belly=True,back=True,thighs=True,arms=True):      # t
                 r=(p-ax*(t*l)); sg=1 if s=='l' else -1; e1=Vector((sg*1.,-.75,0)) if bone[0]=='t' else Vector((sg*-.14,-1.,0.)); e1=(e1-ax*e1.dot(ax)).normalized(); e2=ax.cross(e1)*sg; ph=math.atan2(r.dot(e2),r.dot(e1)); X[i]=(.5+ph/3.9,t*1.02-.02,1) if bone[0]=='t' else (.5-ph/1.55,1-(t-.36)/.50,1)      # hai chữ Sát Thát ở mặt trước bắp tay, đứng thẳng khi tay giơ lên thề
     for nm,X in(('xamA',A),('xamL',L),('xamD',D),('xamT',T)): a=b.data.attributes.new(nm,'FLOAT_VECTOR','POINT'); a.data.foreach_set('vector',X.ravel())
 def tattoo_ink(z,c,x,y,zz):
-    HVd=GI.PATTERN_DIR; tone=None
+    HVd=armor.PATTERN_DIR; tone=None
     for nm,f,strength in(('xamA','dragon_front',.88),('xamL','dragon_back',.88),('xamD','dragon_thigh',.88),('xamT','sat_that',.94)):
         at=z.n('ShaderNodeAttribute'); at.attribute_name=nm; u,v,m=z.xyz(at.outputs['Vector']); im=z.img(HVd+f+'.png',z.com(u,z.m('SUBTRACT',1.,v),0.),'Non-Color','Cubic','EXTEND'); inside=z.m('MULTIPLY',z.m('MULTIPLY',z.ss(u,.0,.02),z.ss(u,1.,.98)),z.m('MULTIPLY',z.ss(v,.0,.02),z.ss(v,1.,.98))); k=z.m('MULTIPLY',z.m('MULTIPLY',z.m('SUBTRACT',1.,im),z.ss(m,.90,.99)),z.m('MULTIPLY',inside,strength)); tone=k if tone is None else z.m('MAXIMUM',tone,k)
     no=z.noi(z.com(x,y,zz),120.,4.).outputs[0]; k=z.m('MULTIPLY',tone,z.m('ADD',.72,z.m('MULTIPLY',no,.5)),cl=True); return z.mix(k,c,(.012,.020,.030)),None
 def boots(rig,skin,k,material=None,toe=.012):      # hia: than loft quanh ban chan, de dung, mui hoi hat, ong hia vao trong xa cap
-    G=GI.Merger(k,rig.name+'_hia',material or GI.leather_material()); De=GI.Merger(k,rig.name+'_de',P.flat_mat('de_hia',(.028,.022,.018),.9))
+    G=armor.Merger(k,rig.name+'_hia',material or armor.leather_material()); De=armor.Merger(k,rig.name+'_de',people.flat_mat('de_hia',(.028,.022,.018),.9))
     for s in 'lr':
         sg=1 if s=='l' else -1; an=k.B['foot_'+s][0]; I=[i for i in skin.body if skin.V[i].x*sg>0 and skin.V[i].z<an.z*1.02 and k.w[i] and k.w[i][0][0][:4] in('foot','ball')]; Q=np.array([skin.V[i][:] for i in I]); y0,y1=Q[:,1].min(),Q[:,1].max(); n=26; R=[]; rg=np.linspace(0,1,17)
         for t in rg:
@@ -294,53 +294,59 @@ def boots(rig,skin,k,material=None,toe=.012):      # hia: than loft quanh ban ch
         for a_ in(0,2,3): c[:,a_]=np.convolve(np.pad(c[:,a_],1,'edge'),[.25,.5,.25],'valid')
         a=np.linspace(0,2*math.pi,n,endpoint=False); V=[]
         for x,y,w,h in c: V+=[(x+w*math.copysign(abs(math.sin(b))**.75,math.sin(b)),y,h*.5+h*.5*math.copysign(abs(math.cos(b))**(.80 if math.cos(b)>0 else .45),math.cos(b))) for b in a]
-        W=[('foot_'+s,.8),('ball_'+s,.2)] if 'ball_'+s in k.B else [('foot_'+s,1.)]; G.add(V,GI.grid_faces(n,len(c),True)+[tuple(range(n))[::-1],tuple(range((len(c)-1)*n,len(c)*n))],None,W); De.add([(x+(w+.004)*math.sin(b),y,(-.004 if math.cos(b)<0 else .014)) for x,y,w,h in c for b in a],GI.grid_faces(n,len(c),True),None,W)
-        T=[(.80,.016),(.90,.016),(.98,.020),(1.04,.024)]; G.add(np.concatenate([k.limb('calf_'+s,np.full(n,t),a,o)[0] for t,o in T]),GI.grid_faces(n,len(T),True),None,[('calf_'+s,.75),('foot_'+s,.25)])
+        W=[('foot_'+s,.8),('ball_'+s,.2)] if 'ball_'+s in k.B else [('foot_'+s,1.)]; G.add(V,armor.grid_faces(n,len(c),True)+[tuple(range(n))[::-1],tuple(range((len(c)-1)*n,len(c)*n))],None,W); De.add([(x+(w+.004)*math.sin(b),y,(-.004 if math.cos(b)<0 else .014)) for x,y,w,h in c for b in a],armor.grid_faces(n,len(c),True),None,W)
+        T=[(.80,.016),(.90,.016),(.98,.020),(1.04,.024)]; G.add(np.concatenate([k.limb('calf_'+s,np.full(n,t),a,o)[0] for t,o in T]),armor.grid_faces(n,len(T),True),None,[('calf_'+s,.75),('foot_'+s,.25)])
     return [G.build(0,1),De.build()]
 def scarf(rig,skin,k,color=(.34,.012,.012)):      # khan quang co: vai cuon nhieu lop quanh co
     B=k.B['neck_01']; c=np.array(B[0])+[0,-.004,.022]; n=84; m=14; V=[]; rg=random.Random(4); ph=[rg.uniform(0,6) for _ in range(4)]
     for j in range(m):
         f=2*math.pi*j/m
         for i in range(n): a=2*math.pi*i/n; r0=.079+.010*math.cos(a); d=.024+.006*math.sin(3*a+ph[0])+.0075*math.sin(5*f+2*a+ph[1])+.003*math.sin(9*a+ph[2]); V.append((c[0]+math.sin(a)*(r0+d*math.cos(f)),c[1]-math.cos(a)*(r0*1.06+d*math.cos(f)),c[2]+d*1.35*math.sin(f)-.022*math.cos(a)+.006*math.sin(2*a+ph[3])))
-    F=[(j*n+i,j*n+(i+1)%n,((j+1)%m)*n+(i+1)%n,((j+1)%m)*n+i) for j in range(m) for i in range(n)]; o=P.mesh_obj(rig.name+'_khan',V,F,GI.silk_material('khan_'+rig.name,color,0.)); a=o.data.attributes.new('rest','FLOAT_VECTOR','POINT'); a.data.foreach_set('vector',np.array(V,'f4').ravel()); g=o.vertex_groups.new(name='neck_01'); g.add(range(len(V)),.45,'REPLACE'); g=o.vertex_groups.new(name='spine_03'); g.add(range(len(V)),.55,'REPLACE'); s=o.modifiers.new('sub','SUBSURF'); s.levels=s.render_levels=1; m_=o.modifiers.new('xuong','ARMATURE'); m_.object=rig; o.parent=rig; return o
+    F=[(j*n+i,j*n+(i+1)%n,((j+1)%m)*n+(i+1)%n,((j+1)%m)*n+i) for j in range(m) for i in range(n)]; o=people.mesh_obj(rig.name+'_khan',V,F,armor.silk_material('khan_'+rig.name,color,0.)); a=o.data.attributes.new('rest','FLOAT_VECTOR','POINT'); a.data.foreach_set('vector',np.array(V,'f4').ravel()); g=o.vertex_groups.new(name='neck_01'); g.add(range(len(V)),.45,'REPLACE'); g=o.vertex_groups.new(name='spine_03'); g.add(range(len(V)),.55,'REPLACE'); s=o.modifiers.new('sub','SUBSURF'); s.levels=s.render_levels=1; m_=o.modifiers.new('xuong','ARMATURE'); m_.object=rig; o.parent=rig; return o
 def battle_dress(rig,tunic_color=(.085,.010,.010),cloak_color=(.36,.012,.010),helmet=False,cloak=True,nf=200,f0=-30,pattern=(.62,.40,.14),**kw):
-    skin=skin_of(rig); n=rig.name; tunic_silk=GI.silk_material('ao_'+n,tunic_color,0.,pattern); P.garment(skin.b,rig,n+'_ao',tunic_silk,sleeve=.012,puff=.016,skirt_z=.40,armlen=.44); P.garment(skin.b,rig,n+'_quan',GI.silk_material('quan_'+n,(.030,.022,.024),0.,coarse=True),skirt=False,zmin=.40,zmax=.95,arms=False,puff=.024,belt=False); k,O=GI.lamellar_armor(rig,skin,**kw); boots(rig,skin,k); scarf(rig,skin,k,cloak_color); R=dict(k=k,O=O)
-    if helmet: R['helmet']=GI.helmet(rig,skin,k); [bpy.data.objects.remove(o,do_unlink=True) for o in list(rig.children) if o.name.startswith(n+'_toc')]
-    if cloak: R['can']=GI.collider(rig,skin); R['cloak']=GI.cloak(rig,skin,k,cloak_color,f0=f0,nf=nf)
+    skin=skin_of(rig); n=rig.name; tunic_silk=armor.silk_material('ao_'+n,tunic_color,0.,pattern); people.garment(skin.b,rig,n+'_ao',tunic_silk,sleeve=.012,puff=.016,skirt_z=.40,armlen=.44); people.garment(skin.b,rig,n+'_quan',armor.silk_material('quan_'+n,(.030,.022,.024),0.,coarse=True),skirt=False,zmin=.40,zmax=.95,arms=False,puff=.024,belt=False); k,O=armor.lamellar_armor(rig,skin,**kw); boots(rig,skin,k); scarf(rig,skin,k,cloak_color); R=dict(k=k,O=O)
+    if helmet: R['helmet']=armor.helmet(rig,skin,k); [bpy.data.objects.remove(o,do_unlink=True) for o in list(rig.children) if o.name.startswith(n+'_toc')]
+    if cloak: R['can']=armor.collider(rig,skin); R['cloak']=armor.cloak(rig,skin,k,cloak_color,f0=f0,nf=nf)
     return R
 
 def loincloth(rig,color=(.045,.032,.028),length=.60,sash=(.40,.018,.012)):      # minh tran, vay kho cuon ngang hong, that lung vai do (khong giay: tranh 1363 ve linh hau di chan dat)
-    skin=skin_of(rig); n=rig.name; k=GI.BodyFrame(rig,skin); g=skin.b.vertex_groups.new(name='duoi_kho'); g.add([i for i in skin.body if length+.05<skin.V[i].z<k.waist_z-.055 and k.w[i] and k.w[i][0][0][:5] in('thigh','pelvi')],1.,'REPLACE'); m=skin.b.modifiers.new('che','MASK'); m.vertex_group='duoi_kho'; m.invert_vertex_group=True; m.threshold=.5; th=GI.silk_material('kho_'+n,color,.06,coarse=True); G=GI.Merger(k,n+'_kho',th); m=22; c=96; a=np.linspace(0,2*math.pi,c,endpoint=False); zz=np.linspace(k.waist_z-.02,length,m); V=[]
-    for z in zz: s=float(GI.smoothstep(k.waist_z-.02-z,0,.30)); V.append(k.skirt(a,np.full(c,z),.012+.016*s*np.sin(a*9+1.7*np.sin(a*2))+.006*np.sin(a*23)*s,flare=.20))
+    skin=skin_of(rig); n=rig.name; k=armor.BodyFrame(rig,skin); g=skin.b.vertex_groups.new(name='duoi_kho'); g.add([i for i in skin.body if length+.05<skin.V[i].z<k.waist_z-.055 and k.w[i] and k.w[i][0][0][:5] in('thigh','pelvi')],1.,'REPLACE'); m=skin.b.modifiers.new('che','MASK'); m.vertex_group='duoi_kho'; m.invert_vertex_group=True; m.threshold=.5; th=armor.silk_material('kho_'+n,color,.06,coarse=True); G=armor.Merger(k,n+'_kho',th); m=22; c=96; a=np.linspace(0,2*math.pi,c,endpoint=False); zz=np.linspace(k.waist_z-.02,length,m); V=[]
+    for z in zz: s=float(armor.smoothstep(k.waist_z-.02-z,0,.30)); V.append(k.skirt(a,np.full(c,z),.012+.016*s*np.sin(a*9+1.7*np.sin(a*2))+.006*np.sin(a*23)*s,flare=.20))
     for j in range(m-1):
-        w=float(GI.smoothstep(k.waist_z-.05-zz[j],.02,.22))*.80
+        w=float(armor.smoothstep(k.waist_z-.05-zz[j],.02,.22))*.80
         for i in range(c):
             q=[V[j][i],V[j][(i+1)%c],V[j+1][(i+1)%c],V[j+1][i]]
         G.V.append(np.zeros((0,3))) if 0 else None
-    P_=np.concatenate(V); me=bpy.data.meshes.new(n+'_kho'); me.from_pydata(P_.tolist(),[],GI.grid_faces(c,m,True)); o=bpy.data.objects.new(n+'_kho',me); bpy.context.collection.objects.link(o); at=me.attributes.new('rest','FLOAT_VECTOR','POINT'); at.data.foreach_set('vector',P_.astype('f4').ravel()); me.materials.append(th); me.polygons.foreach_set('use_smooth',[True]*len(me.polygons)); g={q:o.vertex_groups.new(name=q) for q in('pelvis','thigh_l','thigh_r')}
+    P_=np.concatenate(V); me=bpy.data.meshes.new(n+'_kho'); me.from_pydata(P_.tolist(),[],armor.grid_faces(c,m,True)); o=bpy.data.objects.new(n+'_kho',me); bpy.context.collection.objects.link(o); at=me.attributes.new('rest','FLOAT_VECTOR','POINT'); at.data.foreach_set('vector',P_.astype('f4').ravel()); me.materials.append(th); me.polygons.foreach_set('use_smooth',[True]*len(me.polygons)); g={q:o.vertex_groups.new(name=q) for q in('pelvis','thigh_l','thigh_r')}
     for j in range(m):
-        w=float(GI.smoothstep(k.waist_z-.05-zz[j],.02,.22))*.85
+        w=float(armor.smoothstep(k.waist_z-.05-zz[j],.02,.22))*.85
         for i in range(c): u=math.sin(a[i]); l=w*(.5+.5*float(np.clip(u*3,-1,1))); g['pelvis'].add([j*c+i],1-w,'REPLACE'); g['thigh_l'].add([j*c+i],l,'REPLACE'); g['thigh_r'].add([j*c+i],w-l,'REPLACE')
     M=o.modifiers.new('xuong','ARMATURE'); M.object=rig; M=o.modifiers.new('sub','SUBSURF'); M.levels=M.render_levels=1; M=o.modifiers.new('day','SOLIDIFY'); M.thickness=.003; o.parent=rig
-    B=GI.Merger(k,n+'_dai',GI.silk_material('dai_'+n,sash,.05,coarse=True)); q=np.linspace(0,2*math.pi,c,endpoint=False); pr=[(-.034,.010),(-.030,.024),(-.016,.030),(-.004,.026),(.004,.029),(.018,.030),(.030,.022),(.034,.010)]; B.add(np.concatenate([k.torso(q,k.waist_z-.01+dz+.006*np.sin(q*2+1)+.0025*np.sin(q*17+dz*90),o_+.0022*np.sin(q*21+dz*160)) for dz,o_ in pr]),GI.grid_faces(c,len(pr),True),None,[('pelvis',.65),('spine_01',.35)])
+    B=armor.Merger(k,n+'_dai',armor.silk_material('dai_'+n,sash,.05,coarse=True)); q=np.linspace(0,2*math.pi,c,endpoint=False); pr=[(-.034,.010),(-.030,.024),(-.016,.030),(-.004,.026),(.004,.029),(.018,.030),(.030,.022),(.034,.010)]; B.add(np.concatenate([k.torso(q,k.waist_z-.01+dz+.006*np.sin(q*2+1)+.0025*np.sin(q*17+dz*90),o_+.0022*np.sin(q*21+dz*160)) for dz,o_ in pr]),armor.grid_faces(c,len(pr),True),None,[('pelvis',.65),('spine_01',.35)])
     for dx,L in((-.02,.36),(.03,.29)):      # hai dau dai buong
-        t=np.linspace(0,1,14); u=np.linspace(-1,1,5); B.add(np.stack([np.stack([np.full(14,.055+dx)+uu*.024*(1+.25*t)+.012*np.sin(t*5+dx*50),k.skirt(np.full(14,.30+dx*5),k.waist_z-.02-L*t,.040+.010*np.sin(t*6))[:,1]-.004*(1-uu*uu),k.waist_z-.02-L*t],-1) for uu in u]),GI.grid_faces(14,5),None,[('pelvis',.7),('thigh_l',.3)])
-    x=.062; B.add(*_knot((x,float(k.torso(.36,k.waist_z-.01,.034)[1]),k.waist_z-.012),.030),None,[('pelvis',.65),('spine_01',.35)]); r=B.build(.002,1); at=r.data.attributes.new('rest','FLOAT_VECTOR','POINT'); at.data.foreach_set('vector',GI.np.concatenate(B.V).astype('f4').ravel()); return k
-def _knot(c,r,n=14,m=9): a,b=np.meshgrid(np.linspace(0,2*math.pi,n,endpoint=False),np.linspace(-1.5,1.5,m)); f=1+.10*np.sin(a*3+b*2); return np.stack([c[0]+r*np.cos(b)*np.cos(a)*f,c[1]+r*.75*np.cos(b)*np.sin(a)*f,c[2]+r*np.sin(b)*f],-1),GI.grid_faces(n,m,True)
-def headband(rig,color=(.42,.016,.012),tails=True):      # khan buoc tran, hai dai bay sau gay
-    skin=skin_of(rig); c=np.array([0,skin.cy,skin.zt]); rx,ry=skin.rs+.012,skin.ry+.012; n=90; a=np.linspace(0,2*math.pi,n,endpoint=False); pr=[(-.064,-.004),(-.062,.004),(-.052,.0065),(-.044,.0045),(-.036,.0065),(-.027,.004),(-.025,-.004)]; V=np.concatenate([np.stack([c[0]+np.sin(a)*(rx+o),c[1]-np.cos(a)*(ry+o),c[2]+z+.022*np.cos(a)+.0014*np.sin(a*13+z*200)],-1) for z,o in pr]); F=GI.grid_faces(n,len(pr),True)
+        t=np.linspace(0,1,14); u=np.linspace(-1,1,5); B.add(np.stack([np.stack([np.full(14,.055+dx)+uu*.024*(1+.25*t)+.012*np.sin(t*5+dx*50),k.skirt(np.full(14,.30+dx*5),k.waist_z-.02-L*t,.040+.010*np.sin(t*6))[:,1]-.004*(1-uu*uu),k.waist_z-.02-L*t],-1) for uu in u]),armor.grid_faces(14,5),None,[('pelvis',.7),('thigh_l',.3)])
+    x=.062; B.add(*_knot((x,float(k.torso(.36,k.waist_z-.01,.034)[1]),k.waist_z-.012),.030),None,[('pelvis',.65),('spine_01',.35)]); r=B.build(.002,1); at=r.data.attributes.new('rest','FLOAT_VECTOR','POINT'); at.data.foreach_set('vector',armor.np.concatenate(B.V).astype('f4').ravel()); return k
+def _knot(c,r,n=14,m=9): a,b=np.meshgrid(np.linspace(0,2*math.pi,n,endpoint=False),np.linspace(-1.5,1.5,m)); f=1+.10*np.sin(a*3+b*2); return np.stack([c[0]+r*np.cos(b)*np.cos(a)*f,c[1]+r*.75*np.cos(b)*np.sin(a)*f,c[2]+r*np.sin(b)*f],-1),armor.grid_faces(n,m,True)
+def headband(rig,color=(.42,.016,.012),tails=True):
+    """Khăn buộc trán: ôm sát hộp sọ ngang giữa trán, trên tai, hơi hạ xuống sau gáy; hai dải bay phía sau."""
+    skin=skin_of(rig); n=90; a=np.linspace(0,2*math.pi,n,endpoint=False); level=skin.J['l-eye'].z+.050+.004*np.cos(a)-.006*(1-np.cos(a))/2
+    def around(dz):      # ban kinh dau theo tung huong o cao do vong khan, lam min cho khoi theo vet lom
+        r=np.array([(skin.bvh.ray_cast(Vector((.4*math.sin(t),skin.cy-.4*math.cos(t),z+dz)),Vector((-math.sin(t),math.cos(t),0)))[3] or .4) for t,z in zip(a,level)]); r=.4-r; w=np.hanning(13)[1:-1]; return np.convolve(np.r_[r[-5:],r,r[:5]],w/w.sum(),'valid')+.0085-.0030*np.cos(a)
+    low,high=around(-.014),around(.014); rows=[(-.0155,-.004),(-.0150,.0025),(-.0075,.0045),(0,.0034),(.0075,.0045),(.0145,.0020),(.0150,-.005)]
+    V=np.concatenate([np.stack([np.sin(a)*(r:=low+(high-low)*(z+.014)/.028+o),skin.cy-np.cos(a)*r,level+z+.0010*np.sin(a*13+z*200)],-1) for z,o in rows]); F=armor.grid_faces(n,len(rows),True)
     if tails:
-        for sg in(-1,1): t=np.linspace(0,1,18); u=np.linspace(-1,1,5); i0=len(V); q=np.stack([np.stack([c[0]+sg*.012+sg*.05*t+.018*np.sin(t*7+sg),c[1]+ry+.004+.24*t,c[2]-.066+uu*.017*(1+.3*t)-.05*t*t+.022*np.sin(t*8+sg*2)],-1) for uu in u]); V=np.concatenate([V,q.reshape(-1,3)]); F+=[tuple(i+i0 for i in f) for f in GI.grid_faces(18,5)]
-    o=P.mesh_obj(rig.name+'_khandau',V.tolist(),F,GI.silk_material('khandau_'+rig.name,color,.1,coarse=True)); at=o.data.attributes.new('rest','FLOAT_VECTOR','POINT'); at.data.foreach_set('vector',V.astype('f4').ravel()); m=o.modifiers.new('day','SOLIDIFY'); m.thickness=.002; m=o.modifiers.new('sub','SUBSURF'); m.levels=m.render_levels=1; o.vertex_groups.new(name='head').add(range(len(V)),1.,'REPLACE'); m=o.modifiers.new('xuong','ARMATURE'); m.object=rig; o.parent=rig; return o
+        back,knot=skin.cy+float(low[n//2]+high[n//2])/2,float(level[n//2])
+        for sg in(-1,1): t=np.linspace(0,1,18); u=np.linspace(-1,1,5); i0=len(V); q=np.stack([np.stack([sg*.012+sg*.05*t+.018*np.sin(t*7+sg),back+.004+.24*t,knot+uu*.015*(1+.3*t)-.05*t*t+.022*np.sin(t*8+sg*2)],-1) for uu in u]); V=np.concatenate([V,q.reshape(-1,3)]); F+=[tuple(i+i0 for i in f) for f in armor.grid_faces(18,5)]
+    o=people.mesh_obj(rig.name+'_khandau',V.tolist(),F,armor.silk_material('khandau_'+rig.name,color,.1,coarse=True)); at=o.data.attributes.new('rest','FLOAT_VECTOR','POINT'); at.data.foreach_set('vector',V.astype('f4').ravel()); m=o.modifiers.new('day','SOLIDIFY'); m.thickness=.002; m=o.modifiers.new('sub','SUBSURF'); m.levels=m.render_levels=1; o.vertex_groups.new(name='head').add(range(len(V)),1.,'REPLACE'); m=o.modifiers.new('xuong','ARMATURE'); m.object=rig; o.parent=rig; return o
 # ================= ao dai vua quan (tranh Truc Lam dai si 1363): giao linh (co cheo) hoac vien linh (co tron), tay rong, vai mo phong that
 def _cloth_strip(rig,name,P_,N_,width,material,w,thickness=.004,nx=5):      # dai vai doc theo duong P_ (n,3), phap tuyen N_
-    P_=np.asarray(P_,'f8'); T=np.gradient(P_,axis=0); T/=np.linalg.norm(T,axis=1)[:,None]; N_=np.asarray(N_,'f8'); N_/=np.linalg.norm(N_,axis=1)[:,None]; B=np.cross(N_,T); B/=np.linalg.norm(B,axis=1)[:,None]; u=np.linspace(-1,1,nx); V=np.concatenate([P_+B*(q*width/2)+N_*(.0025*(1-q*q)) for q in u]); o=P.mesh_obj(rig.name+name,V.tolist(),GI.grid_faces(len(P_),nx),material); a=o.data.attributes.new('rest','FLOAT_VECTOR','POINT'); a.data.foreach_set('vector',V.astype('f4').ravel())
+    P_=np.asarray(P_,'f8'); T=np.gradient(P_,axis=0); T/=np.linalg.norm(T,axis=1)[:,None]; N_=np.asarray(N_,'f8'); N_/=np.linalg.norm(N_,axis=1)[:,None]; B=np.cross(N_,T); B/=np.linalg.norm(B,axis=1)[:,None]; u=np.linspace(-1,1,nx); V=np.concatenate([P_+B*(q*width/2)+N_*(.0025*(1-q*q)) for q in u]); o=people.mesh_obj(rig.name+name,V.tolist(),armor.grid_faces(len(P_),nx),material); a=o.data.attributes.new('rest','FLOAT_VECTOR','POINT'); a.data.foreach_set('vector',V.astype('f4').ravel())
     for i in range(len(V)):
         for b,q in w(V[i]): (o.vertex_groups.get(b) or o.vertex_groups.new(name=b)).add([i],q,'REPLACE')
     m=o.modifiers.new('sub','SUBSURF'); m.levels=m.render_levels=1; m=o.modifiers.new('xuong','ARMATURE'); m.object=rig; m=o.modifiers.new('day','SOLIDIFY'); m.thickness=thickness; m.offset=1; o.parent=rig; return o
 def robe(rig,color,trim,collar='crossed',sleeve=.17,pattern=None,lining=(.62,.58,.50),length=None,f0=None,nf=200,skirt_length=.06,short=False,belt_color=(.045,.03,.025),plaque_belt=True,floor=0.):
     """f0: khung bat dau mo phong (rig phai o tu the goc tai f0). None = khong mo phong."""
-    import bmesh; skin=skin_of(rig); n=rig.name; k=GI.BodyFrame(rig,skin); mt=GI.silk_material('ao_'+n,color,.10,pattern); hx=abs(k.B['hand_l'][0].x)-.012; o=P.garment(skin.b,rig,n+'_ao',mt,sleeve=sleeve,puff=.020,armlen=hx if not short else hx*.72,mut=2.2,skirt_z=skirt_length if not short else k.hip_z-.34)
+    import bmesh; skin=skin_of(rig); n=rig.name; k=armor.BodyFrame(rig,skin); mt=armor.silk_material('ao_'+n,color,.10,pattern); hx=abs(k.B['hand_l'][0].x)-.012; o=people.garment(skin.b,rig,n+'_ao',mt,sleeve=sleeve,puff=.020,armlen=hx if not short else hx*.72,mut=2.2,skirt_z=skirt_length if not short else k.hip_z-.34)
     rest=np.empty(len(o.data.vertices)*3,'f4'); o.data.attributes['rest'].data.foreach_get('vector',rest); rest=rest.reshape(-1,3)
     from mathutils.bvhtree import BVHTree; BV=BVHTree.FromPolygons([v.co[:] for v in o.data.vertices],[tuple(p.vertices) for p in o.data.polygons]); nk=k.B['neck_01'][0]; zc=k.shoulder_z; bm=bmesh.new(); bm.from_mesh(o.data); collar_line=lambda a: float(np.interp(abs(math.degrees(a)),[0,30,62,75,90,120,180],[-.062,.010,.074,.095,.106,.114,.116]))
     def in_neckline(p):      # phan vai bo di trong vong co
@@ -354,12 +360,12 @@ def robe(rig,color,trim,collar='crossed',sleeve=.17,pattern=None,lining=(.62,.58
         bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.subdivide_edges(bm,edges=[e for e in bm.edges if e.calc_length()>.022],cuts=1,use_grid_fill=True,smooth=.3); bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>4]); bm.to_mesh(o.data); bm.free(); me=o.data; me.polygons.foreach_set('use_smooth',[True]*len(me.polygons)); R=np.empty(len(me.vertices)*3,'f4'); me.attributes['rest'].data.foreach_get('vector',R); R=R.reshape(-1,3); a,e=k.B['upperarm_l'],k.B['lowerarm_l']; ax=(a[1]-a[0]).normalized(); L=(a[1]-a[0]).length; g=o.vertex_groups.new(name='ghim'); sx=abs(a[0].x)
         for i,p in enumerate(R):
             q=Vector((abs(p[0]),p[1],p[2])); t=(q-a[0]).dot(ax)/L
-            if abs(p[0])>sx-.02 and p[2]>k.hip_z+.05 and t>-.1: w=1-float(GI.smoothstep(t,-.02,.34))
-            else: w=float(GI.smoothstep(p[2],k.waist_z-.14,k.waist_z-.03))
+            if abs(p[0])>sx-.02 and p[2]>k.hip_z+.05 and t>-.1: w=1-float(armor.smoothstep(t,-.02,.34))
+            else: w=float(armor.smoothstep(p[2],k.waist_z-.14,k.waist_z-.03))
             g.add([i],w,'REPLACE')
-        if floor is not None: q=P.mesh_obj(n+'_san',[(x*1.6,y*1.6,floor) for x,y in((-1,-1),(1,-1),(1,1),(-1,1))],[(0,1,2,3)],None); q.modifiers.new('can','COLLISION'); q.collision.thickness_outer=.012; q.collision.cloth_friction=20; q.hide_render=True; q.parent=rig
-        obstacle=GI.collider(rig,skin,.006); obstacle.collision.thickness_outer=.006; c=GI.cloth_sim(o,'ghim',f0,nf,.32,.9,7,1.4); c.settings.shrink_min=0.; c.collision_settings.use_self_collision=False; s=o.modifiers.new('sub','SUBSURF'); s.levels=s.render_levels=1; t=o.modifiers.new('day','SOLIDIFY'); t.thickness=.005; t.offset=1
-    mv=GI.silk_material('vien_'+n,trim,0.); ml=GI.silk_material('lot_'+n,lining,0.); w=lambda p: k.weights_at(p)
+        if floor is not None: q=people.mesh_obj(n+'_san',[(x*1.6,y*1.6,floor) for x,y in((-1,-1),(1,-1),(1,1),(-1,1))],[(0,1,2,3)],None); q.modifiers.new('can','COLLISION'); q.collision.thickness_outer=.012; q.collision.cloth_friction=20; q.hide_render=True; q.parent=rig
+        obstacle=armor.collider(rig,skin,.006); obstacle.collision.thickness_outer=.006; c=armor.cloth_sim(o,'ghim',f0,nf,.32,.9,7,1.4); c.settings.shrink_min=0.; c.collision_settings.use_self_collision=False; s=o.modifiers.new('sub','SUBSURF'); s.levels=s.render_levels=1; t=o.modifiers.new('day','SOLIDIFY'); t.thickness=.005; t.offset=1
+    mv=armor.silk_material('vien_'+n,trim,0.); ml=armor.silk_material('lot_'+n,lining,0.); w=lambda p: k.weights_at(p)
     def cham(x,z,d=None):      # diem tren mat ao (chua cat co): ban tu phia truoc hoac tu ngoai vao truc co
         if d is None: r=BV.ray_cast(Vector((x,-1.,z)),Vector((0,1,0)))
         else: r=BV.ray_cast(Vector((nk.x+d[0]*.35,nk.y+.004+d[1]*.35,z)),Vector((-d[0],-d[1],0)))
@@ -375,22 +381,22 @@ def robe(rig,color,trim,collar='crossed',sleeve=.17,pattern=None,lining=(.62,.58
     else:
         a=np.linspace(0,2*math.pi,48); d=np.stack([np.sin(a),-np.cos(a),a*0],-1)
         for off,dz,rg,material,name in((.010,.018,.030,ml,'_lot1'),(.018,.0,.034,mv,'_co1')): r=.068+off; _cloth_strip(rig,name,np.stack([d[:,0]*r*1.04,nk.y+.004+d[:,1]*r,zc+.066-.030*np.cos(a)+dz],-1),d+[0,0,.9],rg,material,w)
-    T=GI.Merger(k,n+'_dailung',GI.leather_material('dai_'+n,belt_color)); q=np.linspace(0,2*math.pi,90,endpoint=False); pr=[(-.026,.022),(-.026,.031),(.0,.033),(.026,.031),(.026,.022)]; wl=[('spine_01',.6),('pelvis',.4)]; T.add(np.concatenate([k.torso(q,k.waist_z+dz,o_) for dz,o_ in pr]),GI.grid_faces(90,5,True),None,wl); T.build(.002)
+    T=armor.Merger(k,n+'_dailung',armor.leather_material('dai_'+n,belt_color)); q=np.linspace(0,2*math.pi,90,endpoint=False); pr=[(-.026,.022),(-.026,.031),(.0,.033),(.026,.031),(.026,.022)]; wl=[('spine_01',.6),('pelvis',.4)]; T.add(np.concatenate([k.torso(q,k.waist_z+dz,o_) for dz,o_ in pr]),armor.grid_faces(90,5,True),None,wl); T.build(.002)
     if plaque_belt:      # dai ban vuong (tranh 1363)
-        V=GI.Merger(k,n+'_ban',GI.gold_material()); gg=np.linspace(-1,1,12); u,v=np.meshgrid(gg,gg); e=np.maximum(np.abs(u),np.abs(v)); H=.0032*GI.smoothstep(1-e,0,.14)+.002*np.exp(-((e-.70)/.10)**2)+.002*np.exp(-(np.hypot(u,v)/.35)**2)
-        for i in range(16): t=2*math.pi*(i+.5)/16; V.add(k.torso(t+u*.13,k.waist_z+v*.020,.0335)+np.array([math.sin(t),-math.cos(t),0])*H[...,None],GI.grid_faces(12,12),np.clip(H/.005,0,1),wl)
+        V=armor.Merger(k,n+'_ban',armor.gold_material()); gg=np.linspace(-1,1,12); u,v=np.meshgrid(gg,gg); e=np.maximum(np.abs(u),np.abs(v)); H=.0032*armor.smoothstep(1-e,0,.14)+.002*np.exp(-((e-.70)/.10)**2)+.002*np.exp(-(np.hypot(u,v)/.35)**2)
+        for i in range(16): t=2*math.pi*(i+.5)/16; V.add(k.torso(t+u*.13,k.waist_z+v*.020,.0335)+np.array([math.sin(t),-math.cos(t),0])*H[...,None],armor.grid_faces(12,12),np.clip(H/.005,0,1),wl)
         V.build(.002)
-    boots(rig,skin,k,GI.silk_material('hia_'+n,(.020,.018,.020),0.,coarse=True),.040); return k
+    boots(rig,skin,k,armor.silk_material('hia_'+n,(.020,.018,.020),0.,coarse=True),.040); return k
 def topknot_crown(rig,height=.052):      # mao vang nho om bui toc, tram ngang (tranh 1363: vua Tran Anh Tong)
-    skin=skin_of(rig); k=GI.BodyFrame(rig,skin); G=GI.Merger(k,rig.name+'_mao',GI.gold_material()); c=np.array(_topknot_seat(skin))+[0,0,.003]; W=[('head',1.)]; q=np.linspace(0,2*math.pi,40,endpoint=False); pr=[(.031,-.004),(.036,-.002),(.036,.006),(.032,.010),(.033,.024),(.037,.028),(.036,.034),(.031,.034),(.029,.008)]; G.add(np.concatenate([np.stack([c[0]+np.sin(q)*r,c[1]-np.cos(q)*r,q*0+c[2]+z],-1) for r,z in pr]),GI.grid_faces(40,len(pr),True),.75,W)
+    skin=skin_of(rig); k=armor.BodyFrame(rig,skin); G=armor.Merger(k,rig.name+'_mao',armor.gold_material()); c=np.array(_topknot_seat(skin))+[0,0,.003]; W=[('head',1.)]; q=np.linspace(0,2*math.pi,40,endpoint=False); pr=[(.031,-.004),(.036,-.002),(.036,.006),(.032,.010),(.033,.024),(.037,.028),(.036,.034),(.031,.034),(.029,.008)]; G.add(np.concatenate([np.stack([c[0]+np.sin(q)*r,c[1]-np.cos(q)*r,q*0+c[2]+z],-1) for r,z in pr]),armor.grid_faces(40,len(pr),True),.75,W)
     for i in range(7):      # canh mao vuot len phia truoc
-        a=(i-3)*.42; h=height*(1-.10*abs(i-3)); u,v=np.meshgrid(np.linspace(-1,1,7),np.linspace(0,1,12)); w=.0085*np.sqrt(np.clip(1-(v*.98)**3,0,1)); r=.034+.007*np.sin(v*2.4); th=a+u*w/r; G.add(np.stack([c[0]+np.sin(th)*r,c[1]-np.cos(th)*r,c[2]+.026+v*h*.75],-1)+.0,GI.grid_faces(7,12),np.clip(np.abs(u)*.6+.4,0,1),W)
-    t=np.linspace(-.075,.075,12); b=np.linspace(0,2*math.pi,8,endpoint=False); G.add(np.concatenate([np.stack([x+0*b,c[1]+.0032*np.cos(b)*(1.+(abs(x)>.066)*.9),c[2]+.017+.0032*np.sin(b)*(1.+(abs(x)>.066)*.9)],-1) for x in t]),GI.grid_faces(8,12,True),.8,W); return G.build(.0016)
+        a=(i-3)*.42; h=height*(1-.10*abs(i-3)); u,v=np.meshgrid(np.linspace(-1,1,7),np.linspace(0,1,12)); w=.0085*np.sqrt(np.clip(1-(v*.98)**3,0,1)); r=.034+.007*np.sin(v*2.4); th=a+u*w/r; G.add(np.stack([c[0]+np.sin(th)*r,c[1]-np.cos(th)*r,c[2]+.026+v*h*.75],-1)+.0,armor.grid_faces(7,12),np.clip(np.abs(u)*.6+.4,0,1),W)
+    t=np.linspace(-.075,.075,12); b=np.linspace(0,2*math.pi,8,endpoint=False); G.add(np.concatenate([np.stack([x+0*b,c[1]+.0032*np.cos(b)*(1.+(abs(x)>.066)*.9),c[2]+.017+.0032*np.sin(b)*(1.+(abs(x)>.066)*.9)],-1) for x in t]),armor.grid_faces(8,12,True),.8,W); return G.build(.0016)
 def cloth_hat(rig,color=(.022,.020,.022)):      # mu vai nhieu mui, hai canh cuon hai ben (tranh 1363: quan va linh hau nha Tran)
-    skin=skin_of(rig); k=GI.BodyFrame(rig,skin); G=GI.Merger(k,rig.name+'_muvai',GI.silk_material('muvai_'+rig.name,color,0.,coarse=True)); W=[('head',1.)]; rx,ry=skin.rs+.012,skin.ry+.012; n=96; q=np.linspace(0,2*math.pi,n,endpoint=False); toe=np.abs(np.sin(q*4))**.35; pr=[(1.0,-.062,0),(1.03,-.058,0),(1.035,-.030,0),(1.02,-.012,0),(1.16,-.004,.5),(1.20,.022,1),(1.10,.048,1),(.80,.060,1),(.40,.064,.6),(.0,.065,0)]; G.add(np.concatenate([np.stack([np.sin(q)*rx*r*(1-.07*m*(1-toe)),skin.cy-np.cos(q)*ry*r*(1-.07*m*(1-toe)),skin.zt+z+.024*np.cos(q)*(1-m*.4)-.006*m*(1-toe)],-1) for r,z,m in pr]),GI.grid_faces(n,len(pr),True),None,W)
+    skin=skin_of(rig); k=armor.BodyFrame(rig,skin); G=armor.Merger(k,rig.name+'_muvai',armor.silk_material('muvai_'+rig.name,color,0.,coarse=True)); W=[('head',1.)]; rx,ry=skin.rs+.012,skin.ry+.012; n=96; q=np.linspace(0,2*math.pi,n,endpoint=False); toe=np.abs(np.sin(q*4))**.35; pr=[(1.0,-.062,0),(1.03,-.058,0),(1.035,-.030,0),(1.02,-.012,0),(1.16,-.004,.5),(1.20,.022,1),(1.10,.048,1),(.80,.060,1),(.40,.064,.6),(.0,.065,0)]; G.add(np.concatenate([np.stack([np.sin(q)*rx*r*(1-.07*m*(1-toe)),skin.cy-np.cos(q)*ry*r*(1-.07*m*(1-toe)),skin.zt+z+.024*np.cos(q)*(1-m*.4)-.006*m*(1-toe)],-1) for r,z,m in pr]),armor.grid_faces(n,len(pr),True),None,W)
     for sg in(1,-1):
-        t=np.linspace(0,1,22); u=np.linspace(-1,1,7); a=t*5.2; r=.026*(1-.45*t); cx=sg*(rx*1.12+.022); G.add(np.concatenate([np.stack([cx-sg*np.cos(a)*r*1.0,np.full(22,skin.cy+.012)+uu*.020,skin.zt+.004+np.sin(a)*r],-1) for uu in u]),GI.grid_faces(22,7),None,W)
+        t=np.linspace(0,1,22); u=np.linspace(-1,1,7); a=t*5.2; r=.026*(1-.45*t); cx=sg*(rx*1.12+.022); G.add(np.concatenate([np.stack([cx-sg*np.cos(a)*r*1.0,np.full(22,skin.cy+.012)+uu*.020,skin.zt+.004+np.sin(a)*r],-1) for uu in u]),armor.grid_faces(22,7),None,W)
     o=G.build(.003,1); at=o.data.attributes.new('rest','FLOAT_VECTOR','POINT'); at.data.foreach_set('vector',np.concatenate(G.V).astype('f4').ravel()); [bpy.data.objects.remove(x,do_unlink=True) for x in list(rig.children) if x.name.startswith(rig.name+'_toc') and _TOPKNOT_ONLY.get(rig.name)]; return o
 _TOPKNOT_ONLY={}; _AIM=-1.      # vien ao lot ho ra o mep trong co ao, khong thong xuong duoi gay
 def settle_into_pose(rig,spec,f0,f1):      # tu the goc tai f0 -> dang tai f1 (cho vai roi tu nhien)
-    P.animate(rig,[(f0,{}),(f1,spec)])
+    people.animate(rig,[(f0,{}),(f1,spec)])

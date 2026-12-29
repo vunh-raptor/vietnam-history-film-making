@@ -1,11 +1,11 @@
 """May cua canh Trai Dat (exec trong earth_descent.py). (1) tam may noi khoi theo anh VIIRS 16-4-2025: vi tri, do day, nep may la that; be cao phong to. (2) may bong cum: moc noi nao anh co may day, cong mot it rai tu do quanh duong ha (MO).
 Cach to bong (hong o mat khuat nang, sang loe ra ria) va may cum lon dan khi may ha theo plates/world.py cua du an spaceX."""
 import bmesh,random
-RC=np.random.default_rng(16042025); CI=cv2.imread(M+'cloud2.png')[::-1]; cN,cW=CI.shape[:2]
-def frame_at_altitude(h): return int(np.argmin(abs(LH-math.log(h))))+1
+RC=np.random.default_rng(16042025); CI=cv2.imread(MAPS+'cloud2.png')[::-1]; cN,cW=CI.shape[:2]
+def frame_at_altitude(h): return int(np.argmin(abs(LOG_HEIGHTS-math.log(h))))+1
 def cloud_map(d,a,ch): j=np.clip(np.log(np.maximum(d,20)/20)/math.log(5e5)*cN,0,cN-1).astype(int); i=((a%(2*math.pi))/(2*math.pi)*cW).astype(int)%cW; return CI[j,i,ch].astype('f4')/255
 def shadow_tint(z,nrm,glow):      # anh sang mo trong bong may: hong -> tim, theo do khuat nang
-    g=z.n('ShaderNodeNewGeometry').outputs; up=z.v('NORMALIZE',z.v('ADD',g['Position'],(0,0,RE))); sun=z.ss(z.v('DOT_PRODUCT',nrm,z.sun()),-.35,.60); day=z.ss(z.v('DOT_PRODUCT',up,z.sun()),-.16,.30); under=z.ss(z.v('DOT_PRODUCT',nrm,up),.35,-.55)
+    g=z.n('ShaderNodeNewGeometry').outputs; up=z.v('NORMALIZE',z.v('ADD',g['Position'],(0,0,EARTH_RADIUS))); sun=z.ss(z.v('DOT_PRODUCT',nrm,z.sun()),-.35,.60); day=z.ss(z.v('DOT_PRODUCT',up,z.sun()),-.16,.30); under=z.ss(z.v('DOT_PRODUCT',nrm,up),.35,-.55)
     q=z.n('ShaderNodeTexNoise',{'Vector':g['Position'],'Scale':.05,'Detail':2.}).outputs[0]; c=z.mix(z.ss(q,.35,.65),(1.,.34,.46),(.52,.36,1.)); c=z.mix(under,c,(1.,.50,.42)); return z.v('SCALE',c,k=z.m('MULTIPLY',z.m('MULTIPLY',day,glow),z.m('MULTIPLY',z.m('SUBTRACT',1.,sun),z.m('MULTIPLY_ADD',under,1.6,1.))))
 def cloud_shader(z,c,nrm,glow):      # than may: trang, nang lot qua mot phan
     df=z.n('ShaderNodeBsdfDiffuse',{0:c,'Normal':nrm}); tr=z.n('ShaderNodeBsdfTranslucent',{0:(1.,.80,.76,1),'Normal':nrm}); mx=z.n('ShaderNodeMixShader',{0:.24}); z.t.links.new(df.outputs[0],mx.inputs[1]); z.t.links.new(tr.outputs[0],mx.inputs[2]); return mx.outputs[0]
@@ -26,22 +26,22 @@ def cumulus():      # 7 dang may bong: nhieu qua cau nau chay thanh mot khoi
         bm=bmesh.new()
         for c_,r_ in B:
             for v in bmesh.ops.create_icosphere(bm,subdivisions=3,radius=1.)['verts']: v.co=Vector([v.co[i]*r_[i]+c_[i] for i in range(3)])
-        me=bpy.data.meshes.new(f'b{k}'); bm.to_mesh(me); bm.free(); q=bpy.data.objects.new(f'b{k}',me); col.objects.link(q); r_=q.modifiers.new('r','REMESH'); r_.mode='VOXEL'; r_.voxel_size=.016; r_.use_smooth_shade=True; s_=q.modifiers.new('s','SMOOTH'); s_.factor=.6; s_.iterations=4; tx=bpy.data.textures.new(f'b{k}','CLOUDS'); tx.noise_scale=.22; tx.noise_depth=6; f=q.modifiers.new('f','DISPLACE'); f.texture=tx; f.strength=.11; f.mid_level=.5
+        me=bpy.data.meshes.new(f'b{k}'); bm.to_mesh(me); bm.free(); q=bpy.data.objects.new(f'b{k}',me); collection.objects.link(q); r_=q.modifiers.new('r','REMESH'); r_.mode='VOXEL'; r_.voxel_size=.016; r_.use_smooth_shade=True; s_=q.modifiers.new('s','SMOOTH'); s_.factor=.6; s_.iterations=4; tx=bpy.data.textures.new(f'b{k}','CLOUDS'); tx.noise_scale=.22; tx.noise_depth=6; f=q.modifiers.new('f','DISPLACE'); f.texture=tx; f.strength=.11; f.mid_level=.5
         me2=bpy.data.meshes.new_from_object(q.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(q); me2.materials.clear(); me2.materials.append(m); me2.polygons.foreach_set('use_smooth',[True]*len(me2.polygons)); cc.objects.link(bpy.data.objects.new(f'b{k}',me2))
     n=26000; d=3.5e4*(9e5/3.5e4)**RC.random(n); a=RC.random(n)*math.tau; k_=cloud_map(d,a,2); ok=RC.random(n)<sst_(k_,.30,.95)*.34; d,a=d[ok],a[ok]; sz=RC.uniform(.30,.95,len(d))*(d/1e5)**.55; al_=np.full(len(d),2500.)
-    nf=int(A('nbong','70')); d2=1.3e4*(8.5e4/1.3e4)**RC.random(nf); a2=RC.random(nf)*math.tau; gp=RC.integers(0,11,nf); a2=a2[gp]+RC.normal(0,.10,nf); d2=d2[gp]*np.exp(RC.normal(0,.12,nf)); d=np.r_[d,d2]; a=np.r_[a,a2]; sz=np.r_[sz,RC.uniform(.10,1.,nf)**1.6*.75*(d2/3e4)**.6]; al_=np.r_[al_,RC.uniform(1200,2600,nf)]
+    nf=int(option('nbong','70')); d2=1.3e4*(8.5e4/1.3e4)**RC.random(nf); a2=RC.random(nf)*math.tau; gp=RC.integers(0,11,nf); a2=a2[gp]+RC.normal(0,.10,nf); d2=d2[gp]*np.exp(RC.normal(0,.12,nf)); d=np.r_[d,d2]; a=np.r_[a,a2]; sz=np.r_[sz,RC.uniform(.10,1.,nf)**1.6*.75*(d2/3e4)**.6]; al_=np.r_[al_,RC.uniform(1200,2600,nf)]
     P=on_sphere(d*np.sin(a),d*np.cos(a),al_); mid=P+np.array([0,0,1.])*sz[:,None]*.2; bad=np.zeros(len(P),bool)      # khong de may bong dam vao ong kinh hay che bai coc
-    for i in range(0,NF,2):
-        v=mid-CP[i]; ds=np.linalg.norm(v,axis=1); bad|=ds<sz*.75+.02; o_=np.array([0,0,-1e-4])-CP[i]; lo=np.linalg.norm(o_); an=np.arccos(np.clip((v@o_)/(ds*lo+1e-12),-1,1)); bad|=(HH[i]<4e5)&(ds<lo)&(an<np.arctan(sz*.55/ds)+.05)
-    P,sz=P[~bad],sz[~bad]; N_=P+np.array([0,0,RE]); N_/=np.linalg.norm(N_,axis=1)[:,None]; o=bpy.data.objects.new('bong',bpy.data.meshes.new('bong')); me=o.data; me.vertices.add(len(P)); me.vertices.foreach_set('co',P.astype('f4').ravel()); col.objects.link(o)
+    for i in range(0,FRAME_COUNT,2):
+        v=mid-CAMERA_PATH[i]; ds=np.linalg.norm(v,axis=1); bad|=ds<sz*.75+.02; o_=np.array([0,0,-1e-4])-CAMERA_PATH[i]; lo=np.linalg.norm(o_); an=np.arccos(np.clip((v@o_)/(ds*lo+1e-12),-1,1)); bad|=(CAMERA_HEIGHTS[i]<4e5)&(ds<lo)&(an<np.arctan(sz*.55/ds)+.05)
+    P,sz=P[~bad],sz[~bad]; N_=P+np.array([0,0,EARTH_RADIUS]); N_/=np.linalg.norm(N_,axis=1)[:,None]; o=bpy.data.objects.new('bong',bpy.data.meshes.new('bong')); me=o.data; me.vertices.add(len(P)); me.vertices.foreach_set('co',P.astype('f4').ravel()); collection.objects.link(o)
     rot=np.array([list((Vector(v).to_track_quat('Z','Y')@Quaternion((0,0,1),RC.uniform(0,6.283))).to_euler()) for v in N_],'f4'); q=me.attributes.new('rot','FLOAT_VECTOR','POINT'); q.data.foreach_set('vector',rot.ravel()); q=me.attributes.new('size','FLOAT','POINT'); q.data.foreach_set('value',sz.astype('f4')); q=me.attributes.new('kind','INT','POINT'); q.data.foreach_set('value',RC.integers(0,7,len(P)).astype('i4'))
     t=bpy.data.node_groups.new('bong','GeometryNodeTree'); [t.interface.new_socket('Geometry',in_out=q,socket_type='NodeSocketGeometry') for q in('INPUT','OUTPUT')]; z=NB(t); gi,go,ip,ci=[t.nodes.new(q) for q in('NodeGroupInput','NodeGroupOutput','GeometryNodeInstanceOnPoints','GeometryNodeCollectionInfo')]; ci.inputs['Collection'].default_value=cc; ci.inputs['Separate Children'].default_value=True; ci.inputs['Reset Children'].default_value=True
     def at(n_,ty): q=t.nodes.new('GeometryNodeInputNamedAttribute'); q.data_type=ty; q.inputs['Name'].default_value=n_; return next(s_ for s_ in q.outputs if s_.enabled and s_.name=='Attribute')
     gr=t.nodes.new('ShaderNodeValue')
-    for i in range(0,NF,2): gr.outputs[0].default_value=max(.0001,float((1-G.sst(LH[i],math.log(1.6e5),math.log(9e5)))*G.sst(LH[i],math.log(3.2e3),math.log(9e3)))); gr.outputs[0].keyframe_insert('default_value',frame=i+1)
+    for i in range(0,FRAME_COUNT,2): gr.outputs[0].default_value=max(.0001,float((1-land.sst(LOG_HEIGHTS[i],math.log(1.6e5),math.log(9e5)))*land.sst(LOG_HEIGHTS[i],math.log(3.2e3),math.log(9e3)))); gr.outputs[0].keyframe_insert('default_value',frame=i+1)
     t.links.new(gi.outputs[0],ip.inputs['Points']); t.links.new(ci.outputs[0],ip.inputs['Instance']); ip.inputs['Pick Instance'].default_value=True; t.links.new(at('kind','INT'),ip.inputs['Instance Index']); t.links.new(at('rot','FLOAT_VECTOR'),ip.inputs['Rotation']); t.links.new(z.m('MULTIPLY',at('size','FLOAT'),gr.outputs[0]),ip.inputs['Scale']); t.links.new(ip.outputs[0],go.inputs[0]); o.modifiers.new('g','NODES').node_group=t
-    f0=next(i for i in range(NF) if 1-G.sst(LH[i],math.log(1.6e5),math.log(9e5))>.03)+1; o.hide_render=True; o.keyframe_insert('hide_render',frame=1); o.hide_render=False; o.keyframe_insert('hide_render',frame=f0); o.hide_render=True; o.keyframe_insert('hide_render',frame=frame_at_altitude(3.6e3))      # ti le gan 0 thi tia bong va nham: an han
+    f0=next(i for i in range(FRAME_COUNT) if 1-land.sst(LOG_HEIGHTS[i],math.log(1.6e5),math.log(9e5))>.03)+1; o.hide_render=True; o.keyframe_insert('hide_render',frame=1); o.hide_render=False; o.keyframe_insert('hide_render',frame=f0); o.hide_render=True; o.keyframe_insert('hide_render',frame=frame_at_altitude(3.6e3))      # ti le gan 0 thi tia bong va nham: an han
     print('may bong',len(P),'bo',int(bad.sum()),flush=True)
-sst_=G.sst
+sst_=land.sst
 cloud_sheet()
-if A('bong','1')=='1': cumulus()
+if option('bong','1')=='1': cumulus()

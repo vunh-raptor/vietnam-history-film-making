@@ -37,7 +37,7 @@ def plain(text):
 def spoken_and_shown(shot):
     out = []
     for line in shot.lines:
-        text = plain(line.text)
+        text = plain(line.shown)
         out.append((text if line.spoken else f"*{text}*") + (f" ({line.source})" if line.source else ""))
     return "<br>".join(out)
 

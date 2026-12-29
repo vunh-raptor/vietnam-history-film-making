@@ -4,7 +4,7 @@ def set_camera(K_,**k):      # dat may anh, ghi vi tri goc dung chung; co goc ma
     global CAMERA_PATH,cam0,VIEW
     if SETUP: K_=SETUP.camera(); k=SETUP.options()
     P_=K_ if callable(K_) else camera_keys(K_); CAMERA_PATH=bake_camera(P_,**k); cam0=CAMERA_PATH[-1][:2].copy()
-    if SETUP: d_=sum((np.array(P_(f)[1][:2],float)-np.array(P_(f)[0][:2],float) for f in SETUP.span(NF)),np.zeros(2)); VIEW=math.degrees(math.atan2(*d_))%360; print('huong nhin',round(VIEW),flush=True)
+    if SETUP: d_=sum((np.array(P_(f)[1][:2],float)-np.array(P_(f)[0][:2],float) for f in SETUP.span(FRAME_COUNT)),np.zeros(2)); VIEW=math.degrees(math.atan2(*d_))%360; print('huong nhin',round(VIEW),flush=True)
     print('may tu',CAMERA_PATH[0].round(1),'den',CAMERA_PATH[-1].round(1),flush=True)
 def facing(az): return az if VIEW is None else VIEW      # huong nhin that cua goc may dang dung
 def fan_apex(az,back_off=7.):      # dinh luoi hinh quat: lui sau moi vi tri may quay de khong ho mep
@@ -37,10 +37,10 @@ STAKE_MAT=stake_material(); GRASS_MAT=grass_material(); CLUMPS=[grass_clump(k) f
 def stake_field(SPz=None,umin=-20.,umax=999.,skip=None,rmin=1.7):
     P_=[]; st=1.05
     for i,uu in enumerate(np.arange(-14,FIELD_LENGTH-14,st)):
-        for vv in np.arange(-FIELD_WIDTH/2+(i%2)*st/2,FIELD_WIDTH/2,st): P_.append(al*(uu+R1.normal()*.22)+ac*(vv+R1.normal()*.22))
-    P_=np.array(P_); P_=P_[R1.random(len(P_))>.17]; u=P_@al; P_=P_[(u>umin)&(u<umax)]; dc=np.hypot(*(P_-cam0).T); lat=np.abs((P_-cam0)@np.array([al[1],-al[0]])); keep=(dc>rmin)&~((dc<rmin*2.5)&(lat<.75)) if not SETUP else np.min([np.hypot(*(P_-CAMERA_PATH[f-1][:2]).T) for f in SETUP.span(NF)],0)>SETUP.clear; P_=P_[keep]; gz=bed(P_[:,0],P_[:,1]); H_=np.where(R1.random(len(P_))>.12,R1.uniform(1.3,2.1,len(P_)),R1.uniform(.35,1.,len(P_))); AN=R1.uniform(0,6.28,len(P_)); TL=np.abs(R1.normal(size=len(P_)))*.085+np.where(R1.random(len(P_))<.12,R1.uniform(.2,.42,len(P_)),0); fine=np.hypot(*(P_-cam0).T)<17
+        for vv in np.arange(-FIELD_WIDTH/2+(i%2)*st/2,FIELD_WIDTH/2,st): P_.append(FIELD_ALONG*(uu+R1.normal()*.22)+FIELD_ACROSS*(vv+R1.normal()*.22))
+    P_=np.array(P_); P_=P_[R1.random(len(P_))>.17]; u=P_@FIELD_ALONG; P_=P_[(u>umin)&(u<umax)]; dc=np.hypot(*(P_-cam0).T); lat=np.abs((P_-cam0)@np.array([FIELD_ALONG[1],-FIELD_ALONG[0]])); keep=(dc>rmin)&~((dc<rmin*2.5)&(lat<.75)) if not SETUP else np.min([np.hypot(*(P_-CAMERA_PATH[f-1][:2]).T) for f in SETUP.span(FRAME_COUNT)],0)>SETUP.clear; P_=P_[keep]; gz=bed(P_[:,0],P_[:,1]); H_=np.where(R1.random(len(P_))>.12,R1.uniform(1.3,2.1,len(P_)),R1.uniform(.35,1.,len(P_))); AN=R1.uniform(0,6.28,len(P_)); TL=np.abs(R1.normal(size=len(P_)))*.085+np.where(R1.random(len(P_))<.12,R1.uniform(.2,.42,len(P_)),0); fine=np.hypot(*(P_-cam0).T)<17
     if skip is not None: q_=~skip(P_,gz); P_,gz,H_,AN,TL,fine=P_[q_],gz[q_],H_[q_],AN[q_],TL[q_],fine[q_]
-    fs=np.arange(1,NF+1,2); TH=np.zeros((len(P_),len(fs))); DI=np.zeros((len(P_),2))      # coc bi than tau de nga: goc nghieng theo khung, chi tang
+    fs=np.arange(1,FRAME_COUNT+1,2); TH=np.zeros((len(P_),len(fs))); DI=np.zeros((len(P_),2))      # coc bi than tau de nga: goc nghieng theo khung, chi tang
     for a,f in enumerate(fs if SPz is not None else []):
         (px,py,pz),(pi_,ro,yw)=SPz[f-1]; dx,dy=P_[:,0]-px,P_[:,1]-py; lx=math.cos(yw)*dx+math.sin(yw)*dy; ly=-math.sin(yw)*dx+math.cos(yw)*dy; b,_,_=hull_section(ly); in_=(ly>-13.5)&(ly<13)&(np.abs(lx)<b); c=pz+hull_height(lx,ly)-lx*math.sin(ro)+ly*math.sin(pi_)-gz; th=np.where(in_&(c<H_),np.arccos(np.clip(c/np.maximum(H_,.05),.03,1)),0)
         near=(ly<=-13.0)&(ly>-15.6)&(np.abs(lx)<1.7); th=np.where(near,np.maximum(th,.34*(1-(-13.-ly)/2.6)*(1-np.abs(lx)/2.4)),th); prev=TH[:,a-1] if a else 0*th; new=(prev==0)&(th>0); side=np.array([HULL_AHEAD[1],-HULL_AHEAD[0]]); DI[new]=(HULL_AHEAD[None]+side[None]*(-np.clip(lx/b,-1,1)*.8)[:,None])[new]; TH[:,a]=np.maximum(prev,th)
@@ -49,21 +49,21 @@ def stake_field(SPz=None,umin=-20.,umax=999.,skip=None,rmin=1.7):
         r=R1.uniform(.10,.15); V,F,U=stake_mesh(r,H_[i],R1,bool(fine[i])); t_=np.array([math.cos(AN[i]),math.sin(AN[i])])*math.tan(TL[i]); V[:,0]+=t_[0]*V[:,2]; V[:,1]+=t_[1]*V[:,2]; tp=np.zeros(len(V)); tp[-1]=1; tipz=V[-1].copy(); STAKE_TIPS.append((P_[i][0],P_[i][1],gz[i]+H_[i])); nT=int((len(V)-1)/ (22 if fine[i] else 11)); g_=R1.random()<.66 and H_[i]>.9
         if not mv[i]: V=V+[P_[i][0],P_[i][1],gz[i]]; VS.append(V); FS.append(F+nb); nb+=len(V); US.append((U,F.shape[0]-U.shape[0]//4)); TP.append(tp); par=None
         else:
-            me=bpy.data.meshes.new('coc_nga'); me.from_pydata(V.tolist(),[],[f if f[2]!=f[3] else f[:3] for f in F.tolist()]); ul=me.uv_layers.new(name='UVMap'); q=np.zeros((len(me.loops),2),'f4'); q[:len(U)]=U; ul.data.foreach_set('uv',q.ravel()); a_=me.attributes.new('top','FLOAT','POINT'); a_.data.foreach_set('value',tp.astype('f4')); me.polygons.foreach_set('use_smooth',np.ones(len(me.polygons),bool)); me.materials.append(STAKE_MAT); par=bpy.data.objects.new('coc_nga',me); col.objects.link(par); par.location=(P_[i][0],P_[i][1],gz[i]); par.rotation_mode='QUATERNION'; d=Vector((*DI[i],0)).normalized(); ax=Vector((0,0,1)).cross(d); last=-1
+            me=bpy.data.meshes.new('coc_nga'); me.from_pydata(V.tolist(),[],[f if f[2]!=f[3] else f[:3] for f in F.tolist()]); ul=me.uv_layers.new(name='UVMap'); q=np.zeros((len(me.loops),2),'f4'); q[:len(U)]=U; ul.data.foreach_set('uv',q.ravel()); a_=me.attributes.new('top','FLOAT','POINT'); a_.data.foreach_set('value',tp.astype('f4')); me.polygons.foreach_set('use_smooth',np.ones(len(me.polygons),bool)); me.materials.append(STAKE_MAT); par=bpy.data.objects.new('coc_nga',me); collection.objects.link(par); par.location=(P_[i][0],P_[i][1],gz[i]); par.rotation_mode='QUATERNION'; d=Vector((*DI[i],0)).normalized(); ax=Vector((0,0,1)).cross(d); last=-1
             for a,f in enumerate(fs):
                 if a and TH[i,a]==TH[i,a-1] and a<len(fs)-1 and TH[i,a+1]==TH[i,a]: continue
                 par.rotation_quaternion=Quaternion(ax,float(TH[i,a])); par.keyframe_insert('rotation_quaternion',frame=int(f))
-        if g_ and (dc_:=math.hypot(*(P_[i]-cam0)))<70: o=bpy.data.objects.new('co',CLUMPS[int(R1.integers(7))]); o.location=tipz if par else tipz+[P_[i][0],P_[i][1],gz[i]]; o.rotation_euler=(0,0,R1.uniform(0,6.28)); k_=R1.uniform(.8,1.25); o.scale=(k_,k_,k_); o.parent=par; col.objects.link(o)
+        if g_ and (dc_:=math.hypot(*(P_[i]-cam0)))<70: o=bpy.data.objects.new('co',CLUMPS[int(R1.integers(7))]); o.location=tipz if par else tipz+[P_[i][0],P_[i][1],gz[i]]; o.rotation_euler=(0,0,R1.uniform(0,6.28)); k_=R1.uniform(.8,1.25); o.scale=(k_,k_,k_); o.parent=par; collection.objects.link(o)
     F=np.vstack(FS); uv=[]
     for U,x in US: uv+=[U,np.zeros((x*4,2))]
-    me=bpy.data.meshes.new('coc'); tri=F[:,2]==F[:,3]; me.from_pydata(np.vstack(VS).tolist(),[],[f if f[2]!=f[3] else f[:3] for f in F.tolist()]); uv=np.vstack(uv); kl=np.ones(len(uv),bool); kl[np.nonzero(tri)[0]*4+3]=False; me.uv_layers.new(name='UVMap').data.foreach_set('uv',uv[kl].astype('f4').ravel()); me.attributes.new('top','FLOAT','POINT').data.foreach_set('value',np.concatenate(TP).astype('f4')); me.polygons.foreach_set('use_smooth',np.ones(len(me.polygons),bool)); me.materials.append(STAKE_MAT); col.objects.link(bpy.data.objects.new('coc',me)); STAKE_LAYOUT[:]=[P_,gz,H_]; print('coc',len(P_),'bi tau de',int(mv.sum()),flush=True)
+    me=bpy.data.meshes.new('coc'); tri=F[:,2]==F[:,3]; me.from_pydata(np.vstack(VS).tolist(),[],[f if f[2]!=f[3] else f[:3] for f in F.tolist()]); uv=np.vstack(uv); kl=np.ones(len(uv),bool); kl[np.nonzero(tri)[0]*4+3]=False; me.uv_layers.new(name='UVMap').data.foreach_set('uv',uv[kl].astype('f4').ravel()); me.attributes.new('top','FLOAT','POINT').data.foreach_set('value',np.concatenate(TP).astype('f4')); me.polygons.foreach_set('use_smooth',np.ones(len(me.polygons),bool)); me.materials.append(STAKE_MAT); collection.objects.link(bpy.data.objects.new('coc',me)); STAKE_LAYOUT[:]=[P_,gz,H_]; print('coc',len(P_),'bi tau de',int(mv.sum()),flush=True)
 # ---- 2. tau Nguyen 27 m
 def ship_protos(crew=(0,1,1),pool=None):
     O=[]
     for i,(sd_,fl) in enumerate(((5,(.45,.02,.02)),(6,(.05,.08,.3)),(7,(.45,.02,.02)))):
-        with C.into(f'tau{i}') as c:
-            B.yuan_ship(None,seed=sd_,sails=True,torn=0,flag=fl); wd=bpy.data.materials['ydark']; rp=bpy.data.materials['rope']; gn=C.pbr('da_neo','concrete_wall_008',.8,(.62,.60,.58),rough=.9)      # neo go - da kieu Takashima (docs/04, muc 18)
-            B.beam((-2.62,-11.2,3.55),(-3.25,-9.7,-.35),.115,wd,8,.09); [B.beam((-3.25,-9.7,-.35),(-3.25+dx,-9.7+dy,.75),.09,wd,7,.02) for dx,dy in((-.25,-1.15),(-.25,1.15))]; [B.beam((-2.80,-10.8+sg*.12,2.5),(-2.86,-10.8+sg*1.25,2.42),.15,gn,7,.09) for sg in(-1,1)]; B.beam((-2.62,-11.2,3.5),(-1.1,-11.6,2.9),.035,rp,6)
+        with core.into(f'tau{i}') as c:
+            boats.yuan_ship(None,seed=sd_,sails=True,torn=0,flag=fl); wd=bpy.data.materials['ydark']; rp=bpy.data.materials['rope']; gn=core.pbr('da_neo','concrete_wall_008',.8,(.62,.60,.58),rough=.9)      # neo go - da kieu Takashima (docs/04, muc 18)
+            boats.beam((-2.62,-11.2,3.55),(-3.25,-9.7,-.35),.115,wd,8,.09); [boats.beam((-3.25,-9.7,-.35),(-3.25+dx,-9.7+dy,.75),.09,wd,7,.02) for dx,dy in((-.25,-1.15),(-.25,1.15))]; [boats.beam((-2.80,-10.8+sg*.12,2.5),(-2.86,-10.8+sg*1.25,2.42),.15,gn,7,.09) for sg in(-1,1)]; boats.beam((-2.62,-11.2,3.5),(-1.1,-11.6,2.9),.035,rp,6)
             if crew[i]: deck_crew(c,pool,sd_)
         O.append(c)
     m=bpy.data.materials['ysail']; t=m.node_tree; t.nodes.clear(); z=NB(t); o=t.nodes.new('ShaderNodeOutputMaterial'); p=z.n('ShaderNodeTexCoord').outputs['Object']; c=z.img(TEXTURES+'rough_linen_diff.jpg',z.v('SCALE',p,k=.55),box=.3); n=z.noi(z.v('MULTIPLY',p,(1.,1.,.35)),1.1,6.,.62,.6).outputs[0]; c=z.mix(1.,c,z.mix(z.ss(n,.32,.72),(1.30,.95,.62),(.78,.54,.34)),'MULTIPLY'); w_=z.xyz(p)[2]; seam=z.m('ABSOLUTE',z.m('SUBTRACT',z.m('FRACT',z.m('MULTIPLY',z.xyz(p)[0],1.15)),.5)); c=z.mix(z.ss(seam,.03,.0,0.,.45),c,(.20,.10,.05)); d=z.n('ShaderNodeBsdfDiffuse',{0:c}); tr=z.n('ShaderNodeBsdfTranslucent',{0:z.mix(1.,c,(1.25,1.02,.74),'MULTIPLY')}); t.links.new(z.mxs(.50,d.outputs[0],tr.outputs[0]),o.inputs[0])      # buom: vai/coi day, nang xuyen qua
@@ -72,20 +72,20 @@ def ship_protos(crew=(0,1,1),pool=None):
 # ---- 3. quan
 def crew_in_collision(ME,SP,Y,F0,FI):
     mats={m for o in Y for m in o.data.materials if m}; rg=random.Random(9); sp=[(sg*(float(hull_section(y)[0])-.78),y,'r') for y in np.arange(-10,8,1.5) for sg in(-1,1)]+[(rg.uniform(-1.5,1.5),rg.uniform(-9.5,5),'d') for _ in range(16)]+[(x,8.1,'p') for x in(-1.9,-.6,.7,1.9)]
-    PH=[(1,F0+6,30),(F0+4,150,15),(146,184,11),(180,216,10),(212,NF+20,13)]; n=0
+    PH=[(1,F0+6,30),(F0+4,150,15),(146,184,11),(180,216,10),(212,FRAME_COUNT+20,13)]; n=0
     for k,(a,b,m_) in enumerate(PH):
         for x,y,w_ in rg.sample([q for q in sp if not(abs(q[0])<1.35 and abs(q[1]+1.2)<1.6)],min(m_,len(sp)-4)):
-            src=rg.choice([Y[0],Y[1],Y[2],Y[0],Y[4]] if k==0 else [Y[0],Y[0],Y[1],Y[4]]); o=bpy.data.objects.new('quan',src.data); col.objects.link(o); o.parent=ME; o.rotation_mode='QUATERNION'; z0=4.2 if w_=='p' else 1.63; yaw=(rg.uniform(-.5,.5)+(1.57 if x>1.5 else -1.57 if x<-1.5 else 0)*(.6 if k==0 else 1.)); yaw=yaw if w_!='r' or rg.random()<.75 else yaw+3.1; qz=Quaternion((0,0,1),yaw); a_=rg.uniform(.6,1.25); ph=rg.uniform(0,6); lag=rg.uniform(0,.12); sl=rg.uniform(.15,.5)
-            for f in (range(1,F0+8,2) if k==0 else range(a,min(b,NF)+1,8)):
-                t=(f-FI)/24-lag; e=(1-math.exp(-t/.09))*math.exp(-t/.42)*a_ if t>0 and k==0 else 0; ba=-.10*(1-math.exp(-t/.5))*math.exp(-t/1.1)*a_ if t>0 and k==0 else 0; hl=-SP[min(f,NF)-1][1][1]*.75; o.rotation_quaternion=Quaternion((0,1,0),hl)@Quaternion((1,0,0),.62*e+ba+.02*math.sin(f/15+ph))@qz; o.location=(x,y-(sl*(1-math.exp(-t/.25)) if t>0 and k==0 else 0),z0); o.keyframe_insert('rotation_quaternion',frame=f); o.keyframe_insert('location',frame=f)
-            for f,v in ((a-1,0 if a>1 else 1),(a+7,1),(b-7,1),(b+1,0 if b<NF else 1)): o.color=(1,1,1,v); o.keyframe_insert('color',frame=max(0,f))
-            for f,v in ((0,a>1),(a-1,False),(b+2,b<NF)): o.hide_render=bool(v); o.keyframe_insert('hide_render',frame=f)
+            src=rg.choice([Y[0],Y[1],Y[2],Y[0],Y[4]] if k==0 else [Y[0],Y[0],Y[1],Y[4]]); o=bpy.data.objects.new('quan',src.data); collection.objects.link(o); o.parent=ME; o.rotation_mode='QUATERNION'; z0=4.2 if w_=='p' else 1.63; yaw=(rg.uniform(-.5,.5)+(1.57 if x>1.5 else -1.57 if x<-1.5 else 0)*(.6 if k==0 else 1.)); yaw=yaw if w_!='r' or rg.random()<.75 else yaw+3.1; qz=Quaternion((0,0,1),yaw); a_=rg.uniform(.6,1.25); ph=rg.uniform(0,6); lag=rg.uniform(0,.12); sl=rg.uniform(.15,.5)
+            for f in (range(1,F0+8,2) if k==0 else range(a,min(b,FRAME_COUNT)+1,8)):
+                t=(f-FI)/24-lag; e=(1-math.exp(-t/.09))*math.exp(-t/.42)*a_ if t>0 and k==0 else 0; ba=-.10*(1-math.exp(-t/.5))*math.exp(-t/1.1)*a_ if t>0 and k==0 else 0; hl=-SP[min(f,FRAME_COUNT)-1][1][1]*.75; o.rotation_quaternion=Quaternion((0,1,0),hl)@Quaternion((1,0,0),.62*e+ba+.02*math.sin(f/15+ph))@qz; o.location=(x,y-(sl*(1-math.exp(-t/.25)) if t>0 and k==0 else 0),z0); o.keyframe_insert('rotation_quaternion',frame=f); o.keyframe_insert('location',frame=f)
+            for f,v in ((a-1,0 if a>1 else 1),(a+7,1),(b-7,1),(b+1,0 if b<FRAME_COUNT else 1)): o.color=(1,1,1,v); o.keyframe_insert('color',frame=max(0,f))
+            for f,v in ((0,a>1),(a-1,False),(b+2,b<FRAME_COUNT)): o.hide_render=bool(v); o.keyframe_insert('hide_render',frame=f)
             n+=1
     [add_murk_and_fog(m,alpha=True) for m in mats]; print('quan',n,flush=True)
 # ---- giot nuoc ban len khi va cham
 def splash(SP,FI,n=22000):
     rg=np.random.default_rng(21); (px,py,pz),(_,_,yw)=SP[FI+1]; ly=-13.4+np.abs(rg.normal(size=n))*2.3; sd=rg.choice((-1,1),n); lx=sd*(waterline(ly)+.05); ow=rg.uniform(.3,1.,n); v=np.stack([sd*ow*rg.uniform(.6,4.2,n),-rg.uniform(-.3,2.6,n)*np.exp(-(ly+13.4)/2.5),rg.uniform(1.4,8.2,n)*rg.uniform(.45,1.,n)*np.exp(-(ly+13.4)/3.6)],1); c_,s_=math.cos(yw),math.sin(yw); rot=lambda a,b: (c_*a-s_*b,s_*a+c_*b); X,Y=rot(lx,ly); VX,VY=rot(v[:,0],v[:,1]); me=bpy.data.meshes.new('giot'); me.from_pydata(np.stack([px+X,py+Y,np.full(n,WATER[FI]+.05)],1).tolist(),[],[])
-    me.attributes.new('vel','FLOAT_VECTOR','POINT').data.foreach_set('vector',np.stack([VX,VY,v[:,2]],1).astype('f4').ravel()); me.attributes.new('rad','FLOAT','POINT').data.foreach_set('value',(.006+.030*rg.random(n)**3.5).astype('f4')); me.attributes.new('t0','FLOAT','POINT').data.foreach_set('value',((FI-1)/24+rg.random(n)**1.6*.55).astype('f4')); o=bpy.data.objects.new('giot',me); col.objects.link(o)
+    me.attributes.new('vel','FLOAT_VECTOR','POINT').data.foreach_set('vector',np.stack([VX,VY,v[:,2]],1).astype('f4').ravel()); me.attributes.new('rad','FLOAT','POINT').data.foreach_set('value',(.006+.030*rg.random(n)**3.5).astype('f4')); me.attributes.new('t0','FLOAT','POINT').data.foreach_set('value',((FI-1)/24+rg.random(n)**1.6*.55).astype('f4')); o=bpy.data.objects.new('giot',me); collection.objects.link(o)
     g=bpy.data.node_groups.new('GIOT','GeometryNodeTree'); [g.interface.new_socket('Geometry',in_out=x,socket_type='NodeSocketGeometry') for x in('INPUT','OUTPUT')]; z=NB(g); N=g.nodes.new; Lk=g.links.new; gi=N('NodeGroupInput'); go=N('NodeGroupOutput')
     def at_(n,ty='FLOAT'): a=N('GeometryNodeInputNamedAttribute'); a.data_type=ty; a.inputs['Name'].default_value=n; return a.outputs[0]
     t=z.m('MAXIMUM',z.m('SUBTRACT',N('GeometryNodeInputSceneTime').outputs['Seconds'],at_('t0')),0.); ps=z.v('ADD',N('GeometryNodeInputPosition').outputs[0],z.v('ADD',z.v('SCALE',at_('vel','FLOAT_VECTOR'),k=t),z.com(0.,0.,z.m('MULTIPLY',z.m('MULTIPLY',t,t),-4.9)))); al_=z.m('MULTIPLY',z.m('GREATER_THAN',t,.001),z.m('GREATER_THAN',z.xyz(ps)[2],float(WATER[FI])-.05)); sp=N('GeometryNodeSetPosition'); Lk(gi.outputs[0],sp.inputs[0]); Lk(ps,sp.inputs['Position']); ic=N('GeometryNodeMeshIcoSphere'); ic.inputs['Subdivisions'].default_value=2; ic.inputs['Radius'].default_value=1.; ii=N('GeometryNodeInstanceOnPoints'); Lk(sp.outputs[0],ii.inputs['Points']); Lk(ic.outputs[0],ii.inputs['Instance']); Lk(z.m('MULTIPLY',at_('rad'),al_),ii.inputs['Scale']); sm=N('GeometryNodeSetMaterial'); Lk(ii.outputs[0],sm.inputs[0]); m,q,out=new_material('giot'); a=q.n('ShaderNodeBsdfPrincipled',{'Base Color':(.93,.95,.95),'Roughness':.18,'Transmission Weight':.0,'IOR':1.33}); m.node_tree.links.new(a.outputs[0],out); sm.inputs['Material'].default_value=m; Lk(sm.outputs[0],go.inputs[0]); o.modifiers.new('g','NODES').node_group=g; o.hide_render=True
@@ -110,8 +110,8 @@ def mangroves(az,half,n=7000,dmin=105.,dmax=2600.,sel=None,big=1.,rmin=240.):
                 for a in np.arange(6)*1.047+R2.uniform(0,1):      # chum la 6 chiec
                     d=np.array([math.cos(a),math.sin(a),R2.uniform(-.1,.7)]); d/=np.linalg.norm(d); q=np.cross(d,(0,0,1.)); q/=np.linalg.norm(q)+1e-9; l=R2.uniform(.13,.22); b=len(V)+len(L_v); L_v+=[c0,c0+d*l*.5+q*l*.24,c0+d*l,c0+d*l*.5-q*l*.24]; LF.append((b,b+1,b+2,b+3))
         me=bpy.data.meshes.new(f'duoc{k}'); me.from_pydata([tuple(v) for v in V+L_v],[],F+LF); me.materials.append(bk); me.materials.append(lf); me.polygons.foreach_set('material_index',np.r_[np.zeros(nb,int),np.ones(len(LF),int)].astype('i4')); PT.append(me)
-    n=int(n*float(A('tree','1'))); a=np.radians(R2.uniform(az-half,az+half,min(n*4,32000))); d=np.exp(R2.uniform(math.log(dmin),math.log(dmax),len(a))); x,y=cam0[0]+d*np.sin(a),cam0[1]+d*np.cos(a); X,Y=x[None].astype('f4'),y[None].astype('f4'); d0=np.hypot(X,Y); E,sd=G.fields(X,Y); g,s_=G.flat(X,Y,sd,d0); fo=G.forest(X,Y,g,s_,np.maximum(d0,rmin).astype('f4'))[0]; ok=(fo>R2.uniform(.2,.75,len(a)))&(E[0]<7)&(True if sel is None else sel(x,y)); x,y,g=x[ok][:n],y[ok][:n],g[0][ok][:n]
-    for i in range(len(x)): o=bpy.data.objects.new('duoc',PT[i%4]); o.location=(x[i],y[i],g[i]-.1); k=big*R2.choice((.62,.85,1.,1.2,1.65),p=(.18,.27,.27,.18,.10))*R2.uniform(.88,1.12)*(1+math.hypot(x[i]-cam0[0],y[i]-cam0[1])/2600*.5); o.scale=(k*1.15,k*1.15,k); o.rotation_euler=(0,0,R2.uniform(0,6.28)); col.objects.link(o)
+    n=int(n*float(option('tree','1'))); a=np.radians(R2.uniform(az-half,az+half,min(n*4,32000))); d=np.exp(R2.uniform(math.log(dmin),math.log(dmax),len(a))); x,y=cam0[0]+d*np.sin(a),cam0[1]+d*np.cos(a); X,Y=x[None].astype('f4'),y[None].astype('f4'); d0=np.hypot(X,Y); E,sd=land.fields(X,Y); g,s_=land.flat(X,Y,sd,d0); fo=land.forest(X,Y,g,s_,np.maximum(d0,rmin).astype('f4'))[0]; ok=(fo>R2.uniform(.2,.75,len(a)))&(E[0]<7)&(True if sel is None else sel(x,y)); x,y,g=x[ok][:n],y[ok][:n],g[0][ok][:n]
+    for i in range(len(x)): o=bpy.data.objects.new('duoc',PT[i%4]); o.location=(x[i],y[i],g[i]-.1); k=big*R2.choice((.62,.85,1.,1.2,1.65),p=(.18,.27,.27,.18,.10))*R2.uniform(.88,1.12)*(1+math.hypot(x[i]-cam0[0],y[i]-cam0[1])/2600*.5); o.scale=(k*1.15,k*1.15,k); o.rotation_euler=(0,0,R2.uniform(0,6.28)); collection.objects.link(o)
     print('duoc',len(x),flush=True)
 # ---- hat sang (MO)
 def motes(az,n=420,f0=1,z0_=None,d0=3.,d1=60.,hi=8.,cols=((1.,.55,.16),(1.,.30,.36)),k_=1.,fade=True):
@@ -120,8 +120,8 @@ def motes(az,n=420,f0=1,z0_=None,d0=3.,d1=60.,hi=8.,cols=((1.,.55,.16),(1.,.30,.
     for k,cl in enumerate(cols):
         bm=bmesh.new()
         for i in np.nonzero(np.arange(n)%len(cols)==k)[0]: bmesh.ops.create_icosphere(bm,subdivisions=1,radius=R2.uniform(.0014,.0040)*(1+d[i]*.04),matrix=Matrix.Translation(Vector((*p[i],z0[i]))))
-        me=bpy.data.meshes.new('hat'); bm.to_mesh(me); bm.free(); m,z,out=new_material(f'hat{k}'); WRAPPED.add(m.name); z.t.links.new(z.mxs(z.ss(z.grp(SCENE_VALUES)['low'],.75,1.) if fade else 1.,z.n('ShaderNodeBsdfTransparent').outputs[0],z.n('ShaderNodeEmission',{0:(*cl,1),1:3.2*k_}).outputs[0]),out); me.materials.append(m); o=bpy.data.objects.new('hat',me); col.objects.link(o); o.visible_shadow=o.visible_diffuse=False
-        for fr1,v in ((f0,(0,0,-.35)),(NF,(.10*(-1)**k,.06,.12))): o.location=v; o.keyframe_insert('location',frame=fr1)
+        me=bpy.data.meshes.new('hat'); bm.to_mesh(me); bm.free(); m,z,out=new_material(f'hat{k}'); WRAPPED.add(m.name); z.t.links.new(z.mxs(z.ss(z.grp(SCENE_VALUES)['low'],.75,1.) if fade else 1.,z.n('ShaderNodeBsdfTransparent').outputs[0],z.n('ShaderNodeEmission',{0:(*cl,1),1:3.2*k_}).outputs[0]),out); me.materials.append(m); o=bpy.data.objects.new('hat',me); collection.objects.link(o); o.visible_shadow=o.visible_diffuse=False
+        for fr1,v in ((f0,(0,0,-.35)),(FRAME_COUNT,(.10*(-1)**k,.06,.12))): o.location=v; o.keyframe_insert('location',frame=fr1)
         for fr1,v in ((0,f0>1),(f0,False)): o.hide_render=v; o.keyframe_insert('hide_render',frame=fr1)
 # ================= mat dat quanh may quay (luoi hinh quat, min dan ve gan)
 def ground(az,half=62.,ctr=None,dmax=13000.):
@@ -138,8 +138,8 @@ def ground(az,half=62.,ctr=None,dmax=13000.):
 # ================= tau Nguyen: ham doi, quan tren boong
 def deck_crew(c,pool,seed,n=24):
     rg=random.Random(seed*7+1); sp=[(sg*(float(hull_section(y)[0])-.78),y,1.63) for y in np.arange(-10,8,1.6) for sg in(-1,1)]+[(rg.uniform(-1.5,1.5),rg.uniform(-9.5,5),1.63) for _ in range(12)]+[(x,8.1,4.2) for x in(-1.9,.2,1.8)]
-    for x,y,z_ in rg.sample([q for q in sp if not(abs(q[0])<1.35 and abs(q[1]+1.2)<1.6)],n): C.inst(rg.choice([pool[0],pool[1],pool[2],pool[4],pool[0]]),(x,y,z_),(0,0,rg.uniform(-.5,.5)+(1.57 if x>1.5 else -1.57 if x<-1.5 else 0)*rg.choice((1,.4))))
-def place_collection(c,loc=(0,0,0),rot=(0,0,0),name='x'): o=bpy.data.objects.new(name,None); o.instance_type='COLLECTION'; o.instance_collection=c; o.location=loc; o.rotation_euler=rot; col.objects.link(o); return o
+    for x,y,z_ in rg.sample([q for q in sp if not(abs(q[0])<1.35 and abs(q[1]+1.2)<1.6)],n): core.inst(rg.choice([pool[0],pool[1],pool[2],pool[4],pool[0]]),(x,y,z_),(0,0,rg.uniform(-.5,.5)+(1.57 if x>1.5 else -1.57 if x<-1.5 else 0)*rg.choice((1,.4))))
+def place_collection(c,loc=(0,0,0),rot=(0,0,0),name='x'): o=bpy.data.objects.new(name,None); o.instance_type='COLLECTION'; o.instance_collection=c; o.location=loc; o.rotation_euler=rot; collection.objects.link(o); return o
 def fleet(T,PR,wakes=True,stranded=False,seed=5):
     """T: (x,y,huong,mau,toc do m/s). mac=True: mac can/mac coc, nghieng san. Tra ve cac tau."""
     rg=np.random.default_rng(seed); O=[]
@@ -147,52 +147,52 @@ def fleet(T,PR,wakes=True,stranded=False,seed=5):
         g=float(bed(x,y)[0]) if not AT_SEA else -9.
         if g>(-.9 if stranded else -1.1): print('tau',round(x),round(y),'tren bai',round(g,1)); continue
         o=place_collection(PR[pr],name='tau'); h=heading_vector(hd); ph=rg.uniform(0,6,3); hs=rg.choice((-1,1))*rg.uniform(8,16); rest=g+1.85-.30; O.append(o)
-        for f in range(1,NF+4,3):
-            w=WATER[min(f,NF)-1]; sw=.25 if stranded else 1.; ag=(1.2+.3*math.sin(ph[0])) if stranded else max(0,rest-w); z_=max(w+(.22 if stranded else 0),rest); s_=v*(f-1)/24; o.location=(x+h[0]*s_,y+h[1]*s_,z_+.07*sw*math.sin(f/14+ph[2])); o.rotation_euler=(rad(.8)*sw*math.sin(f/16+ph[0])+(rad(1.5)*math.sin(ph[1]) if stranded else 0),rad(1.5)*sw*math.sin(f/20+ph[1])+rad(hs)*float(G.sst(ag,0,1.5)),rad(180-hd)); keyframe(o,'location',f); keyframe(o,'rotation_euler',f)
+        for f in range(1,FRAME_COUNT+4,3):
+            w=WATER[min(f,FRAME_COUNT)-1]; sw=.25 if stranded else 1.; ag=(1.2+.3*math.sin(ph[0])) if stranded else max(0,rest-w); z_=max(w+(.22 if stranded else 0),rest); s_=v*(f-1)/24; o.location=(x+h[0]*s_,y+h[1]*s_,z_+.07*sw*math.sin(f/14+ph[2])); o.rotation_euler=(radians(.8)*sw*math.sin(f/16+ph[0])+(radians(1.5)*math.sin(ph[1]) if stranded else 0),radians(1.5)*sw*math.sin(f/20+ph[1])+radians(hs)*float(land.sst(ag,0,1.5)),radians(180-hd)); keyframe(o,'location',f); keyframe(o,'rotation_euler',f)
         if wakes and v>.3: wake(o,44,15,-10.5,.85*min(1,v/3))
     print('tau',len(O),flush=True); return O
 STRANDED=[(112,263,62,1),(178,300,95,2),(236,270,75,0),(300,291,110,1),(395,258,60,2),(470,304,120,0),(620,275,100,1),(760,266,90,2),(860,287,130,0),(1010,297,150,1),(1150,272,120,2),(700,252,80,0),(205,248,70,2),(330,240,40,1),(150,281,130,2),(540,290,85,1),(430,276,140,2),(910,258,100,1)]
 def stranded_ships(k=len(STRANDED)): return [(*(np.array([-63.7,13.5])+d*heading_vector(a)),hd,pr,0) for d,a,hd,pr in STRANDED[:k]]
-HULL_HEADING=70.; BOW=at(92.,1.); HULL_AHEAD=heading_vector(HULL_HEADING); HEEL=-13.
-def stuck_pose(f): c=BOW+HULL_AHEAD*1.15-HULL_AHEAD*13.5; return np.array([c[0],c[1],.60+.01*math.sin(f/30)]),(-.018,rad(HEEL-2.2)+.004*math.sin(f/23.),rad(180-HULL_HEADING-5.5)+.0)
+HULL_HEADING=70.; HULL_BOW=field_point(92.,1.); HULL_AHEAD=heading_vector(HULL_HEADING); HEEL=-13.
+def stuck_pose(f): c=HULL_BOW+HULL_AHEAD*1.15-HULL_AHEAD*13.5; return np.array([c[0],c[1],.60+.01*math.sin(f/30)]),(-.018,radians(HEEL-2.2)+.004*math.sin(f/23.),radians(180-HULL_HEADING-5.5)+.0)
 def main_ship(c,SP,flap=True):
     o=place_collection(c,name='tau_chinh')
     for f,(p,q) in zip(FRAMES,SP): keyframe(o,'location',f,p); keyframe(o,'rotation_euler',f,q)
     if flap: flutter(c)
     return o
 def flutter(c,key_=('sail','flag')):      # buom, co lay dong theo gio
-    tx=bpy.data.textures.new('gio','CLOUDS'); tx.noise_scale=2.4; ge=bpy.data.objects.new('gio',None); col.objects.link(ge)
-    for f in range(1,NF+1,4): keyframe(ge,'location',f,(f*.055+1.2*float(HOURS[f-1]-HOURS[0]),0,-f*.03))
+    tx=bpy.data.textures.new('gio','CLOUDS'); tx.noise_scale=2.4; ge=bpy.data.objects.new('gio',None); collection.objects.link(ge)
+    for f in range(1,FRAME_COUNT+1,4): keyframe(ge,'location',f,(f*.055+1.2*float(HOURS[f-1]-HOURS[0]),0,-f*.03))
     for o in c.objects:
         if o.name.startswith(key_): q=o.modifiers.new('gio','DISPLACE'); q.texture=tx; q.texture_coords='OBJECT'; q.texture_coords_object=ge; q.strength=.42 if 'fl' in o.name else .20; q.mid_level=.5; o.modifiers.move(len(o.modifiers)-1,0)
 def crew_fight(par,Y,n=26,roll=0.,seed=3,mix=(2,2,1,3,4,1,2),y0=-10.5):      # quan tren tau mac coc: ban, do, nga
     rg=random.Random(seed); sp=[(sg*(float(hull_section(y)[0])-.78),y,1.63) for y in np.arange(y0,8,1.35) for sg in(-1,-1,1)]+[(rg.uniform(-1.5,1.5),rg.uniform(-9.5,5),1.63) for _ in range(14)]+[(x,8.1,4.2) for x in(-1.9,-.5,.7,1.9)]
     for x,y,z_ in rg.sample([q for q in sp if not(abs(q[0])<1.35 and abs(q[1]+1.2)<1.6)],n):
-        k=rg.choice(mix); o=bpy.data.objects.new('quan',Y[k].data); col.objects.link(o); o.parent=par; o.rotation_mode='QUATERNION'; o.location=(x+rg.uniform(-.15,.15),y+rg.uniform(-.25,.25),z_); yaw=(1.57 if x>1.5 else -1.57 if x<-1.5 else 0)+rg.uniform(-.5,.5); ph=rg.uniform(0,6); a=rg.uniform(.03,.09)*(2 if k==3 else 1); w_=rg.uniform(9,17)
-        for f in range(1,NF+6,5): o.rotation_quaternion=Quaternion((0,1,0),-roll*.75)@Quaternion((1,0,0),a*math.sin(f/w_+ph))@Quaternion((0,1,0),a*.7*math.sin(f/w_*.7+ph*2))@Quaternion((0,0,1),yaw); keyframe(o,'rotation_quaternion',f)
+        k=rg.choice(mix); o=bpy.data.objects.new('quan',Y[k].data); collection.objects.link(o); o.parent=par; o.rotation_mode='QUATERNION'; o.location=(x+rg.uniform(-.15,.15),y+rg.uniform(-.25,.25),z_); yaw=(1.57 if x>1.5 else -1.57 if x<-1.5 else 0)+rg.uniform(-.5,.5); ph=rg.uniform(0,6); a=rg.uniform(.03,.09)*(2 if k==3 else 1); w_=rg.uniform(9,17)
+        for f in range(1,FRAME_COUNT+6,5): o.rotation_quaternion=Quaternion((0,1,0),-roll*.75)@Quaternion((1,0,0),a*math.sin(f/w_+ph))@Quaternion((0,1,0),a*.7*math.sin(f/w_*.7+ph*2))@Quaternion((0,0,1),yaw); keyframe(o,'rotation_quaternion',f)
 # ================= thuyen cheo Dai Viet
 def quiet_fighters():
     """Người đứng im, giáo dựng thẳng: cho cảnh nằm chờ, không ai giơ gươm hay giương cung."""
-    with C.into('vsrc'): return [o for o in Q_.load_soldiers('fighter') if o.name=='fighter7']+Q_.load_soldiers('parade')
+    with core.into('vsrc'): return [o for o in soldiers.load_soldiers('fighter') if o.name=='fighter7']+soldiers.load_soldiers('parade')
 def viet_protos(r,v,n=3,flag=True,fight=True):
     O=[]
     for k in range(n):
-        with C.into(f'thuyen{k}') as c: B.viet_boat(r,v if fight else None,seed=k+1,frames=NF,flag=flag)
+        with core.into(f'thuyen{k}') as c: boats.viet_boat(r,v if fight else None,seed=k+1,frames=FRAME_COUNT,flag=flag)
         for o in c.objects:
             if o.type=='MESH' and o.data in [q.data for q in r]:      # nguoi cheo do nguoi theo nhip cheo
                 y=o.location.y; tt=(y+7.5)/15; b=1.05*(1 if tt<.6 else 1-.7*((tt-.6)/.4)**2)*min(1,.10+.90*math.sin(min(1,tt/.45)*math.pi/2)); o.location.x*=min(1,max(.30,(b-.42)/.5)); o.location.z+=.10*(1-min(1,(b-.42)/.5))
-                for f in range(1,NF+8,6): o.rotation_euler.x=.17*math.sin(f/44*math.tau+.4); keyframe(o,'rotation_euler',f)
+                for f in range(1,FRAME_COUNT+8,6): o.rotation_euler.x=.17*math.sin(f/44*math.tau+.4); keyframe(o,'rotation_euler',f)
         flutter(c,('vfl',)); O.append(c)
     yellow_flags(); return O
 def yellow_flags():
     m=bpy.data.materials.get('vflag')
     if m and 'sang' not in m: m['sang']=1; z=NB(m.node_tree); b=m.node_tree.nodes['Principled BSDF']; o_=next(n for n in m.node_tree.nodes if n.type=='OUTPUT_MATERIAL'); c_=z.img(TEXTURES+'rough_linen_diff.jpg',z.v('SCALE',z.n('ShaderNodeTexCoord').outputs['Object'],k=1.),box=.3); c_=z.mix(1.,c_,(2.0,1.05,.20),'MULTIPLY'); m.node_tree.links.new(z.mxs(.5,z.n('ShaderNodeBsdfDiffuse',{0:c_}).outputs[0],z.n('ShaderNodeBsdfTranslucent',{0:c_}).outputs[0]),o_.inputs[0])
-def boats(L,VB,wakes=True,seed=1):
+def crewed_boats(L,VB,wakes=True,seed=1):
     """L: danh sach duong di [(khung,x,y),...]; thuyen tu quay mui theo duong."""
     O=[]; rg=random.Random(seed)
     for i,K_ in enumerate(L):
-        f_=[k[0] for k in K_]; X=np.array([k[1:3] for k in K_],float); g=PCH(f_,X,axis=0) if len(K_)>2 else (lambda a,b,X=X: (lambda x: X[0]+(X[1]-X[0])*((np.asarray(x)-a)/(b-a))[...,None]))(f_[0],f_[-1]); o=place_collection(VB[i%len(VB)],name='thuyen'); ph=rg.uniform(0,6); fs=np.arange(1,NF+4,3); q=g(fs.astype(float)); d=np.gradient(q,axis=0)*8; sp=np.hypot(*d.T); hd=np.unwrap(np.arctan2(d[:,1],d[:,0]))+math.pi/2; hd=np.where(sp<.15,hd[np.argmax(sp)],hd)
-        for f,p,a in zip(fs,q,hd): sway=.05*math.sin(f/44*math.tau+ph); o.location=(p[0],p[1],WATER[min(f,NF)-1]+.035*math.sin(f/13+ph)); o.rotation_euler=(.018*math.sin(f/44*math.tau+ph),.028*math.sin(f/19+ph*2),a); keyframe(o,'location',f); keyframe(o,'rotation_euler',f)
+        f_=[k[0] for k in K_]; X=np.array([k[1:3] for k in K_],float); g=pchip(f_,X,axis=0) if len(K_)>2 else (lambda a,b,X=X: (lambda x: X[0]+(X[1]-X[0])*((np.asarray(x)-a)/(b-a))[...,None]))(f_[0],f_[-1]); o=place_collection(VB[i%len(VB)],name='thuyen'); ph=rg.uniform(0,6); fs=np.arange(1,FRAME_COUNT+4,3); q=g(fs.astype(float)); d=np.gradient(q,axis=0)*8; sp=np.hypot(*d.T); hd=np.unwrap(np.arctan2(d[:,1],d[:,0]))+math.pi/2; hd=np.where(sp<.15,hd[np.argmax(sp)],hd)
+        for f,p,a in zip(fs,q,hd): sway=.05*math.sin(f/44*math.tau+ph); o.location=(p[0],p[1],WATER[min(f,FRAME_COUNT)-1]+.035*math.sin(f/13+ph)); o.rotation_euler=(.018*math.sin(f/44*math.tau+ph),.028*math.sin(f/19+ph*2),a); keyframe(o,'location',f); keyframe(o,'rotation_euler',f)
         if wakes and sp.mean()>.5: wake(o,20,5.2,-6.2,.8*min(1,sp.mean()/3))
         O.append(o)
     print('thuyen',len(O),flush=True); return O
@@ -211,11 +211,11 @@ def wake(o,L,Wd,y0,a):      # vet nuoc trang sau thuyen, gan theo thuyen
 # ================= ten: duong dan cong that, ghim lai noi roi neu trung go
 def volley(n,src,dst,f0,f1,v=34.,stick=1.,seed=1,big=1.15):
     """src(rg,n), dst(rg,n) -> (n,3). Ban rai rac tu khung f0 den f1."""
-    rg=np.random.default_rng(seed); p0,p1=src(rg,n),dst(rg,n); T=np.linalg.norm(p1-p0,axis=1)/v*rg.uniform(.92,1.12,n); vel=(p1-p0)/T[:,None]; vel[:,2]+=4.9*T; t0=(f0+rg.random(n)*(f1-f0)-1)/24; me=bpy.data.meshes.new('ten'); me.from_pydata(p0.tolist(),[],[]); [me.attributes.new(k,'FLOAT','POINT').data.foreach_set('value',np.asarray(q,'f4')) for k,q in(('t0',t0),('T',T),('dinh',rg.random(n)<stick))]; me.attributes.new('vel','FLOAT_VECTOR','POINT').data.foreach_set('vector',vel.astype('f4').ravel()); o=bpy.data.objects.new('ten',me); col.objects.link(o); g=bpy.data.node_groups.get('TEN')
+    rg=np.random.default_rng(seed); p0,p1=src(rg,n),dst(rg,n); T=np.linalg.norm(p1-p0,axis=1)/v*rg.uniform(.92,1.12,n); vel=(p1-p0)/T[:,None]; vel[:,2]+=4.9*T; t0=(f0+rg.random(n)*(f1-f0)-1)/24; me=bpy.data.meshes.new('ten'); me.from_pydata(p0.tolist(),[],[]); [me.attributes.new(k,'FLOAT','POINT').data.foreach_set('value',np.asarray(q,'f4')) for k,q in(('t0',t0),('T',T),('dinh',rg.random(n)<stick))]; me.attributes.new('vel','FLOAT_VECTOR','POINT').data.foreach_set('vector',vel.astype('f4').ravel()); o=bpy.data.objects.new('ten',me); collection.objects.link(o); g=bpy.data.node_groups.get('TEN')
     if not g:
-        with C.into('mten') as c:
-            w_=P.flat_mat('than_ten',(.42,.26,.12),.5); a=[B.beam((0,0,-.45),(0,0,.42),.0085,w_,5),B.beam((0,0,.42),(0,0,.52),.013,P.flat_mat('steel',(.3,.3,.3),.3,.9),4,.001)]; fe=P.flat_mat('long_ten',(.75,.66,.55),.8)
-            for i in range(3): b=i*2.094; a.append(P.mesh_obj('long',[(0,0,-.44),(.045*math.cos(b),.045*math.sin(b),-.45),(.040*math.cos(b),.040*math.sin(b),-.28),(0,0,-.23)],[(0,1,2,3)],fe,False))
+        with core.into('mten') as c:
+            w_=people.flat_mat('than_ten',(.42,.26,.12),.5); a=[boats.beam((0,0,-.45),(0,0,.42),.0085,w_,5),boats.beam((0,0,.42),(0,0,.52),.013,people.flat_mat('steel',(.3,.3,.3),.3,.9),4,.001)]; fe=people.flat_mat('long_ten',(.75,.66,.55),.8)
+            for i in range(3): b=i*2.094; a.append(people.mesh_obj('long',[(0,0,-.44),(.045*math.cos(b),.045*math.sin(b),-.45),(.040*math.cos(b),.040*math.sin(b),-.28),(0,0,-.23)],[(0,1,2,3)],fe,False))
             bpy.ops.object.select_all(action='DESELECT'); [x.select_set(True) for x in a]; bpy.context.view_layer.objects.active=a[0]; bpy.ops.object.join(); src_=a[0]
         g=bpy.data.node_groups.new('TEN','GeometryNodeTree'); [g.interface.new_socket('Geometry',in_out=x,socket_type='NodeSocketGeometry') for x in('INPUT','OUTPUT')]; z=NB(g); N=g.nodes.new; Lk=g.links.new; gi=N('NodeGroupInput'); go=N('NodeGroupOutput')
         def at_(n,ty='FLOAT'): a=N('GeometryNodeInputNamedAttribute'); a.data_type=ty; a.inputs['Name'].default_value=n; return a.outputs[0]
@@ -232,7 +232,7 @@ def river_surface(az,half=66.,ctr=None,hulls=(),wind=4.2,wave=.17,calm=None,stk=
     """hulls: [(vat, 'tau'|'thuyen', toc do 0..1 theo khung, va cham 0..1 theo khung hoac None)]"""
     az=facing(az); cx,cy=ctr if ctr is not None and VIEW is None else fan_apex(az); aa=np.radians(np.linspace(az-half,az+half,int(1100*QUALITY))); d1=np.r_[.05,np.exp(np.linspace(math.log(.25),math.log(dmax),int(1150*QUALITY)))]; D,Az=np.meshgrid(d1,aa,indexing='ij'); V=np.stack([cx+D*np.sin(Az),cy+D*np.cos(Az),0*D],-1).reshape(-1,3); m,z,out=new_material('nuoc'); o=mesh('nuoc',V,grid_faces(len(d1),len(aa))[:,::-1],m); o.data.attributes.new('dd','FLOAT','POINT').data.foreach_set('value',D.astype('f4').ravel())
     for f,w in zip(FRAMES,WATER): keyframe(o,'location',f) if 0 else (setattr(o,'location',(0,0,w)),o.keyframe_insert('location',index=2,frame=int(f)))
-    oc=o.modifiers.new('song','OCEAN'); oc.geometry_mode='DISPLACE'; oc.spatial_size=36; oc.resolution=oc.viewport_resolution=16; oc.wind_velocity=wind; oc.choppiness=.9; oc.wave_alignment=.25; oc.wave_direction=rad(200); oc.damping=.3; oc.depth=4; oc.wave_scale_min=.02; oc.random_seed=4; T=0.
+    oc=o.modifiers.new('song','OCEAN'); oc.geometry_mode='DISPLACE'; oc.spatial_size=36; oc.resolution=oc.viewport_resolution=16; oc.wind_velocity=wind; oc.choppiness=.9; oc.wave_alignment=.25; oc.wave_direction=radians(200); oc.damping=.3; oc.depth=4; oc.wave_scale_min=.02; oc.random_seed=4; T=0.
     for i,f in enumerate(FRAMES): T+=(1+1.6*TIME_RATE[i])/24*.9; oc.time=T; oc.keyframe_insert('time',frame=int(f)); oc.wave_scale=wave*(1-.80*TIME_RATE[i]**.5)*(1-.45*LOW_SUN[i]); oc.keyframe_insert('wave_scale',frame=int(f))
     g=bpy.data.node_groups.new('NUOC','GeometryNodeTree'); [g.interface.new_socket('Geometry',in_out=x,socket_type='NodeSocketGeometry') for x in('INPUT','OUTPUT')]; z=NB(g); N=g.nodes.new; Lk=g.links.new; gi=N('NodeGroupInput'); go=N('NodeGroupOutput'); pos=N('GeometryNodeInputPosition').outputs[0]; xy=z.xyz(pos); fl_=z.com(xy[0],xy[1],0.); M=z.m
     def attr(n): a=N('GeometryNodeInputNamedAttribute'); a.data_type='FLOAT'; a.inputs['Name'].default_value=n; return a.outputs[0]
@@ -249,12 +249,12 @@ def river_surface(az,half=66.,ctr=None,hulls=(),wind=4.2,wave=.17,calm=None,stk=
         if hit is not None: h0,rr=hit; im=val(h0); rq=M('SUBTRACT',dh,val(rr)); rg_=M('MULTIPLY',E(M('MULTIPLY',rq,rq),-2.2),M('SQRT',im)); up=M('ADD',up,M('ADD',M('MULTIPLY',im,M('MULTIPLY',E(dh,-1.1),.5)),M('MULTIPLY',rg_,.26))); fm=M('ADD',fm,M('ADD',M('MULTIPLY',im,E(dh,-.55)),M('MULTIPLY',rg_,.7)))
     fs_=0.
     if stk and STAKE_TIPS:
-        pts=bpy.data.meshes.new('dinh_coc'); q=np.array(STAKE_TIPS); pts.from_pydata([(a,b,0) for a,b,_ in STAKE_TIPS],[],[]); pts.attributes.new('top','FLOAT','POINT').data.foreach_set('value',q[:,2].astype('f4')); po=bpy.data.objects.new('dinh_coc',pts); col.objects.link(po); po.hide_render=True; sn=N('GeometryNodeSampleNearest'); sn.domain='POINT'; op=N('GeometryNodeObjectInfo'); op.transform_space='ORIGINAL'; op.inputs[0].default_value=po; Lk(op.outputs['Geometry'],sn.inputs[0]); Lk(fl_,sn.inputs['Sample Position'])
+        pts=bpy.data.meshes.new('dinh_coc'); q=np.array(STAKE_TIPS); pts.from_pydata([(a,b,0) for a,b,_ in STAKE_TIPS],[],[]); pts.attributes.new('top','FLOAT','POINT').data.foreach_set('value',q[:,2].astype('f4')); po=bpy.data.objects.new('dinh_coc',pts); collection.objects.link(po); po.hide_render=True; sn=N('GeometryNodeSampleNearest'); sn.domain='POINT'; op=N('GeometryNodeObjectInfo'); op.transform_space='ORIGINAL'; op.inputs[0].default_value=po; Lk(op.outputs['Geometry'],sn.inputs[0]); Lk(fl_,sn.inputs['Sample Position'])
         def samp(ty,v): q=N('GeometryNodeSampleIndex'); q.data_type=ty; q.domain='POINT'; Lk(op.outputs['Geometry'],q.inputs[0]); Lk(v,q.inputs['Value']); Lk(sn.outputs[0],q.inputs['Index']); return q.outputs[0]
         ds=z.v('DISTANCE',samp('FLOAT_VECTOR',N('GeometryNodeInputPosition').outputs[0]),fl_); fs_=M('MULTIPLY',z.ss(ds,.44,.14),z.ss(M('SUBTRACT',samp('FLOAT',attr('top')),val(WATER)),-.38,-.02)); fm=M('ADD',fm,M('MULTIPLY',fs_,.26))
     fade=z.ss(attr('dd'),fd[0],fd[1]); sp_=N('GeometryNodeSetPosition'); Lk(gi.outputs[0],sp_.inputs[0]); Lk(z.com(xy[0],xy[1],M('ADD',M('MULTIPLY',xy[2],fade),M('ADD',up,M('MULTIPLY',fs_,.018)))),sp_.inputs['Position']); st1=N('GeometryNodeStoreNamedAttribute'); st1.data_type='FLOAT'; st1.domain='POINT'; st1.inputs['Name'].default_value='bot'; Lk(sp_.outputs[0],st1.inputs[0]); z.set(st1.inputs['Value'],fm); Lk(st1.outputs[0],go.inputs[0]); o.modifiers.new('n','NODES').node_group=g
     z=NB(m.node_tree); t=z.grp(SCENE_VALUES); p=z.n('ShaderNodeNewGeometry').outputs['Position']; dc=z.n('ShaderNodeLightPath').outputs['Ray Length']; tw=z.n('ShaderNodeValue')
-    for f in (1,NF): tw.outputs[0].default_value=f*.045; tw.outputs[0].keyframe_insert('default_value',frame=f)
-    C.linear(m.node_tree); cal=z.m('MULTIPLY',z.m('SUBTRACT',1.,z.m('MULTIPLY',t['rate'],.75)),1. if calm is None else calm); h_=z.m('ADD',z.m('MULTIPLY',z.noi(z.v('MULTIPLY',p,(1.,1.5,1.)),3.4,4.,.55,w=tw.outputs[0]).outputs[0],.030),z.m('MULTIPLY',z.noi(z.v('MULTIPLY',p,(.6,1.,1.)),.45,3.,.5,w=tw.outputs[0]).outputs[0],z.m('MULTIPLY',z.ss(dc,20.,120.),.20))); bp=z.n('ShaderNodeBump',{'Strength':1.,'Distance':1.,'Height':z.m('MULTIPLY',h_,z.m('MULTIPLY',cal,z.ss(dc,60.,2500.,1.,.35)))}).outputs[0]
-    fr=z.n('ShaderNodeFresnel',{'IOR':1.33,'Normal':bp}).outputs[0]; gl=z.n('ShaderNodeBsdfGlossy',{'Roughness':z.ss(dc,20.,900.,.035,.22),'Normal':bp}); reds=[tuple(1+(v-1)*min(1.,REDNESS*1.12) for v in q) for q in((.255,.040,.034),(.45,.165,.145),(.070,.011,.010),(.22,.068,.060))]; far=z.ss(dc,12.,260.); z.set(gl.inputs['Color'],z.mix(z.ss(z.noi(p,.13,5.,.58,1.3).outputs[0],.40,.62),z.mix(far,reds[0],reds[1]),z.mix(far,reds[2],reds[3])) if REDNESS else (1.,1.,1.,1.));      # nuoc do sam, vet loang dam nhat
+    for f in (1,FRAME_COUNT): tw.outputs[0].default_value=f*.045; tw.outputs[0].keyframe_insert('default_value',frame=f)
+    core.linear(m.node_tree); cal=z.m('MULTIPLY',z.m('SUBTRACT',1.,z.m('MULTIPLY',t['rate'],.75)),1. if calm is None else calm); h_=z.m('ADD',z.m('MULTIPLY',z.noi(z.v('MULTIPLY',p,(1.,1.5,1.)),3.4,4.,.55,w=tw.outputs[0]).outputs[0],.030),z.m('MULTIPLY',z.noi(z.v('MULTIPLY',p,(.6,1.,1.)),.45,3.,.5,w=tw.outputs[0]).outputs[0],z.m('MULTIPLY',z.ss(dc,20.,120.),.20))); bp=z.n('ShaderNodeBump',{'Strength':1.,'Distance':1.,'Height':z.m('MULTIPLY',h_,z.m('MULTIPLY',cal,z.ss(dc,60.,2500.,1.,.35)))}).outputs[0]
+    fr=z.n('ShaderNodeFresnel',{'IOR':1.33,'Normal':bp}).outputs[0]; gl=z.n('ShaderNodeBsdfGlossy',{'Roughness':z.ss(dc,20.,900.,.035,.22),'Normal':bp}); reds=[tuple(1+(v-1)*min(1.,REDNESS*1.12) for v in q) for q in((.215,.046,.040),(.42,.21,.185),(.095,.020,.018),(.27,.115,.100))]; far=z.ss(dc,12.,260.); sheen=z.m('MULTIPLY',z.ss(z.noi(z.v('MULTIPLY',p,(1.,.26,1.)),.34,6.,.62,.5).outputs[0],.32,.78),z.m('MULTIPLY_ADD',far,.20,.42)) if REDNESS else None; z.set(gl.inputs['Color'],z.mix(sheen,z.mix(z.ss(z.noi(z.v('MULTIPLY',p,(1.,.45,1.)),.13,5.,.58,.9).outputs[0],.34,.68),z.mix(far,reds[0],reds[1]),z.mix(far,reds[2],reds[3])),(.88,.84,.80)) if REDNESS else (1.,1.,1.,1.));      # nuoc do sam, vet loang dam nhat; sheen: nhung vat mat nuoc con phan chieu troi, khong nhuom do
     sh=z.mxs(fr,z.n('ShaderNodeBsdfTransparent',{0:(.75,1.,.88) if UNDERWATER else (1.,1.,1.)}).outputs[0],gl.outputs[0]); fo=z.n('ShaderNodeAttribute',attribute_name='bot').outputs['Fac']; ps=z.v('ADD',p,z.v('SCALE',z.v('SUBTRACT',z.noi(p,.8,3.).outputs['Color'],(.5,.5,.5)),k=.9)); vo=z.n('ShaderNodeTexVoronoi',{'Vector':ps,'Scale':2.6,'Randomness':1.},feature='DISTANCE_TO_EDGE').outputs['Distance']; vo2=z.n('ShaderNodeTexVoronoi',{'Vector':ps,'Scale':8.5},feature='DISTANCE_TO_EDGE').outputs['Distance']; nn=z.noi(p,1.7,8.,.68).outputs[0]; la=z.m('ADD',z.ss(vo,.22,.0),z.m('MULTIPLY',z.ss(vo2,.20,0.),.6)); ff=z.ss(z.m('ADD',z.m('MULTIPLY',fo,.80),z.m('MULTIPLY',z.m('SUBTRACT',z.m('ADD',nn,z.m('MULTIPLY',la,.34)),.78),1.5)),.16,.80); ff=z.m('MULTIPLY',ff,z.ss(fo,.02,.22)); fd_=z.n('ShaderNodeBsdfDiffuse',{0:(.80-.35*REDNESS,.76-.58*REDNESS,.72-.56*REDNESS)}); sh=z.mxs(z.m('MULTIPLY',ff,.92),sh,fd_.outputs[0]); m.node_tree.links.new(sh,out); add_murk_and_fog(m,murk=False); o.visible_shadow=False; o.visible_diffuse=False; print('nuoc',len(V),flush=True); return o

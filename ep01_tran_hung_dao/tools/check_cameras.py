@@ -2,7 +2,8 @@
 
     python check_cameras.py [nguồn ...] [--step 12] [--reuse]
 
-Mỗi góc ra một dòng, chỉ tính những khung có mặt trong phim. --reuse đọc lại số đo cũ trong render/meta.
+Mỗi góc ra một dòng, chỉ tính những khung có mặt trong phim. --reuse chỉ đọc số đo có sẵn trong render/meta
+(preview_motion.py ghi luôn khi dựng) và không bao giờ mở Blender: chạy được trong lúc máy đang bận dựng.
 Cách đo và ngưỡng: .claude/skills/nolan-epic-style/scripts/check_camera.py. Cảnh lịch sử cố ý đứng sát người
 và để hậu cảnh mềm, nên ở đây chỉ báo ba lỗi làm người xem chóng mặt: nhòe, lia nhanh, nghiêng.
 Cú máy nào dùng quá khung cuối của cảnh thì báo ĐỨNG HÌNH: hết hoạt cảnh, người và nước đứng yên."""
@@ -61,8 +62,12 @@ if __name__ == "__main__":
     a.add_argument("--step", type=int, default=12)
     a.add_argument("--reuse", action="store_true")
     a = a.parse_args()
+    unmeasured = []
     for source in a.sources or [s for s in storyboard.needed(storyboard.SHOTS) if s not in OTHER]:
-        if not (a.reuse and os.path.exists(measured(source))):
+        if a.reuse and not os.path.exists(measured(source)):
+            unmeasured.append(source)
+            continue
+        if not a.reuse:
             measure(source, a.step)
         if not os.path.exists(measured(source)):
             print(f"{source:26s} KHÔNG ĐO ĐƯỢC, xem render/log/{source}_camera.txt", flush=True)
@@ -78,3 +83,5 @@ if __name__ == "__main__":
             found = [f"{name} {sum(name in e for e in errors)}/{len(rows)}" for name in DIZZY if any(name in e for e in errors)]
             print(f"{source:26s} {first:4d}-{end - 1:<4d} nhòe {max(r['nhoe'] for r in rows):4.1f} px  nghiêng {max(abs(r['roll']) for r in rows):4.1f}°"
                   f"  {max(r['v'] for r in rows):5.1f} m/s  gần nhất {min(r['gan'] for r in rows):5.2f} m  {', '.join(found) or 'ổn'}", flush=True)
+    if unmeasured:
+        print("chưa có số đo:", ", ".join(unmeasured))
