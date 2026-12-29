@@ -38,7 +38,7 @@ def add_murk_and_fog(m,murk=True,alpha=False,fog=True):      # boc mot vat lieu 
     if not o or not o.inputs[0].is_linked: return
     sh=o.inputs[0].links[0].from_socket; z=NB(t); g=z.n('ShaderNodeNewGeometry').outputs; lp=z.n('ShaderNodeLightPath').outputs
     if murk and not UNDERWATER: dp=z.m('MAXIMUM',z.m('SUBTRACT',z.grp(SCENE_VALUES)['W'],z.xyz(g['Position'])[2]),0.); sh=z.mxs(z.m('SUBTRACT',1.,z.m('EXPONENT',z.m('MULTIPLY',dp,-3.6))),sh,z.n('ShaderNodeBsdfDiffuse',{0:silt_color(z),'Normal':(0,0,1)}).outputs[0])
-    if fog: a=z.grp(FOG,z.v('SCALE',g['Incoming'],k=-1.),lp['Ray Length']); sh=z.mxs(z.m('MULTIPLY',a[1],lp['Is Camera Ray']),sh,z.n('ShaderNodeEmission',{0:a[0],1:1.}).outputs[0])
+    if fog: a=z.grp(FOG,z.v('SCALE',g['Incoming'],k=-1.),lp['Ray Length']); sh=z.mxs(z.m('MULTIPLY',a[1],z.m('MAXIMUM',lp['Is Camera Ray'],lp['Is Glossy Ray'])),sh,z.n('ShaderNodeEmission',{0:a[0],1:1.}).outputs[0])      # bong in duoi nuoc cung phai mo dan theo suong, khong thi rung xa in xuong mot dai xanh
     if alpha: sh=z.mxs(z.n('ShaderNodeObjectInfo').outputs['Alpha'],z.n('ShaderNodeBsdfTransparent').outputs[0],sh)
     t.links.new(sh,o.inputs[0])
 def mesh(name,V,F,m,uv=None,smooth=True):

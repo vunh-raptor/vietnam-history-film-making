@@ -66,6 +66,7 @@ Ngày:
 - Người và tượng lộ diện theo ba nhịp: dáng đen trước nguồn sáng → viền nắng ở vai, mũ → mặt, khi máy vòng qua.
 - Ánh phụ chỉ vừa đủ thấy mắt. Mặt tối hơn trời hai đến ba khẩu là bình thường.
 - Sương, khói, bụi nước để tách lớp gần, giữa, xa; màu của nó lấy từ chính tấm trời.
+- Sương tan để lộ ra vật khổng lồ (`lift_fog` trong `natural_look.py`): mở bằng khung gần như trắng, chỉ một người ở gần, giữ nửa giây rồi mới tan. Sương dày phải che cả mây trên đầu lẫn bóng in dưới nước, sót một trong hai là lộ.
 
 Đêm:
 - Lửa là nguồn chính. Trong khung luôn có một ngọn lửa cháy trắng ở lõi; nhờ nó mắt mới tin vùng đen là đen.
@@ -121,6 +122,8 @@ Người dựng bằng MPFB đẹp ở dáng, vải, tay, và lộ giả ở m�
 - Cận mặt đang thét: để mức há miệng quanh .5–.6. Há hết cỡ thành hoạt hình; sức nằm ở cánh tay, cổ và đôi mày.
 - Vật vào cận phải có chi tiết đúng cỡ thật, nếu không cả khung thành đồ chơi: vải thì hoa nhỏ, cùng tông, nhám, có nếp; gỗ thì vòng năm, vết nứt, bùn ngấm; sắt thì sẫm và lỗ chỗ, chỉ gờ mới bắt sáng; nước nhuốm màu thì có vệt loang đậm nhạt.
 - Soi quai hàm và chân tóc khi ngược nắng: sợi râu lún màu bạc bắt nắng thành đốm trắng như lỗi ảnh.
+- Người già yếu, người ốm: da phải tái đi rõ (`pallor` trong `lib/heroes.py`). Da khỏe nằm trong bóng thì hóa đỏ gạch, cạnh nền xám càng đỏ.
+- Cận bàn tay: đặt máy ở phía người đang nhìn bàn tay ấy, sau tay chỉ là một mảng vải tối, trơn. Áo trắng, cái bụng, hoa văn to đều giành mắt.
 - Người già: tóc, râu, lông mày cùng bạc. Ảnh da có sẵn thường vẽ chân tóc đen, lộ qua lớp tóc trắng thành mái đen; phủ lại da đầu bằng màu nhạt.
 - Tóc bạc: vật liệu tóc thường, chỉnh sang màu trắng, ở trong bóng vẫn ra đen. Phải bỏ gần hết sắc tố và cho tán xạ rộng (`silver_hair` trong `lib/heroes.py`).
 - Biểu tượng làm bằng ánh sáng (chim Lạc) thì sáng trên nền tối, và **phải tối đi khi bay trước mặt trời**. Sáng trên nền sáng là mất hình; tắt sáng dần trước lúc vào vùng nắng thì dáng cánh mới hiện.
@@ -157,5 +160,6 @@ Người dựng bằng MPFB đẹp ở dáng, vải, tay, và lộ giả ở m�
 - **Vật vỡ ra**: trước cú va dùng vật còn lành, đúng khung va mới tráo sang bản đã vỡ; để bản vỡ từ đầu thì đường nứt lộ ra trước khi có chuyện.
 - **Đêm**: nền trời gần đen, mỗi ngọn lửa một đèn điểm bán kính nhỏ có nhấp nháy, vật liệu lửa đủ sáng để lõi cháy trắng.
 - **Đuốc, lửa trại**: bốn năm lưỡi lửa chồng nhau, méo theo nhiễu đang bốc lên, gió tạt về một phía; lõi thấp vàng trắng, ngọn và rìa ngả cam rồi trong dần. Cán và đầu giẻ gần đen, lốm đốm than, và **không nhận ánh của đèn đuốc** (liên kết ánh sáng): đèn điểm nằm sát bên đốt cán trắng bệch, cả bãi đuốc thành nến cắm bánh. Mẫu: `torch`, `flame_material` trong `river_props.py`.
+- **Nến quay gần**: sáp phải còn ra sáp. Chỉ phần sát ngọn lửa trong và ửng cam, xuống dưới đục dần; thân nến trắng xóa cả khối là độ phát sáng đang sai. Lửa tắt thì sáp, lòng đĩa xỉn theo cùng lúc, chỉ còn tim nến đỏ một lát và một sợi khói mảnh. Vật liệu tính theo tọa độ vật thì kiểm gốc tọa độ của vật ấy trước: giọt sáp có gốc ở gốc cảnh đã sáng gần như vô hạn mà ở mọi cú rộng không ai thấy.
 - Đo tốc độ, xoay và va chạm trên đường máy bằng số trước khi dựng khung đầu tiên.
 - **Xem thử cú bay nhanh**: dựng đủ 24 khung thật mỗi giây ở cỡ nhỏ. Chèn khung bằng phần mềm làm cột đèn thành bóng đôi, tán lá nhòe, và người xem chê oan cú máy là mờ. Cảnh lịch sử đi chậm thì cách một khung cũng đủ để tìm chỗ giật.

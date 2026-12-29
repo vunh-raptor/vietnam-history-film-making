@@ -43,13 +43,18 @@ def _curve(o, strength):
     return o + strength * (o * o * (3 - 2 * o) - o)
 
 
+@functools.lru_cache(8)
+def _corners(h, w, vignette):
+    """Bốn góc tối dần."""
+    y, x = np.mgrid[:h, :w].astype("f4")
+    return (1 - vignette * (((x - w / 2) / w) ** 2 + ((y - h / 2) / w) ** 2))[..., None]
+
+
 def _finish(o, frame, vignette, grain, sharpen):
     h, w = o.shape[:2]
     if sharpen:
         o = o + sharpen * (o - cv2.GaussianBlur(o, (0, 0), 1.0 * w / 1280))
-    y, x = np.mgrid[:h, :w]
-    r = np.hypot((x - w / 2) / w, (y - h / 2) / w)
-    o = o * (1 - vignette * r ** 2)[..., None]
+    o = o * _corners(h, w, vignette)
     if grain:
         g = cv2.GaussianBlur(np.random.default_rng(frame).normal(size=(h, w)).astype("f4"), (0, 0), .7)
         o = o + g[..., None] * grain * np.clip(1 - abs(2 * _luma(o) - 1), 0, 1) ** .6

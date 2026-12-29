@@ -12,18 +12,18 @@ SECONDS_PER_SYLLABLE = .29  # giọng kể chậm; thay bằng độ dài thật
 class Line:
     at: float
     text: str  # chữ trên hình, "/" là xuống dòng
-    style: str  # Sub, Quote, Loc, Title, Card, Cred
+    style: str  # Sub, Quote, Loc, Mark, Title, Card, Cred
     spoken: str = ""  # lời đọc; rỗng nếu chỉ hiện chữ
     seconds: float = 0.0  # thời gian hiện; 0 = theo lời đọc
     source: str = ""
     note: str = ""  # dòng nhỏ nằm dưới
-    spot: str = "top left"  # góc hình đặt chữ nơi chốn: top/bottom left/right
+    spot: str = "top left"  # Loc: góc hình đặt chữ, top/bottom left/right; Mark: tên điểm trong labels.json
     dark: bool = False  # chữ sẫm, khi sau chữ là trời sáng
 
     @property
     def shown(self):
         """Toàn bộ chữ người xem thấy, gộp một dòng."""
-        return f"{self.text.replace('/', ' ')} {self.note}".strip()
+        return f"{self.text.replace('/', ' ')} {'' if self.style == 'Mark' else self.note}".strip()
 
     @property
     def length(self):
@@ -45,6 +45,11 @@ def place(at, text, note="", seconds=3.4, spot="top left", dark=False):
 
     Chọn góc nào của chính khung hình ấy đang trống và phẳng; góc ấy sáng thì dùng chữ sẫm, đừng viền chữ trắng."""
     return Line(at, text, "Loc", "", seconds, note=note, spot=spot, dark=dark)
+
+
+def mark(at, text, point, seconds, small=False, side="right"):
+    """Nhãn địa danh trên bản đồ, bám theo điểm `point` khi máy chuyển động. small: nhãn phụ, chữ nhỏ và mờ."""
+    return Line(at, text, "Mark", "", seconds, note=f"{side} small" if small else side, spot=point)
 
 
 def card(at, text, seconds, style="Card", note=""):

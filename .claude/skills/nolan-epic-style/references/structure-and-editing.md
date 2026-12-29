@@ -41,6 +41,11 @@ Kể theo thứ tự năm tháng biến phim thành bài học. Thay vào đó c
 - **Gieo rồi mới gặt.** Vật quan trọng xuất hiện sớm như một chi tiết bình thường, trở lại lúc nó quyết định.
 - Mỗi điều nói một lần, bằng một kênh. Hình đã cho thấy thì lời im.
 - **Ký ức chớp về** 8–14 khung, giữa hành động, không báo trước, không giải thích. Chỉ chớp hình người xem đã thấy đủ lâu trước đó (từ 2 giây): phim ngắn mà chớp hình lạ thì chỉ gây rối.
+- **Phải chỉ ra một nơi thì mở bản đồ từ trọn nước Việt Nam** (chủ phim yêu cầu). Bắc ở trên, thấy cả dáng chữ S, đứng gần như yên chừng ba giây cho người xem nhận ra, rồi hạ liền một mạch xuống nơi ấy.
+  - Dáng nước đọc được trong nửa giây: mây rẽ ra, trong biên giới sáng và ấm hơn ngoài một chút, bóng núi thật. Tô phẳng một màu thì thành miếng dán.
+  - Hai nhãn chính là đủ: nơi người xem đang ở (đầu phim) và nơi sắp tới, nối bằng một sợi sáng chạy trước máy dọc theo đất nước. Mắt đi theo sợi sáng, máy rơi theo mắt.
+  - Bản đồ nước ta có Hoàng Sa, Trường Sa.
+  - Đồ nghề: `<tập>/earth/country_map.py` (dáng nước), `mark()` trong `lib/shotlist.py` (nhãn bám theo điểm), thử đường máy bằng hình nét trước khi mở Blender.
 - Khi phân vân giữa giải thích thêm và để trống, hãy để trống, rồi thử với một người chưa đọc kịch bản. Họ hiểu sai việc gì đang xảy ra thì sửa; họ chưa hiểu vì sao thì giữ.
 
 ## 4. Bảng dựng
@@ -113,6 +118,7 @@ Ghi chỗ mắt người xem đang nhìn ở khung cuối và chỗ có chủ th
 - Chữ báo nơi chốn chỉ ở lần đầu mỗi mạch; tối đa ba thứ: nơi, năm, độ dài. Năm to, chú thích nhỏ: phim nhảy thời gian mà người xem không kịp thấy năm là lạc.
 - Mỗi dòng chữ đặt vào góc trống và phẳng của **chính khung hình ấy** (`place(..., spot=, dark=)`), không cố định một góc cho cả phim. Nền tối chữ sáng, nền sáng chữ sẫm; phải viền đen quanh chữ thì nghĩa là đặt sai chỗ. Thử chữ trên đủ khung đầu và khung cuối, vì máy đang đi.
 - Tựa phim đặt vào khung có một khoảng trống thật, đúng chỗ nhân vật nhìn hoặc chỉ tới. Tập 1 để tựa ở đầu ngón tay bức tượng, ngay sau câu hỏi ông đang chỉ cái gì: tựa phim thành câu trả lời. Đừng đè tựa lên mây, lá, đám đông.
+- **Tên người phải nằm ở tựa và ở cuối phim.** Lời kể ít và chỉ gọi "ông", nên bỏ sót là cả phim không chỗ nào nói đang kể về ai, mà series lại nói về tên đường. Tựa lớn nhất, tên người nhỏ hơn một bậc, tên series nhỏ nhất.
 - Chữ trên hình đọc kịp: dưới 17 ký tự mỗi giây, dưới 42 ký tự mỗi dòng.
 - Thông tin khảo cổ, tên bãi cọc, số liệu tranh cãi: đưa vào phần tư liệu cuối phim, không để giữa hành động.
 

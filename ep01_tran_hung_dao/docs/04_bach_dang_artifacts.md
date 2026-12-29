@@ -57,10 +57,17 @@ Các sợi sáng vẽ hướng hành quân, không phải di tích. Tuyến sôn
 | Sợi | Tuyến | Căn cứ |
 |---|---|---|
 | Hồng: quân Nguyên rút | Vạn Kiếp → Kinh Thầy → Đá Bạc → Bạch Đằng | Toàn thư, Nguyên sử ghi rút theo đường thủy tới Bạch Đằng. Nhánh sông cụ thể là **suy luận** của người nghiên cứu |
-| Hồng: ba đường quân Nguyên vào năm 1287 | Đường thủy ven biển Đông Bắc; đường bộ Lạng Sơn → Vạn Kiếp → Thăng Long; đường Vân Nam theo sông Hồng | Hướng chung theo Toàn thư, Nguyên sử. Các điểm gãy giữa đường là **vẽ phỏng** |
+| Vàng: từ Sài Gòn ra Bạch Đằng | Men theo đường cái quan, vẽ lại dáng chữ S | Dẫn mắt người xem **hôm nay** từ chỗ đặt tượng tới chỗ xảy ra trận đánh, không phải đường hành quân |
+| Hồng: ba đường quân Nguyên vào năm 1287 (đang tắt, bật bằng `routes=1`) | Đường thủy ven biển Đông Bắc; đường bộ Lạng Sơn → Vạn Kiếp → Thăng Long; đường Vân Nam theo sông Hồng | Hướng chung theo Toàn thư, Nguyên sử. Các điểm gãy giữa đường là **vẽ phỏng** |
 | Vàng: thủy quân Đại Việt | Sông Giá và sông Chanh → cửa Bạch Đằng | Vị trí phục binh theo truyền thống địa phương và sách hiện đại, **không có hiện vật** |
 
-Màu rực (đất xanh ngọc, biển nông và sông phát sáng lam ngọc, viền khí lam–tím–hồng) là **ánh sáng mơ** của riêng cú máy từ quỹ đạo, không phải màu thật. Bản dựng hiện tại chỉ dùng 216 khung đầu của cú này, rồi cắt thẳng xuống bãi cọc ban đêm.
+Màu rực (đất xanh ngọc, biển nông và sông phát sáng lam ngọc, viền khí lam–tím–hồng) là **ánh sáng mơ** của riêng cú máy từ quỹ đạo, không phải màu thật. Bản dựng hiện tại chỉ dùng 276 khung đầu của cú này, rồi cắt thẳng xuống bãi cọc ban đêm.
+
+**Dáng nước nhìn từ quỹ đạo.** Cú máy mở bằng trọn nước Việt Nam **ngày nay** để người xem biết khúc sông nằm ở đâu. Năm 1288 Đại Việt mới tới khoảng bắc Quảng Trị; hai châu Ô, Lý về sau, năm 1306.
+
+- Bờ biển là thật, theo bản đồ nước và độ sâu. Biên giới trên đất liền ghi tay theo các mốc địa lý trong `earth/country_map.py`, sai số cỡ 5–10 km, nên chỉ hiện thành quầng sáng mềm và tắt dần khi máy hạ.
+- Hoàng Sa, Trường Sa là các chấm sáng đặt đúng tọa độ nhưng **phóng to** cho thấy được; đảo thật nhỏ hơn một điểm ảnh ở độ cao này.
+- Mây rẽ ra trên nước ta là **mơ**. Trong ảnh thật ngày 16-4-2025, mây che phần lớn.
 
 ## 4b. Người Đại Việt: cái gì có căn cứ, cái gì tưởng tượng
 
@@ -97,13 +104,14 @@ Một con chim Lạc bay cùng máy quay qua Sài Gòn chiều nay. Trước h�
 | Duyệt binh 1284, chữ Sát Thát (`parade`, `tattooed_ranks`) | Xem mục 4b và `01_sources.md` | Bục, hàng ngũ, động tác giơ gươm, tiếng thét |
 | Hạm đội ngoài biển (`fleet_at_sea`) | Toàn thư q.5: thủy quân Nguyên kéo vào từ đường biển | Số tàu trong khung hình |
 | Hai vua lánh giặc, cây gậy bịt sắt (`royal_boat`, `iron_tip`, `under_hull-sinking_tip`) | Toàn thư q.5: ông theo hầu, tay cầm gậy có bịt sắt, ai cũng liếc nhìn; ông rút mũi sắt ném đi, chỉ chống gậy không | Chỗ xảy ra là trên thuyền; mũi sắt rơi xuống nước. Hình mũi sắt (nhọn dài, có gờ, ống tra cán) là phỏng đoán |
-| Nhử giặc (`decoy`, `pursuit`) | Toàn thư q.5: nhân lúc triều lên thì khiêu chiến rồi giả thua | Khoảng cách, số thuyền |
+| Nhử giặc (`decoy`, `pursuit`) | Toàn thư q.5: nhân lúc triều lên thì khiêu chiến rồi giả thua | Khoảng cách, số thuyền; sương tan đúng lúc đoàn tàu tới; người lính ở lái buông phát tên đầu |
 | Hỏi hai gia nô (`campfire`) | Toàn thư q.6 chép câu hỏi và câu trả lời; ông cảm động rơi nước mắt | Bên đống lửa, ban đêm, năm nào: sử không ghi. Phim chọn đêm rằm tháng Giêng năm Đinh Hợi (2/3/1287) để có trăng thật: phương vị 103°, cao 21° lúc 20 giờ 24 |
+| Triều cao, tàu qua bãi cọc (`under_hull-gliding`) | Toàn thư q.5: giặc đuổi theo lúc triều lên, nước rút mới mắc cọc | Khoảng hở chừng một gang tay giữa sống tàu và đầu cọc. Tàu trong phim ngập nước 1,85 m, chỉ lọt qua chỗ cọc thấp, nên cọc nằm đúng đường tàu đi được dựng thấp hơn các cọc quanh đó |
 | Tàu mắc cọc (`under_hull`, `ship_hold`, `ship_strikes`, `hull_on_stakes`) | Toàn thư: nước rút, thuyền giặc mắc cả lại | Cọc xuyên vào thân tàu nhìn từ dưới nước; cả cảnh trong khoang (hình khoang, chỗ thủng, người thủy thủ, ngọn đèn): sử không tả |
 | Ông ra lệnh, phục binh đánh ra (`general_order`, `ambush_closes`, `arrow_storm`) | Nguyên sử: thuyền đối phương tập trung lớn, tên bắn như mưa | Ông đứng trên thuyền chỉ gươm. **Sử không ghi ông đứng ở đâu trong trận** |
 | Sông đỏ (`red_river`) | Toàn thư q.5: nước sông vì thế đỏ hết | Mức độ đỏ là lời sử, phim để nước đỏ sẫm trong nắng tắt, không quay cận xác người |
 | Ngựa đá lấm bùn (`stone_horses`) | Toàn thư q.5: dâng tù binh ở Chiêu Lăng, chân ngựa đá đều dính bùn. Chiêu Lăng là lăng Trần Thái Tông, vị vua mà cha ông hiềm khích | Hình dáng ngựa, hàng ngựa. Sử **không** nói chính ông dâng tù binh, nên lời kể cũng không nói vậy |
-| Lời dặn cuối, 1300 (`last_counsel`) | Toàn thư q.6: vua tới nhà hỏi kế; ông trả lời "khoan thư sức dân…" | Nhà bên hồ sen, bờ đầm có cây, sương trắng, ngọn nến, bàn tay mở. Sử ghi ông đang ốm nằm; phim cho ông ngồi tựa, tóc râu bạc trắng |
+| Lời dặn cuối, 1300 (`last_counsel`) | Toàn thư q.6: vua tới nhà hỏi kế; ông trả lời "khoan thư sức dân…" | Nhà bên hồ sen, bờ đầm có cây, sương trắng, ngọn nến cháy tàn rồi tắt, tấm chăn chàm trơn, bàn tay mở. Sử ghi ông đang ốm nằm; phim cho ông ngồi tựa, tóc râu bạc trắng |
 | Bức tượng chỉ xuống mặt nước (`ending`) | Tượng thật ở công trường Mê Linh chỉ tay về phía sông | Ý nghĩa "ông chỉ con nước" là **cách hiểu của phim**, không phải lời của tác giả tượng |
 
 ## 5. Vị trí

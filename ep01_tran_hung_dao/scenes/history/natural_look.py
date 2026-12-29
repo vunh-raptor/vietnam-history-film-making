@@ -151,7 +151,7 @@ class NaturalLook:
         self.sun_direction = compass(*sun_place)
         light = compass(*moon_place) if self.look.night and moon_place[1] > 2 else self.sun_direction
         self.sky_file, self.haze_file = compose_sky(self.look, light)
-        self.fog = self._fog_group()
+        self.fog, self.veil = self._fog_group(), []
 
     # ------------------------------------------------ sương
     def _fog_group(self):
@@ -171,7 +171,10 @@ class NaturalLook:
         flat = z.xyz(d)
         side = z.com(flat[0], flat[1], z.m("MAXIMUM", flat[2], .02))
         z.set(out.inputs[0], z.img(self.haze_file, side, "Linear Rec.709", env=True))
-        depth = z.m("DIVIDE", z.m("MAXIMUM", z.m("SUBTRACT", t, self.look.fog_start), 0.0), self.look.fog_distance)
+        # quãng trong quanh máy chỉ trừ một lần: bóng in dưới nước đi tiếp từ mặt nước, trừ lần nữa thì bóng tàu rõ hơn cả con tàu
+        start = z.m("MULTIPLY", z.m("SUBTRACT", 1.0, z.n("ShaderNodeLightPath").outputs["Is Glossy Ray"]), self.look.fog_start)
+        depth = z.m("DIVIDE", z.m("MAXIMUM", z.m("SUBTRACT", t, start), 0.0), self.look.fog_distance)
+        self.fog_reach = depth.node.inputs[1]
         if self.look.fog_height:  # trung bình độ dày sương dọc tia nhìn, sương mỏng dần theo độ cao
             h = self.look.fog_height
             far = z.m("DIVIDE", z.m("SUBTRACT", z.xyz(z.n("ShaderNodeNewGeometry").outputs["Position"])[2], self.water), h)
@@ -182,6 +185,17 @@ class NaturalLook:
             depth = z.m("MULTIPLY", depth, z.m("MULTIPLY", z.m("EXPONENT", z.m("MULTIPLY", bottom, -1.0)), mean))
         z.set(out.inputs[1], z.m("SUBTRACT", 1.0, z.m("EXPONENT", z.m("MULTIPLY", depth, -1.0))))
         return g
+
+    def lift_fog(self, keys, steps=8):
+        """Sương tan dần hoặc kéo tới trong cảnh: keys = [(khung, fog_distance)], nội suy theo tỉ lệ nên mắt thấy sương đổi đều tay.
+        Sương dày thì che cả mây trên đầu (veil), nên phải gọi trước build_world."""
+        self.veil = []
+        for (start, near), (end, far) in zip(keys, keys[1:]):
+            for i in range(steps + 1):
+                frame, reach = start + (end - start) * i / steps, near * (far / near) ** (i / steps)
+                self.fog_reach.default_value = reach
+                self.fog_reach.keyframe_insert("default_value", frame=frame)
+                self.veil.append((frame, math.exp(-reach / 42)))
 
     def silt(self, z):
         """Màu nước phù sa sông Bạch Đằng; red > 0: chuyện nước sông đỏ cuối trận (Toàn thư q.5)."""
@@ -209,6 +223,11 @@ class NaturalLook:
                 turned = z.n("ShaderNodeVectorRotate", {"Vector": d, "Axis": tuple(axis), "Angle": self.star_angle}).outputs[0]
                 high = z.ss(z.xyz(d)[2], .08, .40)
                 seen = z.v("ADD", seen, z.v("SCALE", z.img(STARS, turned, "Linear Rec.709", it="Cubic", env=True), k=z.m("MULTIPLY", high, self.look.stars)))
+        if self.veil:
+            cover = z.n("ShaderNodeValue").outputs[0]
+            for frame, cover.default_value in self.veil:
+                cover.keyframe_insert("default_value", frame=frame)
+            seen = z.mix(cover, seen, z.img(self.haze_file, d, "Linear Rec.709", env=True))
         eye = z.m("MAXIMUM", path["Is Camera Ray"], path["Is Glossy Ray"])
         t.links.new(z.n("ShaderNodeBackground", {0: z.mix(eye, light, seen), 1: 1.0}).outputs[0], out.inputs[0])
         w.cycles.sampling_method = "NONE"

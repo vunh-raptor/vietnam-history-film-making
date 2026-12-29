@@ -32,6 +32,7 @@ Phim của ta ngắn, dựng bằng Blender, kể chuyện có thật. Ta lấy 
 - **Tương phản mạnh, ngược nắng, có bóng đổ.** Nắng thuận sáng đều bị bác vì phẳng. Tượng và nhân vật lộ diện bằng dáng đen, viền nắng, rồi mới tới mặt.
 - **Đoạn thành phố hôm nay**: vàng ấm, lá đỏ cam, cú sà sát mặt đường, vẫn thơ mộng. Không xe cộ, không người. Nhà cửa dựng đúng thật.
 - **Không nhìn bằng mắt chim.** Chân trời thẳng, tiêu cự đứng yên, máy êm. Chim Lạc bay cùng máy, chỉ thấy qua bóng và phản chiếu, lộ diện trong tòa nhà gương; tới cú cuối phim mới ra khỏi gương.
+- **Bản đồ mở từ trọn nước Việt Nam**, rồi mới hạ xuống nơi cần tới, để người xem hình dung được đó là vùng nào. Cách làm ở `structure-and-editing.md` mục 3.
 - **Người Việt oai, có hồn, kiêu hãnh.** Màn xuất hiện phải có sức nặng.
 - **Sử liệu đúng, nguồn rõ**, phần tưởng tượng ghi riêng trong tài liệu từng tập.
 - Phim 5–10 phút, một câu chuyện, mở bằng cung đường thật.
@@ -90,4 +91,5 @@ python $S/check_look.py   render/stills/x_*.jpg --mode gold         # nét, ám 
 | Giống tranh, giống game | trời vẽ, đồ sạch, máy bay lơ lửng, sáng đều | trời ảnh thật, bùn và nước, máy có chỗ đứng, bóng tối |
 | Nhân vật như tượng | cho thấy cả người, sáng đều, đứng cân | tay, gáy, nửa mặt; lệch trọng tâm; nhìn vào một thứ cụ thể |
 | Như bài giảng | theo năm tháng, lời giải thích hình | đan mạch, bỏ bớt lời, đưa tư liệu xuống cuối |
+| Không biết đang ở đâu | bản đồ mở ngay vào vùng hẹp, mây che, không nhãn | mở từ trọn dáng nước, giữ yên ba giây, hai nhãn, một sợi sáng nối |
 | Đều đều | cú nào cũng 8 giây tiến chậm | phủ góc, rút ngắn dần, đặt một cú dài sau chuỗi ngắn |

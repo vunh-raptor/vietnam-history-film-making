@@ -2,7 +2,7 @@
 
     python film_overview.py <ảnh ra.jpg> [--cols 5] [--width 420] [--part 1/2]
 
-Ảnh lấy theo thứ tự: khung đã dựng, khung thử nét, rồi bản xem chuyển động cỡ nhỏ; luôn chọn khung gần giữa cú máy nhất."""
+Có khung đã dựng thì lấy khung đó; chưa có thì lấy cái mới hơn giữa ảnh thử nét và bản xem chuyển động. Luôn chọn khung gần giữa cú máy nhất."""
 import argparse
 import os
 import sys
@@ -27,12 +27,16 @@ def picture(shot):
     if shot.source == "black":
         return np.zeros((*edit.FULL[::-1], 3), "u1")
     middle = shot.first + shot.frames // 2
-    for frames in (edit.numbered(f"render/frames/{shot.source}"), edit.stills(shot.source), edit.numbered(f"{edit.MOTION}/{shot.source}")):
-        near = [k for k in frames if shot.first - 6 <= k <= shot.last + 6]
-        if near:
-            best = edit.nearest(sorted(near), middle)
-            return edit.graded(frames[best], shot.source, best)
-    return None
+
+    def best(frames):
+        near = sorted(k for k in frames if shot.first - 6 <= k <= shot.last + 6)
+        return [(frames[k], k) for k in [edit.nearest(near, middle)]] if near else []
+
+    found = best(edit.numbered(f"render/frames/{shot.source}")) or best(edit.stills(shot.source)) + best(edit.numbered(f"{edit.MOTION}/{shot.source}"))
+    if not found:
+        return None
+    path, frame = max(found, key=lambda x: os.path.getmtime(x[0]))
+    return edit.graded(path, shot.source, frame, edit.FULL)
 
 
 def main():

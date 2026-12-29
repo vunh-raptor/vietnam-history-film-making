@@ -3,12 +3,13 @@
     python edit.py draft [ra.mp4]                  960×540; cú nào chưa dựng khung thì ghép từ bản xem chuyển động, rồi tới ảnh thử
     python edit.py final [ra.mp4] [--sound a.wav]  1280×720 (hình 1280×536); thiếu khung là báo lỗi
     python edit.py draft --only tide_rising        chỉ ghép các cú có nguồn bắt đầu bằng chữ này
-    python edit.py draft --until 128               chỉ ghép tới giây này
+    python edit.py draft --from 30 --until 60      chỉ ghép các cú nằm trong khoảng giây này
 
 Khung hình: render/frames/<nguồn>/f_####.jpg. Đánh số theo nguồn, nên nhiều cú dùng chung một nguồn."""
 import argparse
 import bisect
 import glob
+import json
 import os
 import re
 import subprocess
@@ -45,10 +46,11 @@ def stills(source):
     return out
 
 
-def graded(path, source, frame):
+def graded(path, source, frame, size):
+    """Đọc một khung, đưa về đúng cỡ hình rồi mới chấm màu (bản nháp chấm ở cỡ nhỏ nên nhanh gấp đôi)."""
     im = cv2.imread(path)
-    if im.shape[1::-1] != FULL:
-        im = cv2.resize(im, FULL, interpolation=cv2.INTER_LANCZOS4)
+    if im.shape[1::-1] != size:
+        im = cv2.resize(im, size, interpolation=cv2.INTER_AREA if im.shape[1] > size[0] else cv2.INTER_LANCZOS4)
     if source in ("intro", "ending"):
         return grade.opening(im, frame, "opening" if source == "intro" else "ending")
     if source == "earth":
@@ -70,9 +72,6 @@ class Film:
     def __init__(self, final, size):
         self.final, self.size, self.missing = final, size, []
 
-    def fit(self, im):
-        return im if im.shape[1::-1] == self.size else cv2.resize(im, self.size, interpolation=cv2.INTER_AREA)
-
     def pictures(self, shot):
         """Từng khung của một cú máy, đã chấm màu."""
         w, h = self.size
@@ -89,7 +88,7 @@ class Film:
             keys = sorted(have)
             pick = [nearest(keys, k) for k in wanted]
             with ThreadPoolExecutor(WORKERS) as pool:
-                done = dict(zip(sorted(set(pick)), pool.map(lambda k: self.fit(graded(frames[k], shot.source, k)), sorted(set(pick)))))
+                done = dict(zip(sorted(set(pick)), pool.map(lambda k: graded(frames[k], shot.source, k, self.size), sorted(set(pick)))))
             for k in pick:
                 yield done[k]
             return
@@ -108,7 +107,7 @@ class Film:
             for _ in range(shot.frames):
                 yield im
             return
-        pics = {k: self.fit(graded(S[k], shot.source, k)) for k in inside}
+        pics = {k: graded(S[k], shot.source, k, self.size) for k in inside}
         for i in range(shot.frames):
             yield push_in(pics[nearest(inside, shot.first + i)], 1.01 + .03 * i / shot.frames)
 
@@ -129,6 +128,26 @@ def clock(seconds):
     return f"{int(seconds // 3600)}:{int(seconds % 3600 // 60):02d}:{seconds % 60:05.2f}"
 
 
+def map_marks(line, first, a, width, height, k):
+    """Nhãn bám theo điểm trên bản đồ: mỗi khung một dòng chữ, mờ dần ở hai đầu. Vị trí do earth_descent.py ghi vào earth/labels.json."""
+    with open("earth/labels.json", encoding="utf8") as f:
+        track = json.load(f)[line.spot]
+    side, small = line.note.split()[0], line.note.endswith("small")
+    picture = width * 536 / 1280
+    n = round(line.length * board.FPS)
+    for i in range(n):
+        j = first - 1 + round(line.at * board.FPS) + i
+        if j >= len(track) or not track[j]:
+            continue
+        x, y = track[j][0] * width, (height - picture) / 2 + track[j][1] * picture
+        fade = min(1., (i + 1) / 9, (n - i) / 9)
+        alpha = round(255 * (1 - fade * (.62 if small else 1.)))
+        dx, align = (15 * k, 4) if side == "right" else (-15 * k, 6)
+        look = rf"\an{align}\pos({x + dx:.1f},{y:.1f})\fs{round((14 if small else 20) * k)}\bord{1.5 * k:.1f}\blur{2.2 * k:.1f}\3c&H2A160A&\alpha&H{alpha:02X}&\3a&H{max(alpha, 96):02X}&"
+        t = a + i / board.FPS
+        yield f"Dialogue: 0,{clock(max(0., t - .5 / board.FPS))},{clock(t + .5 / board.FPS)},Mark,,0,0,0,,{{{look}}}{line.text}"
+
+
 def subtitles(times, total, width, height, path):
     """Phụ đề ASS. Cỡ chữ khai theo khung cao 540."""
     k = height / 540
@@ -141,18 +160,23 @@ def subtitles(times, total, width, height, path):
     styles = [
         style("Sub", "Segoe UI", 21, "&H00F2F2F2", 0, 0, 2, 9), style("Quote", "Cambria", 24, "&H00D8E6F0", 0, 1, 2, 7),
         style("Loc", "Segoe UI", 23, "&H00F2F2F2", 1, 0, 7, 86, 3, 0, 40), style("Title", "Cambria", 47, "&H0018202C", 0, 0, 4, 0, 6, 0, 596),
+        style("Mark", "Segoe UI Semibold", 20, "&H00F2F2F2", 0, 0, 4, 0, .6, .7, 0),
         style("Card", "Cambria", 32, "&H00F2F2F2", 0, 0, 5, 0, 1, 0),
         style("Cred", "Segoe UI", 16, "&H00DDDDDD", 0, 0, 5, 0)]
     events = []
     for start, shot in times:
         for line in shot.lines:
             a = start / board.FPS + line.at
+            if line.style == "Mark":
+                events += map_marks(line, shot.first, a, width, height, k)
+                continue
             text = line.text.replace("/", r"\N") + (rf"\N{{\fs{round(13 * k)}\i0}}{line.source}" if line.source else "")
             if line.style == "Loc":
                 text = rf"{{\an{CORNER[line.spot]}{BRONZE if line.dark else ''}}}{text}"
             if line.note:
                 gap = "" if line.style == "Loc" else rf"\N{{\fs{round(9 * k)}}}\h"
-                text += rf"{gap}\N{{\fs{round(17 * k)}\b0\fsp{k:.1f}}}{line.note}"
+                *name, small = line.note.split("/")  # hai dòng thì dòng đầu là tên người, chữ lớn hơn
+                text += "".join(rf"{gap}\N{{\fs{round(26 * k)}\b0\fsp{2 * k:.1f}}}{n}" for n in name) + rf"{gap}\N{{\fs{round(17 * k)}\b0\fsp{k:.1f}}}{small}"
             events.append(f"Dialogue: 0,{clock(a)},{clock(min(a + line.length, total / board.FPS - .04))},{line.style},,0,0,0,,{{\\fad(300,300)}}{text}")
     with open(path, "w", encoding="utf-8-sig") as f:
         f.write(f"[Script Info]\nScriptType: v4.00+\nPlayResX: {width}\nPlayResY: {height}\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\n"
@@ -167,15 +191,15 @@ def main():
     a.add_argument("out", nargs="?")
     a.add_argument("--sound")
     a.add_argument("--only")
-    a.add_argument("--until", type=float)
+    a.add_argument("--from", type=float, dest="since", default=0.)
+    a.add_argument("--until", type=float, default=1e9)
     a = a.parse_args()
     final = a.mode == "final"
     w, h, height = (*FULL, 720) if final else (960, 402, 540)
     out = a.out or f"render/EP1_{a.mode}.mp4"
     shots = [s for s in board.SHOTS if not a.only or s.source.startswith(a.only)]
     times, total = board.timeline(shots)
-    if a.until:
-        times, total = board.timeline([s for start, s in times if start / board.FPS < a.until])
+    times, total = board.timeline([s for start, s in times if start / board.FPS < a.until and (start + s.frames) / board.FPS > a.since])
     subtitles(times, total, w, height, "render/subtitles.ass")
     sound = ["-i", a.sound, "-c:a", "aac", "-b:a", "192k"] if a.sound else ["-an"]
     ff = subprocess.Popen(

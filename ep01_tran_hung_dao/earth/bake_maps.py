@@ -1,4 +1,4 @@
-"""python bake_maps.py : nuong moi ban do log-polar 8192 x 16384 (mau, phu tro, do cao/noi, may) + 2 bac mo cho luc nhin tu xa + o gan 48 m."""
+"""python bake_maps.py [main] [xa] [lo] [near] [cloud] : nuong moi ban do log-polar 8192 x 16384 (mau, phu tro, do cao/noi, may) + 2 bac mo cho luc nhin tu xa + o gan 48 m."""
 import sys; from land import *
 Tb,Ts,Td=Tiles('bm'),Tiles('img'),Tiles('dem',True); Tv=Tiles('vii_'+PL['cloud_day'])
 mud=[cv2.imread(f'{H}/../../assets/tex/{n}_diff.jpg').astype('f4') for n in('brown_mud_03','aerial_grass_rock')]
@@ -12,8 +12,8 @@ def lowland(x,y,d):      # mau (BGR sRGB), do cao, nuoc, uot, rung cho vung bai 
     wa=sst(TIDE-g,-.012,.012)*(1-hill); dp=np.clip(TIDE-g,0,8); wc=C3(78,80,68)*np.exp(-dp/2.2)[...,None]+C3(40,62,64)*(1-np.exp(-dp/2.2))[...,None]; c=c*(1-wa[...,None])+wc*wa[...,None]
     pud=sst(-(noise(2,x,y,26,17)*.6+noise(1,x,y,75,2)*.7),.55,1.0)*wet*(1-fo)*(1-hill); c=c*(1-.38*(pud*(1-wa))[...,None]); h=np.maximum(g,TIDE)*(1-hill)+np.maximum(E,1)*hill+fo*(1-hill)*sst(d,900,2500)*(4+1.2*noise(2,x,y,38,6)); return c,h,wa,np.clip(np.maximum(wet*.75,pud),0,1)*(1-hill)*(1-fo),fo*(1-hill),hill,g
 def world(d0,A,DD,j0,j1,nw,nh,bias):
-    """anh that: Sentinel-2 cloudless gan, Blue Marble xa; do cao + bien tu DEM."""
-    E=Td.lp(j0,j1,min(0,bias),nw,nh); b=Tb.lp(j0,j1,bias,nw,nh).astype('f4'); w=(1-sst(DD,4.5e5,1.3e6))[...,None]; c=b*1.12+4
+    """anh that: Sentinel-2 cloudless gan, Blue Marble tu ~150-320 km tro ra (Sentinel vung Hoa Nam con vet quet dinh may); do cao + bien tu DEM."""
+    E=Td.lp(j0,j1,min(0,bias),nw,nh); b=Tb.lp(j0,j1,bias,nw,nh).astype('f4'); w=(1-sst(DD,1.5e5,3.2e5))[...,None]; c=b*1.12+4; t=((1-.5*sst(DD,7e5,2.5e6))*(1-.8*sst(c.mean(-1),85,165)))[...,None]; c=c*(1-t)+np.clip(c*C3(1.40,1.45,2.0)+C3(-11,-11,20),0,255)*t      # keo Blue Marble ve tong xanh ngoc cua Sentinel (do o vanh 60-260 km)
     if w.max()>0:
         q=np.clip(Ts.lp(j0,j1,bias,nw,nh).astype('f4')*1.22,0,255); mx,mn=q.max(-1),q.min(-1); u=np.maximum(sst(mx,112,165)*(1-sst((mx-mn)/(mx+1),.22,.36)),sst(mx,175,215))*(DD<6e5); u=cv2.GaussianBlur(cv2.dilate(u,np.ones((3,3))),(0,0),1.2); k=1-np.clip(u*1.6,0,1); bg=cv2.GaussianBlur(q*k[...,None],(0,0),22)/(cv2.GaussianBlur(k,(0,0),22)[...,None]+.02); q=q*k[...,None]+bg*(1-k)[...,None]; c=c*(1-w)+q*w
     return c,E
@@ -40,6 +40,10 @@ if __name__=='__main__':
         cv2.imwrite(H+'/maps/color.jpg',CO[::-1],[1,96]); cv2.imwrite(H+'/maps/aux.png',AX[::-1],[cv2.IMWRITE_PNG_COMPRESSION,3]); del CO,AX; HT.flush()
         # noi: do cao tru di phan luoi 2048 x 1024 da co, chia cho khoang cach (do doc), 16 bit
         lo=cv2.resize(cv2.resize(np.array(HT),(1024,2048),interpolation=cv2.INTER_AREA),(NW,NH),interpolation=cv2.INTER_CUBIC); r=(np.array(HT)-lo)/dist(np.arange(NH))[:,None].astype('f4'); del lo; print('noi',np.percentile(r,[.1,5,50,95,99.9]),flush=True); r=np.clip(r/.03*.5+.5,0,1); cv2.imwrite(H+'/maps/relief.png',(cv2.resize(r,(NW//2,NH//2),interpolation=cv2.INTER_AREA)[::-1]*65535).astype('u2')); del r; print('xong chinh',round(time.time()-t0),flush=True)
+    if 'xa' in what:      # chi nuong lai mau tu 90 km tro ra, giu nguyen phan gan
+        CO=cv2.imread(H+'/maps/color.jpg')[::-1].copy(); B=512
+        for j in range(int(row(9e4))//B*B,NH,B): CO[j:j+B]=block(j,j+B)[0]
+        cv2.imwrite(H+'/maps/color.jpg',CO[::-1],[1,97]); del CO; print('xong mau xa',round(time.time()-t0),flush=True)
     if 'lo' in what:      # ban mo de nhin tu xa khong nhap nhay: 1 px ~1,2 km va ~9 km
         for nm,rad in(('mid',1200.),('far',9000.)):
             nw,nh=2048,4096; a=cv2.imread(H+'/maps/color.jpg')[::-1]; x_=cv2.imread(H+'/maps/aux.png')[::-1]; q=np.dstack([cv2.resize(a,(nw,nh),interpolation=cv2.INTER_AREA),cv2.resize(x_,(nw,nh),interpolation=cv2.INTER_AREA)[...,2]]).astype('f4'); del a,x_; d=dist(np.arange(nh),nh); O=q.copy(); L=math.log(D1/D0)/nh

@@ -13,10 +13,11 @@ import os
 import sys
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "lib"))
-from shotlist import FPS, Shot, card, needed, place, quote, say, spoken, timeline  # noqa: E402,F401
+from shotlist import FPS, Shot, card, mark, needed, place, quote, say, spoken, timeline  # noqa: E402,F401
 
 TOAN_THU_5 = "Đại Việt sử ký toàn thư, Bản kỷ q.5"
 TOAN_THU_6 = "Đại Việt sử ký toàn thư, Bản kỷ q.6"
+HERO = "Trần Hưng Đạo"  # phim không gọi tên ông trong lời kể, nên tên phải nằm ngay ở tựa
 SERIES = "Những con đường mang tên người  ·  Tập 1"
 
 # ------------------------------------------------------------------ 1. hôm nay
@@ -29,15 +30,16 @@ TODAY = [
          [say(1.2, "Người Sài Gòn gọi tên ông mỗi ngày,/để chỉ đường.")]),
     Shot("intro", 735, 300, "today", "người đứng dưới chân tượng", "tượng hiện từ dáng đen tới mặt; bàn tay chỉ xuống sông",
          "hết đường → người đứng cuối đường",
-         [say(5.6, "Ít ai hỏi ông đang chỉ cái gì."), card(8.7, "CON NƯỚC/BẠCH ĐẰNG", 3.75, "Title", SERIES)]),  # tựa phim nằm ngay đầu ngón tay ông
-    Shot("earth", 1, 216, "today", "thứ bàn tay chỉ tới", "chỗ ông chỉ ở rất xa: một khúc sông phía bắc", "tay chỉ xuống → rơi xuống"),
+         [say(5.6, "Ít ai hỏi ông đang chỉ cái gì."), card(8.7, "CON NƯỚC/BẠCH ĐẰNG", 3.75, "Title", f"{HERO}/{SERIES}")]),  # tựa phim nằm ngay đầu ngón tay ông
+    Shot("earth", 1, 276, "today", "thứ bàn tay chỉ tới", "trọn dáng nước ta, rồi mới tới chỗ ông chỉ: một khúc sông phía bắc, cách hơn nghìn cây số", "tay chỉ xuống → rơi xuống",
+         [mark(.3, "Sài Gòn", "sai_gon", 4.4), mark(3.1, "sông Bạch Đằng", "bach_dang", 4.6), mark(.9, "Hoàng Sa", "hoang_sa", 3.4, small=True), mark(.9, "Trường Sa", "truong_sa", 3.4, small=True)]),
 ]
 
 # ------------------------------------------------------------------ 2. đêm, nước cạn
 NIGHT = [
     Shot("stake_driving-mallet", 16, 44, "tide", "người đóng cọc", "gỗ giáng xuống đầu cọc, trong lửa đuốc; người giữ cọc nhắm mắt", "rơi xuống → giáng xuống"),
     Shot("stake_driving-back", 48, 96, "tide", "người đóng cọc", "cả một rừng đuốc: hàng trăm người cùng làm việc này", "đầu cọc → người vung vồ",
-         [place(.5, "SÔNG BẠCH ĐẰNG, 1288", "những đêm trước trận đánh", 4.0, "top right")]),
+         [place(.5, "1288", "sông Bạch Đằng, những đêm trước trận đánh", 4.0, "top right")]),
     Shot("stake_field-among", 1, 132, "tide", "một người đi giữa bãi", "cọc dày, vót nhọn, đóng ngay lòng sông cạn", "lưng người → chỗ người ấy bước vào"),
     Shot("stake_driving-foot", 70, 60, "tide", "người đóng cọc", "từ sát mặt bùn nhìn lên: hai người, một cây cọc, lún thêm một nhát", "cả bãi cọc → một cây cọc"),
     Shot("tide_rising-bare", 1, 108, "tide", "người đứng trên bờ bãi", "nước đang cạn tới đáy, cọc trơ hết", "một cọc → cả bãi"),
@@ -85,15 +87,15 @@ WAITING = [
     Shot("iron_tip-face", 124, 60, "life", "Trần Quốc Tuấn", "chỉ còn cây gậy không, mặt nhẹ đi", "tay → mặt"),
     Shot("under_hull-sinking_tip", 1, 72, "life", "mũi sắt", "nó chìm xuống nước đục", "ném đi → chìm"),
     Shot("under_hull", 1, 60, "tide", "thứ nằm dưới nước", "dưới nước là cọc", "mũi sắt → mũi cọc"),
-    Shot("decoy-look_back", 1, 120, "tide", "người chèo thuyền nhử", "buồm giặc hiện dần trong sương", "dưới nước → trên mặt nước"),
+    Shot("decoy-look_back", 1, 120, "tide", "người lính ở lái thuyền nhử", "giương cung vào sương trắng; sương tan, buồm giặc hiện ra từng chiếc; anh buông tên", "dưới nước → trên mặt nước"),
     Shot("decoy-stern", 60, 72, "tide", "người chèo thuyền nhử", "chèo chạy, về phía mặt trời", "kẻ đuổi → người chạy"),
     Shot("pursuit-chase", 1, 96, "tide", "sát nước, sau lái tàu giặc", "cả đoàn tàu lao theo", "người chạy → kẻ đuổi"),
-    Shot("under_hull", 62, 56, "tide", "thứ nằm dưới nước", "thân tàu trôi qua ngay trên đầu cọc", "trên mặt nước → dưới nước"),
+    Shot("under_hull-gliding", 1, 84, "tide", "thứ nằm dưới nước", "sống tàu lướt sát trên đầu cọc mà không chạm, rồi lòng tàu trùm kín máy", "trên mặt nước → dưới nước"),
 ]
 
 # ------------------------------------------------------------------ 6. câu hỏi bên lửa, nước quay đầu
 QUESTION = [
-    Shot("campfire-back", 1, 120, "life", "sau vai Trần Quốc Tuấn", "ông hỏi hai người thân tín nhất", "sắp chạm → dừng lại",
+    Shot("campfire-back", 1, 120, "life", "sau vai Trần Quốc Tuấn", "ông hỏi hai người thân tín nhất", "bóng tối của lòng tàu → đêm, bên đống lửa",
          [say(.6, "Có lần, ông đem lời cha ra/hỏi hai người gia nô.")]),
     Shot("campfire-servant", 60, 132, "life", "Trần Quốc Tuấn nhìn Yết Kiêu", "người đầy tớ khuyên đừng", "người hỏi → người trả lời",
          [quote(.3, "“Làm kế ấy tuy được phú quý một thời,/mà để lại tiếng xấu ngàn năm.”", TOAN_THU_6)]),
@@ -136,7 +138,7 @@ AFTER = [
     Shot("last_counsel-face", 70, 144, "life", "nhà vua nhìn ông", "lời trối của ông: không phải cho ông, cho dân", "người nghe → người nói",
          [quote(.2, "“Khoan thư sức dân, làm kế sâu rễ bền gốc,/đó là thượng sách giữ nước.”", TOAN_THU_6)]),
     Shot("last_counsel-hands", 190, 84, "life", "nhà vua", "bàn tay mở, không nắm tay ai", "miệng nói → tay"),
-    Shot("last_counsel-candle", 1, 108, "life", "người còn lại", "ngọn nến gần tắt", "tay → nến",
+    Shot("last_counsel-candle", 1, 132, "life", "người còn lại", "ngọn nến lụi rồi tắt, một sợi khói", "tay → nến",
          [say(.4, "Lời cha, ông giữ gần năm mươi năm.")]),
 ]
 
@@ -146,13 +148,13 @@ ENDING = [
          [say(.5, "Và chưa một lần làm theo.")]),
     Shot("ending", 145, 192, "today", "theo hướng tay chỉ", "nước đang chảy; con chim ra khỏi gương, dang cánh giữa mặt trời", "tay chỉ → thứ được chỉ", fade_out=2.0),
     Shot("black", 1, 336, "today", "người xem", "nguồn sử liệu và phần dựng thêm", "hết phim", [
-        card(.8, "CON NƯỚC BẠCH ĐẰNG", 4.6, note=SERIES),
+        card(.8, "CON NƯỚC BẠCH ĐẰNG", 4.6, note=f"{HERO}  ·  {SERIES}"),
         card(6.0, "{\\b1}Tư liệu{\\b0}/Đại Việt sử ký toàn thư, Bản kỷ q.5–6  ·  Nguyên sử q.166  ·  Lê Thị Liên và cộng sự, 2011"
                   "/Bãi cọc Yên Giang, Đồng Vạn Muối, Đồng Má Ngựa (Quảng Ninh)  ·  Bản dịch câu trích: dự án"
                   "/Ảnh vệ tinh: Sentinel-2 cloudless 2016 của EOX (CC BY 4.0), NASA Blue Marble và VIIRS  ·  Độ cao: Terrain Tiles"
-                  "/Mặt bằng phố, sông © những người đóng góp OpenStreetMap  ·  Trời, texture, cây: Poly Haven  ·  Nhân vật: MakeHuman / MPFB (CC0)"
+                  "/Mặt bằng phố, sông © những người đóng góp OpenStreetMap  ·  Trời, vật liệu, cây: Poly Haven  ·  Nhân vật: MakeHuman, MPFB (CC0)"
                   "/Tượng ở công trường Mê Linh: Phạm Thông, 1967"
-                  "/Gương mặt, trang phục, thuyền chèo, đêm đóng cọc và cảnh bên lửa là phục dựng nghệ thuật", 7.6, "Cred")],
+                  "/Gương mặt, trang phục, thuyền chèo, đêm đóng cọc, trong khoang tàu và cảnh bên lửa là phục dựng nghệ thuật", 7.6, "Cred")],
          fade_out=1.0),
 ]
 

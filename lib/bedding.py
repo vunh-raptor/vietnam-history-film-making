@@ -118,8 +118,8 @@ def sedge_mat(width, length, height, seed=1, collection=None):
 FLOWER = .105  # cạnh một ô hoa trên chăn gấm (m)
 
 
-def brocade_material(ground):
-    """Gấm chìm: hoa sáu cánh nhỏ, cùng tông với nền, chỉ lộ ra khi sợi bắt sáng."""
+def brocade_material(ground, figured=1.):
+    """Gấm chìm: hoa sáu cánh nhỏ, cùng tông với nền, chỉ lộ ra khi sợi bắt sáng. figured: hoa nổi đến đâu; vải mộc thì gần 0."""
     done = bpy.data.materials.get("brocade")
     if done:
         return done
@@ -138,9 +138,10 @@ def brocade_material(ground):
     flower = z.remap(z.math("SUBTRACT", out, petals), .27, .24)
     heart = z.remap(z.math("ABSOLUTE", z.math("SUBTRACT", out, .10)), .012, .028)
     bud = z.remap(distance(z.math("SUBTRACT", z.math("ABSOLUTE", u), .5), v), .085, .060)
-    pattern = z.math("MAXIMUM", z.math("MULTIPLY", flower, heart), bud)
+    pattern = z.math("MULTIPLY", z.math("MAXIMUM", z.math("MULTIPLY", flower, heart), bud), figured)
     thread = z.remap(z.noise(300, 3, z.node("TexCoord").outputs["UV"]), .35, .65, .82, 1.12)
-    figure = tuple(min(1, 1.5 * c + g) for c, g in zip(ground, (.030, .018, .006)))
+    warm = min(1., sum(ground) / .37)  # nền tối thì hoa cũng phải chìm theo
+    figure = tuple(min(1, 1.5 * c + warm * g) for c, g in zip(ground, (.030, .018, .006)))
     color = z.node("Mix", {0: 1.0, 6: z.mix(pattern, (*ground, 1), (*figure, 1)), 7: z.node("CombineColor", {0: thread, 1: thread, 2: thread}).outputs[0]},
                    data_type="RGBA", blend_type="MULTIPLY").outputs[2]
     z.put("Base Color", color)
@@ -151,7 +152,7 @@ def brocade_material(ground):
     return z.material
 
 
-def quilt(y0, y1, raised, ground=(.270, .056, .046), collection=None, bed=.74, half=.98, top=.525):
+def quilt(y0, y1, raised, ground=(.270, .056, .046), figured=1., collection=None, bed=.74, half=.98, top=.525):
     """Chăn phủ lên người, rủ xuống hai bên giường. raised(x, y): thân người đội chăn lên bao nhiêu (m)."""
     across, along = np.linspace(-half, half, 141), np.linspace(y0, y1, 151)
     points = np.empty((len(along), len(across), 3))
@@ -166,7 +167,7 @@ def quilt(y0, y1, raised, ground=(.270, .056, .046), collection=None, bed=.74, h
             crease = .015 * ridge ** 4 * (.5 + 1.4 * min(1., lift / .3))
             hem = min(1., over / .05) * .085 + .02 * math.sin(y * 22) * min(1., over / .12)
             points[j, i] = math.copysign(min(abs(x), bed) + hem, x), y, top + lift + billow + pleat + crease - over
-    o = _grid_object("quilt", points, brocade_material(ground), collection)
+    o = _grid_object("quilt", points, brocade_material(ground, figured), collection)
     flat = np.stack(np.meshgrid(across, along), -1).reshape(-1, 2)
     corners = np.empty(len(o.data.loops), "i4")
     o.data.loops.foreach_get("vertex_index", corners)

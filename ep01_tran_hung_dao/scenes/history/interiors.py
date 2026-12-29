@@ -22,8 +22,8 @@ def candle(x,y,z,e=30,seed=0,h=.22):      # cay nen
     f=people.lathe('fl',natural_look.candle_flame_profile(),people.flat_mat('cflame',(1,.5,.13),emit=1),24); f.location=(x,y,z+h+.004); f.visible_shadow=False; r_=random.Random(seed); [[setattr(p_,'use_smooth',True) for p_ in o_.data.polygons] for o_ in(w,f)]; boats.beam((x,y,z+h-.007),(x+.0012,y,z+h+.013),.0011,plain_material('bac_nen',(.012,.008,.006),.9),6)
     for k in range(1,FRAME_COUNT+3,3): f.scale=(r_.uniform(.9,1.1),r_.uniform(.9,1.1),r_.uniform(.88,1.18)); keyframe(f,'scale',k); f.rotation_euler=(r_.uniform(-.07,.07),r_.uniform(-.07,.07),0); keyframe(f,'rotation_euler',k)
     l=core.light('POINT',(x,y,z+h+.07),e,(1,.55,.23),.035); core.flicker(l,e,.10,1,FRAME_COUNT,3,seed); return l
-def melted_wax(x,y,z,h):      # nen gan tan: sap chay thanh vung tren dia, vai dong dong lai ben than
-    m=natural_look.candle_wax_material(.22); R_=random.Random(8); o=people.lathe('sap',[(0,.012),(.024,.012),(.038,.0095),(.046,.0080),(.049,.004)],m,40,(x,y,z)); o.visible_shadow=False
+def melted_wax(x,y,z,h):      # nen gan tan: sap chay thanh vung tren dia, vai dong dong lai ben than; dinh luoi mang toa do canh nen vat lieu can cao do that cua dinh nen
+    m=natural_look.candle_wax_material(z+h); R_=random.Random(8); o=people.lathe('sap',[(0,.012),(.024,.012),(.038,.0095),(.046,.0080),(.049,.004)],m,40,(x,y,z)); o.visible_shadow=False
     for v in o.data.vertices: a=math.atan2(v.co.y,v.co.x); k=1+.05*math.sin(2*a+1)+.03*math.sin(5*a+2); v.co.x*=k; v.co.y*=k
     for i in range(7):
         a=i*.9+R_.uniform(-.2,.2); l=h*R_.uniform(.45,.95); r=R_.uniform(.0030,.0052); q=people.lathe('dong_sap',[(0,-l),(r*1.25,-l+r),(r*1.3,-l+2.2*r),(r,-l*.55),(r*.8,-.004),(0,0)],m,12,(x+.0222*math.cos(a),y+.0222*math.sin(a),z+h-.0045)); q.visible_shadow=False; [setattr(p_,'use_smooth',True) for p_ in q.data.polygons]
@@ -77,7 +77,7 @@ def bedstead():
     for x in(-.70,.70):
         for y in(-1.2,1.2): boats.box((x,y,.21),(.13,.13,.42),red,bev=.03); people.lathe('chan',[(.0,0),(.10,0),(.09,.05),(.05,.08),(0,.08)],red,20,(x,y,0))
     boats.box((0,0,.485),(1.40,2.40,.05),core.pbr('dem','rough_linen',1.4,(.86,.74,.56)),bev=.02); bedding.sedge_mat(1.38,2.37,.5105,collection=collection); return bedding.bolster('goi',(0,.98,.60),.36,.108,*pillow_cloth(),dents=[(0,.085,.016)],seed=3,collection=collection)
-def blanket(y0=-1.19,y1=.35,height=lambda x,y:0.): return bedding.quilt(y0,y1,height,collection=collection)      # chan gam phu len nguoi
+def blanket(y0=-1.19,y1=.35,height=lambda x,y:0.,**k): return bedding.quilt(y0,y1,height,collection=collection,**k)      # chan phu len nguoi; ground: mau nen
 # ---- sen: la va hoa, trai tren mat ho (toa do dia phuong)
 def lotus_pond(n=520,y0=7.,y1=70.,half=62.,level=-.55,keep_clear=lambda x,y: False,flowers=.24,seed=3):
     rg=np.random.default_rng(seed); lm,z,o=new_material('la_sen'); u=z.xyz(z.n('ShaderNodeUVMap').outputs[0]); r_=z.n('ShaderNodeObjectInfo').outputs['Random']; an=z.m('MULTIPLY',u[0],6.2832*11); vn=z.m('MULTIPLY',z.ss(z.m('ABSOLUTE',z.m('SINE',an)),.10,.0),z.ss(u[1],1.05,.1)); c=z.mix(r_,(.030,.125,.060),(.075,.175,.045)); c=z.mix(z.m('MULTIPLY',vn,.5),c,(.22,.34,.14)); z.t.links.new(z.mxs(.35,z.n('ShaderNodeBsdfPrincipled',{'Base Color':c,'Roughness':.45}).outputs[0],z.n('ShaderNodeBsdfTranslucent',{0:z.mix(1.,c,(1.8,1.8,1.),'MULTIPLY')}).outputs[0]),o); st=plain_material('cuong_sen',(.06,.13,.05),.6)

@@ -75,7 +75,8 @@ def arrow_flight(a,b,n,f0,f1,sp0,sp1,seed): volley(n,random_in_box((*a,WATER[0]+
 def _():
     c=np.array([-150.,-34.]); f_=heading_vector(287); r_=heading_vector(17); P2=lambda a,b: tuple(c+f_*a+r_*b); ROUTES[:]=[[(1,*P2(44,-7)),(FRAME_COUNT,*P2(2,-9))],[(1,*P2(36,7)),(FRAME_COUNT,*P2(-9,5.5))],[(1,*P2(58,20)),(FRAME_COUNT,*P2(14,16))],[(1,*P2(66,-24)),(FRAME_COUNT,*P2(22,-20))],[(1,*P2(80,3)),(FRAME_COUNT,*P2(36,1))]]; set_camera([(1,(*P2(0,0),WATER[0]+1.25),(*P2(60,4),WATER[0]+5.),27,24),(FRAME_COUNT,(*P2(-16,-2),WATER[0]+1.7),(*P2(60,2),WATER[0]+6.5),27,16)],hh=1.6); ground(287); Y,r,v=crews(); PR=ships((1,1,1),Y); VB=viet_protos(r,v); [flutter(q) for q in PR]
     O=crewed_boats(ROUTES,VB); F=fleet([(*P2(a,b),107+h,p,4.0) for a,b,h,p in((104,-9,2,0),(126,34,-3,1),(142,-50,4,2),(178,12,0,1),(196,66,-4,2),(214,-88,5,0),(246,-22,2,2),(262,38,0,0),(300,96,-3,1),(318,-60,3,1),(360,6,0,2),(410,-110,4,0),(430,60,0,1))],PR)
-    river_surface(287,hulls=[(o,'thuyen',[.75]*FRAME_COUNT,None) for o in O[:4]]+[(F[0],'tau',[.9]*FRAME_COUNT,None)],stk=False); mangroves(287,55,6000); arrow_flight(P2(96,-6),P2(26,2),170,-20,FRAME_COUNT,(10,10),(26,18),3); arrow_flight(P2(40,0),P2(104,0),90,-20,FRAME_COUNT,(18,14),(9,14),4)
+    river_surface(287,hulls=[(o,'thuyen',[.75]*FRAME_COUNT,None) for o in O[:4]]+[(F[0],'tau',[.9]*FRAME_COUNT,None)],stk=False); mangroves(287,55,6000); hold_=SCENE.get('hold_fire')      # chua ai ban: goc may tu them ten
+    if not hold_: arrow_flight(P2(96,-6),P2(26,2),170,-20,FRAME_COUNT,(10,10),(26,18),3); arrow_flight(P2(40,0),P2(104,0),90,-20,FRAME_COUNT,(18,14),(9,14),4)
 # ---------------- 08c ca ham doi duoi theo, nhin tu tren cao
 @scene('pursuit',look='overcast',frames=192,hour=7.9)
 def _():
@@ -85,16 +86,20 @@ def _():
 def ramming_pose(FI):
     def g(f): t=(f-FI)/24; s_=4.6*t if t<0 else 1.15*(1-math.exp(-4.*t)); e=max(t,0); hit=1-math.exp(-e/.10); osc=math.exp(-e/.55)*math.cos(e*7.5)*hit; c=HULL_BOW+HULL_AHEAD*s_-HULL_AHEAD*13.5; return np.array([c[0],c[1],WATER[f-1]+.04*math.sin(f/13.)+.22*hit*math.exp(-e/.5)]),(-.030*hit-.022*osc+.01*math.sin(f/17.)*(1-hit),.014*math.sin(f/19.)+.045*hit*math.exp(-e/.8)*math.sin(e*5.)+radians(-2.2)*hit,radians(180-HULL_HEADING-5.5*(1-math.exp(-e/.6))))
     return g
+def gliding_pose(f):      # trieu con cao: than tau luot qua ngay tren dau coc, 4,6 m/s
+    c=HULL_BOW+HULL_AHEAD*(-12.5+4.6*(f-1)/24-13.5); return np.array([c[0],c[1],WATER[f-1]+.03*math.sin(f/13.)]),(.006*math.sin(f/17.),.010*math.sin(f/19.),radians(180-HULL_HEADING))
 @scene('under_hull',look='overcast',frames=216,hour=9.5,underwater=True,light=dict(exposure=.24))
 def _():
-    FI=128; SP=[ramming_pose(FI)(int(f)) for f in FRAMES]; b=HULL_BOW-HULL_AHEAD*6.; r_=np.array([HULL_AHEAD[1],-HULL_AHEAD[0]]); q=lambda a,l: tuple(b+HULL_AHEAD*a+r_*l); set_camera([(1,(*q(1.6,1.75),-1.10),(*q(-20,-.6),1.9),19,9),(FRAME_COUNT,(*q(.2,1.55),-1.16),(*q(-20,-.4),3.2),19,5)],hh=.8,shake=[(FI,1.3)],fst=8); ground(250,70,dmax=60); (stake_field(SP,umin=60,umax=104,rmin=1.0),main_ship(ships((0,0,0),None)[0],SP)) if not SCENE.get('bare') else None; river_surface(250,75,stk=False,dmax=70,wave=.17); light_shafts(250,b)
+    FI=128; SP=[(gliding_pose if SCENE.get('glide') else ramming_pose(FI))(int(f)) for f in FRAMES]; b=HULL_BOW-HULL_AHEAD*6.; r_=np.array([HULL_AHEAD[1],-HULL_AHEAD[0]]); q=lambda a,l: tuple(b+HULL_AHEAD*a+r_*l); set_camera([(1,(*q(1.6,1.75),-1.10),(*q(-20,-.6),1.9),19,9),(FRAME_COUNT,(*q(.2,1.55),-1.16),(*q(-20,-.4),3.2),19,5)],hh=.8,shake=[(FI,1.3)],fst=8); ground(250,70,dmax=60); (stake_field(SP,umin=60,umax=104,rmin=1.0),main_ship(ships((0,0,0),None)[0],SP)) if not SCENE.get('bare') else None; river_surface(250,75,stk=False,dmax=70,wave=.17); light_shafts(250,b,SP if SCENE.get('glide') else None)
     [setattr(o,'hide_render',True) for o in collection.objects if o.type=='MESH' and o.data in CLUMPS and math.dist((o.parent or o).location[:2],CAMERA_PATH[0][:2])<8.]      # co phu tren mat cat sat may trong nhu mat nguoi co toc
     bubbles(SP,FI) if FRAME_COUNT>FI+30 else None; [setattr(core.light('AREA',(*q(a_,l_),z_),e_,(1.,.93,.68),r1_,target=(*q(*t_),h_)),'visible_glossy',False) for a_,l_,z_,e_,r1_,t_,h_ in((2.6,3.4,-.9,80,2.2,(-5,0),.6),(-9,6.,-.6,420,3.,(-8,0),1.),(.6,-2.3,-1.5,170,1.8,(-4.5,-.4),.25),(-.6,1.2,-1.9,170,1.6,(-2.2,0.),-.1))]      # den khong soi bong trong mat nuoc
-def light_shafts(az,b):      # tia nang xuyen nuoc
+def under_the_ship(p,pose):      # 0..1: diem p tren mat nuoc bi than tau che den dau
+    d=np.asarray(p,float)-pose[0][:2]; ahead=float(d@HULL_AHEAD); side=abs(float(d@np.array([HULL_AHEAD[1],-HULL_AHEAD[0]]))); return float(land.sst(15.1-ahead,0.,2.2))*float(land.sst(4.6-side,0.,1.2))
+def light_shafts(az,b,ship=None):      # tia nang xuyen nuoc; ship: tu the tau tung khung, than tau trum toi dau thi tia tat dan toi do
     rg=np.random.default_rng(4); S_=np.array(SUN_DIRS[0]); f_=heading_vector(az); r_=heading_vector(az+90); m,z,out=new_material('tia'); WRAPPED.add('tia'); u=z.xyz(z.n('ShaderNodeUVMap').outputs[0]); k=z.m('MULTIPLY',z.ss(z.m('ABSOLUTE',z.m('MULTIPLY_ADD',u[0],2.,-1.)),1.,0.),z.m('MULTIPLY',z.m('MULTIPLY',z.ss(u[1],0.,1.),z.ss(u[1],1.,.9)),z.n('ShaderNodeObjectInfo').outputs['Alpha'])); e=z.n('ShaderNodeEmission',{0:(1.,.90,.58),1:k}); ad=z.n('ShaderNodeAddShader'); z.t.links.new(z.n('ShaderNodeBsdfTransparent').outputs[0],ad.inputs[0]); z.t.links.new(e.outputs[0],ad.inputs[1]); z.t.links.new(ad.outputs[0],out)
     for i in range(46):
         d=rg.uniform(1.,17); p=b+f_*d+r_*rg.uniform(-.8,.8)*(d+2); w_=rg.uniform(.10,.55); top=np.array([*p,WATER[0]]); bot=top-S_/S_[2]*4.6; a=np.array([*r_,0])*w_; o=mesh('tia',[bot-a,bot+a,top+a,top-a],[(0,1,2,3)],m,np.array([(0,0),(1,0),(1,1),(0,1)])); o.visible_shadow=False; ph=rg.uniform(0,6)
-        for f in range(1,FRAME_COUNT+8,8): o.color=(1,1,1,.085*(1+.8*math.sin(f/11+ph))); keyframe(o,'color',f)
+        for f in range(1,FRAME_COUNT+8,2 if ship else 8): o.color=(1,1,1,.085*(1+.8*math.sin(f/11+ph))*(1-under_the_ship(p,ship[min(f,FRAME_COUNT)-1]) if ship else 1)); keyframe(o,'color',f)
 def bubbles(SP,FI,n=900):      # bot khi khi than tau va coc
     import bmesh; rg=np.random.default_rng(9); (px,py,pz),(_,_,yw)=SP[FI+3]; bm=bmesh.new()
     for i in range(n): bmesh.ops.create_icosphere(bm,subdivisions=1,radius=.004+.022*rg.random()**3,matrix=Matrix.Translation(Vector((rg.normal()*1.1,-13.6+abs(rg.normal())*2.6,rg.uniform(-1.6,-.1)))))

@@ -2,7 +2,7 @@
 
 Loạt phim ngắn lịch sử Việt Nam, dựng hoàn toàn bằng Python và Blender. Mỗi tập mở đầu trên một con đường của TP.HCM, rồi đi tìm con người đã cho con đường ấy cái tên.
 
-**Tập 1: Con nước Bạch Đằng** (Trần Hưng Đạo), 5 phút 02 giây. Đang ở bước khung thử, chưa dựng bản cuối, chưa có âm thanh.
+**Tập 1: Con nước Bạch Đằng** (Trần Hưng Đạo), 5 phút 07 giây. Đang ở bước khung thử, chưa dựng bản cuối, chưa có âm thanh.
 
 Kho này chỉ chứa mã nguồn và tài liệu. Cảnh Blender, bản đồ, ảnh tham khảo, âm thanh và khung hình đều nằm ngoài kho; các lệnh bên dưới tải hoặc dựng lại chúng.
 
@@ -64,8 +64,8 @@ scripts/build_statue.sh h=.011 hh=.005                               # tượng 
 blender -b --python $E/scenes/city/trees.py                          # cây đô thị
 scripts/build_city.sh                                                # thành phố mùa thu quanh tượng (~10 phút)
 scripts/build_army.sh                                                # quân Đại Việt
-(cd $E/earth && python fetch_tiles.py dem img bm osm vii:2025-04-16 && python bake_maps.py && python dream_maps.py && python star_map.py)
-scripts/render_earth.sh                                              # cảnh hạ từ quỹ đạo xuống bãi cọc
+(cd $E/earth && python fetch_tiles.py dem img bm osm vii:2025-04-16 && python bake_maps.py && python dream_maps.py && python star_map.py && python country_map.py)
+scripts/render_earth.sh                                              # trọn dáng nước ta từ quỹ đạo, hạ xuống cửa Bạch Đằng
 ```
 
 Tượng và nhà cửa được đo từ ảnh Mapillary, OpenStreetMap và ảnh tự chụp. Các script đo nằm trong `tools/`; ảnh và số đo không nằm trong kho. Bản đồ sao cần danh mục Yale Bright Star ở `earth/data/stars/bsc.json`.
@@ -81,7 +81,7 @@ Tượng và nhà cửa được đo từ ảnh Mapillary, OpenStreetMap và ả
 | `…/scenes/flight/` | Máy quay, nắng, chim Lạc của đoạn mở đầu và đoạn kết |
 | `…/scenes/city/` | Công trường Mê Linh, tượng, đường Tôn Đức Thắng, cầu Ba Son, cây, lá |
 | `…/scenes/history/` | Phần lịch sử: `history_shot` điều phối, `stage_*` dàn cảnh, `camera_setups` góc máy, `natural_look` ánh sáng |
-| `…/scenes/orbit/` | Trái Đất từ quỹ đạo xuống bãi cọc |
+| `…/scenes/orbit/` | Trọn dáng nước Việt Nam nhìn từ quỹ đạo, hạ liền mạch xuống bãi cọc |
 | `…/earth/` | Tải và nướng bản đồ, vị trí mặt trời, mặt trăng, sao năm 1288 |
 | `…/tools/` | Khung thử, chấm màu, dựng cuối; đo đạc từ ảnh và bản đồ |
 | `…/audio/` | Lời đọc và tiếng động (đang tạm dừng, sẽ làm lại theo phong cách mới) |
