@@ -1,6 +1,6 @@
 """Hậu kỳ màu của tập 1. Mỗi bộ màu nhận ảnh BGR 8 bit và số khung (để hạt phim đổi theo khung).
 
-    python grade.py <bộ màu> <ảnh vào> <ảnh ra> [số khung] [nguồn]     bộ màu: opening, orbit, history
+    python grade.py <bộ màu> <ảnh vào> <ảnh ra> [số khung] [nguồn]     bộ màu: opening, ending, orbit, history
 
 Số khung cho biết mặt trời nằm ở đâu trong ảnh để kéo tia nắng: đoạn mở đầu tính từ đường máy, phần lịch sử đọc
 render/meta/<nguồn>.json do history_shot.py ghi ra."""
@@ -81,7 +81,7 @@ def _amber(o, amount, start=9):
 
 
 # Đo từ ba ảnh mốc MOOD_* đã được duyệt: bóng tối ngả nâu tím (a* 10, b* 5-12), vùng sáng vàng mật (a* 3-6, b* 18).
-OPENING_TINT = [(5, 4.0, -5.0), (25, 4.6, -4.0), (39, 3.6, -5.5), (53, 2.0, -5.0), (67, 1.6, .5), (81, 2.6, 6.0), (93, 1.4, 9.0), (100, 0, 6.0)]
+ENDING_TINT = [(5, 4.0, -5.0), (25, 4.6, -4.0), (39, 3.6, -5.5), (53, 2.0, -5.0), (67, 1.6, .5), (81, 2.6, 6.0), (93, 1.4, 9.0), (100, 0, 6.0)]
 
 
 @functools.lru_cache(None)
@@ -94,11 +94,11 @@ def sun_on_screen(frame, film="opening"):
     """Vị trí mặt trời trong khung của đoạn thành phố, theo tỉ lệ bề ngang và bề cao ảnh; None nếu ở sau máy hoặc quá xa khung."""
     ip, path = _city_path(film)
     i = min(max(frame, 1), path["frames"]) - 1
-    take = path["names"][np.searchsorted(path["cuts"], i, "right") - 1]
+    phase = path["phases"][np.searchsorted(path["starts"], i, "right") - 1]
     f = path["look"][i]
     r = np.cross(f, [0, 0, 1.0])
     r /= np.linalg.norm(r)
-    s = ip.sun(take)
+    s = ip.sun(phase)
     depth = s @ f
     if depth < .35:
         return None
@@ -124,15 +124,46 @@ def _shafts(f, sun, strength, color=(1.0, .76, .42), threshold=.45, over_dark=1.
     return f + strength * ray[..., None] * np.array(color, "f4") * (1 - np.clip(f, 0, 1))
 
 
-def opening(im, frame=0, film="opening"):
-    """Vàng ấm: nắng vàng mật, bóng ngả nâu tím trung tính, không hồng, không đỏ cả khung. Dùng cho cả đoạn kết."""
+def _plum_and_honey(o):
+    """Lớp chấm màu gốc của bản 28/12: bóng ngả tím mận, vùng sáng ngả mật ong."""
+    f, w = np.clip(o, 0, 1) ** 2.2, o.shape[1]
+    hot = np.clip(f - .55, 0, None)
+    f = f + sum(cv2.GaussianBlur(hot, (0, 0), w * k) for k in (.005, .018, .05)) / 3 * np.array([.60, .40, .20], "f4")
+    level = np.clip(f.mean(2, keepdims=True) / .35, 0, 1) ** .6
+    plum, honey = np.array([1.06, .90, 1.12], "f4"), np.array([1.08, .99, .84], "f4")
+    f = f * ((1 - level) * plum + level * honey) + (1 - level) * np.array([.006, .002, .007], "f4")
+    return np.clip(f, 0, 1) ** (1 / 2.2)
+
+
+def opening(im, frame=0):
+    """Hoàng hôn hồng tím của bản 28/12, chủ phim chọn lại: trời hồng đào chuyển tím khói, nắng cam, bóng ngả tím.
+    Khác bản cũ ở hai chỗ: quang sáng hẹp hơn nên ảnh vẫn nét, và tương phản cao hơn."""
     f = _linear(im)
-    sun = sun_on_screen(frame, film) if frame else None
+    sun = sun_on_screen(frame, "opening") if frame else None
+    if sun:
+        f = _shafts(f, sun, .40, (1.0, .66, .44), over_dark=.35)
+    f = _bloom(f, .42, (.52, .42, .40), .30, .30)
+    o = np.clip(f, 0, 1) ** (1 / 2.2)
+    o = _curve(.55 * _plum_and_honey(o) + .45 * o, .30)
+    mean = o.mean(2, keepdims=True)
+    height = np.linspace(1, 0, o.shape[0], dtype="f4")[:, None, None] ** 1.3
+    k = .55 * np.clip((mean - .25) / .5, 0, 1) * height  # trời phía trên ngả hồng tím
+    o = o * (1 - k) + k * o * np.array([1.03, .93, 1.16], "f4")
+    mean = o.mean(2, keepdims=True)
+    o = o + (1 - np.clip(mean / .45, 0, 1)) * np.array([.018, .004, .030], "f4")
+    mean = o.mean(2, keepdims=True)
+    return _finish(mean + (o - mean) * 1.30, frame, .40, .010, .40)
+
+
+def ending(im, frame=0):
+    """Vàng ấm: nắng vàng mật, bóng ngả nâu tím trung tính, không hồng, không đỏ cả khung."""
+    f = _linear(im)
+    sun = sun_on_screen(frame, "ending") if frame else None
     if sun:
         f = _shafts(f, sun, .52, over_dark=.35)  # tượng đứng trước mặt trời phải là một khối đen đặc
     f = _bloom(f, .62, (1.0, .78, .48), .24, .22)
     o = _curve(np.clip(f, 0, 1) ** (1 / 2.2), .40)
-    return _finish(_tint(o, OPENING_TINT), frame, .42, .012, .35)
+    return _finish(_tint(o, ENDING_TINT), frame, .42, .012, .35)
 
 
 def orbit(im, frame=0):
@@ -194,7 +225,7 @@ def history(im, frame=0, source=""):
     return _finish(_tint(o, FIRE_TINT if night else STEEL_TINT), frame, .50, .016 if night else .013, .30)
 
 
-LOOKS = dict(opening=opening, orbit=orbit, history=history)
+LOOKS = dict(opening=opening, ending=ending, orbit=orbit, history=history)
 
 if __name__ == "__main__":
     frame, rest = int(sys.argv[4]) if len(sys.argv) > 4 else 0, sys.argv[5:6]

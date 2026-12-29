@@ -119,12 +119,13 @@ Mã: `scenes/city/skyline.py` (chạy trong `city_blocks.py`). Mặt bằng: OSM
 - Ảnh: Mapillary (CC BY-SA 4.0) và Commons (`data/melinh/lm81/sources.json`), chỉ dùng để đo và so sánh, không dán lên mô hình.
 
 ## Đoạn bay mở đầu và đoạn kết (2026-12-29)
-Hai bản bay trước (34 giây, và bản nhìn bằng mắt chim) đã bỏ. Mã hiện tại: `scenes/flight/`. Thành phố dựng sẵn một lần bằng `scripts/build_city.sh` (~10 phút) thành `models/city_base.blend`; máy quay, nắng và chim Lạc thêm vào sau, nên mỗi lần thử chỉ mất một đến vài phút.
+Ba bản bay trước (34 giây, bản nhìn bằng mắt chim, bản cắt thành năm cú) đã bỏ. Mã hiện tại: `scenes/flight/`. Thành phố dựng sẵn một lần bằng `scripts/build_city.sh` (~10 phút) thành `models/city_base.blend`; máy quay, nắng và chim Lạc thêm vào sau, nên mỗi lần thử chỉ mất một đến vài phút.
 
-- `flight_path.py`: năm cú mở đầu (mặt sông, cầu Ba Son, mặt kính Riverfront Financial Centre, đường Tôn Đức Thắng, tượng; 1034 khung) và hai cú kết (bàn tay tượng, mặt nước; 336 khung). Chạy riêng để xem tốc độ, độ lia, chỗ bay thấp nhất: `python scenes/flight/flight_path.py [ending]`.
-- Nắng: phương vị 276,5°, là chiều 16 tháng 4 theo lịch nay, đúng ngày trận Bạch Đằng. Độ cao đổi theo từng cú trong khoảng 14–28° để vệt nắng lọt qua khe nhà rơi đúng chỗ máy sà tới. Nắng phía đông đã thử và bỏ: sáng hơn nhưng phẳng, mất bóng đổ.
+- `flight_path.py`: đoạn mở đầu là **một cú bay liền, không cắt**, 1613 khung (67 giây, khoảng 1 km): sà mặt sông, lách qua dây văng, lướt mặt cầu Ba Son, trượt dọc kính Riverbank Place và Riverfront Financial Centre, đổ xuống Tôn Đức Thắng, lượn quanh tượng. Đoạn kết có hai cú (bàn tay tượng, mặt nước; 336 khung). Chạy riêng để xem tốc độ, độ lia, chỗ bay thấp nhất: `python scenes/flight/flight_path.py [ending]`.
+- Nắng: phương vị 276,5°, là chiều 16 tháng 4 theo lịch nay, đúng ngày trận Bạch Đằng. Cả đoạn mở đầu chỉ có một mặt trời cao 19,5°, khoảng 4 giờ 40 chiều, để lúc máy lượn tới phía đông thì nắng nằm đúng sau đầu tượng; đoạn kết 14–17°. Nắng phía đông đã thử và bỏ: sáng hơn nhưng phẳng, mất bóng đổ.
+- Màu: đoạn mở đầu dùng bộ `DUSK` (hồng đào, tím khói, nắng cam) của bản 28/12, chủ phim chọn lại ngày 29/12 và dặn chỉ dùng cho đoạn này; đoạn kết giữ bộ `GOLD`. Hai bộ nằm ở `flight_light.py`, lớp chấm màu ở `tools/grade.py` (`opening`, `ending`).
 - Vị trí bàn tay tượng lấy từ mô hình, khớp số đo từ ảnh (`data/melinh/statue_pts.json`) trong 10 cm.
 - Khung thử: `scripts/preview_flight.sh fr=60,430 [film=ending]`. Dò va chạm: thêm `check=1`.
 - Lá: `scenes/city/drifting_leaves.py`, rải dọc đường dọn cảnh trong `dressing_route.py`. Tùy chọn khi dựng thành phố: `lk` số lá, `lglow` độ sáng của lá.
 
-HƯ CẤU: lá đỏ cam, mặt đường ẩm có vũng nước, màu trời, viền nắng tăng cường trên tượng, chim Lạc bằng bụi sáng và quầng trống đồng. Dáng chim theo chim Lạc trên mặt trống Ngọc Lũ. Không đổi hình khối, vị trí của nhà, cầu, tượng.
+HƯ CẤU: lá đỏ cam, dải lá uốn lượn, vệt nắng trên sông (giảm còn 2% để không cháy trắng), kính Riverbank Place sáng hơn thật, mặt đường ẩm có vũng nước, màu trời, viền nắng tăng cường trên tượng, chim Lạc bằng bụi sáng và quầng trống đồng. Dáng chim theo chim Lạc trên mặt trống Ngọc Lũ. Không đổi hình khối, vị trí của nhà, cầu, tượng.

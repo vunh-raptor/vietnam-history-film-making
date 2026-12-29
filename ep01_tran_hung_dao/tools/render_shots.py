@@ -44,6 +44,7 @@ def render(source, span, samples):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf8")
     a = argparse.ArgumentParser()
     a.add_argument("sources", nargs="*")
     a.add_argument("--spp", type=int, default=32)

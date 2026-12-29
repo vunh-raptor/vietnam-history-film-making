@@ -2,7 +2,8 @@
 
 Dáng chim theo chim Lạc trên mặt trống Ngọc Lũ: mỏ dài thẳng, mào bay ra sau, cánh xòe có sọc lông, đuôi dài xòe.
 Tất cả lớp này là biểu tượng, HƯ CẤU. Ở đoạn mở đầu không bao giờ thấy chim trực tiếp, chỉ thấy bóng trên đường và ảnh
-trong gương, trong vũng nước. Tới cú cuối phim nó mới ra khỏi gương (flight_path.bird_for cho biết cú nào thấy cách nào)."""
+trong gương, trong vũng nước. Tới cú cuối phim nó mới ra khỏi gương (flight_path.bird_for cho biết chặng nào thấy cách nào).
+Chim, quầng trống và dải lá chỉ đổi chỗ ở đầu chặng, lúc đang khuất hình."""
 import math
 
 import bpy
@@ -301,13 +302,13 @@ def fade_glow(material, levels):
 
 
 def add_bird(scene, path, strength=1.7, grain=.0036):
-    bird, cuts, seen = path["bird"], path["cuts"], path["bird"]["seen"]
+    bird, starts, seen = path["bird"], path["starts"], path["bird"]["seen"]
     n_frames = path["frames"]
     rest, side, loose, color, bright, size = bird_dust()
     n = len(rest)
     motion = empty("bird_motion", scene)
     speed = np.minimum(np.linalg.norm(np.gradient(bird["pos"], axis=0), axis=1) * FPS, 14)
-    animate.bake(motion, "location", np.stack([bird["phase"], np.full(n_frames, .64), speed], 1), cuts)
+    animate.bake(motion, "location", np.stack([bird["phase"], np.full(n_frames, .64), speed], 1), starts)
     dust = point_cloud("bird_mirror", n, rest=rest, side=side, loose=loose, color=color, bright=bright * RNG.uniform(.6, 1.4, n), grain=grain * size * RNG.uniform(.55, 1.5, n), phase=RNG.uniform(0, TAU, n), twinkle=RNG.uniform(2, 9, n))
     g = GeoTree("bird_dust")
     flown, velocity = flap(g, motion)
@@ -342,9 +343,9 @@ def add_bird(scene, path, strength=1.7, grain=.0036):
     origin = np.array([bird["pos"][i] - np.array(turns[i] @ Vector(BODY * scale)) for i in range(n_frames)])
     for o, how in ((dust, "mirror"), (shadow, "shadow")):
         o.rotation_mode, o.scale = "QUATERNION", (scale,) * 3
-        animate.bake(o, "location", origin, cuts)
-        animate.bake(o, "rotation_quaternion", turns, cuts)
-        animate.steps(o, "hide_render", [not k[how] for k in seen], cuts)
+        animate.bake(o, "location", origin, starts)
+        animate.bake(o, "rotation_quaternion", turns, starts)
+        animate.steps(o, "hide_render", [not k[how] for k in seen], starts)
     if any(k.get("direct") for k in seen):
         mesh.materials.append(feather_material())
         fade_glow(gold, bird["glow"])
@@ -360,7 +361,7 @@ def add_halo(scene, path, strength=1.5, scale=1.9):
     n = len(p)
     show = empty("halo_motion", scene)
     amount = path["bird"]["halo"]
-    animate.bake(show, "location", np.stack([amount, np.arange(path["frames"]) / FPS * .06, 0 * amount], 1), path["cuts"], step=2)
+    animate.bake(show, "location", np.stack([amount, np.arange(path["frames"]) / FPS * .06, 0 * amount], 1), path["starts"], step=2)
     halo = point_cloud("bird_halo", n, rest=np.c_[p, RNG.normal(size=n) * .012], color=color, bright=bright * RNG.uniform(.5, 1.5, n), spin=spin, loose=loose, grain=.0050 * RNG.uniform(.5, 1.5, n), phase=RNG.uniform(0, TAU, n), twinkle=RNG.uniform(1, 7, n), order=np.hypot(*p.T) / 1.9 + RNG.uniform(-.06, .06, n))
     g = GeoTree("bird_halo")
     amount_, turn, _ = g.split(g.location_of(show))
@@ -383,8 +384,8 @@ def add_halo(scene, path, strength=1.5, scale=1.9):
     up = np.cross(line, right)
     halo.rotation_mode, halo.scale = "QUATERNION", (scale,) * 3
     halo.rotation_quaternion = Matrix(np.stack([right, up, line], 1).tolist()).to_quaternion()
-    animate.bake(halo, "location", path["bird"]["halo_pos"], path["cuts"])
-    animate.steps(halo, "hide_render", [name != "mirror" for name in path["names"]], path["cuts"])
+    animate.bake(halo, "location", path["bird"]["halo_pos"], path["starts"])
+    animate.steps(halo, "hide_render", [name != "mirror" for name in path["phases"]], path["starts"])
     return halo
 
 
@@ -503,27 +504,33 @@ def scatter_leaves(scene, spots):
     print("near leaves", n, flush=True)
 
 
-def leaf_spots(per_m2=5.0):
-    """Chỗ rải lá: dọc hai cú sà, thành đám như gió lùa."""
+DECK = (90, 200, -10.2, -.9)  # đoạn máy sà trên cầu: từ mét, tới mét (tính từ tháp), từ mép làn trái tới dải giữa
+SKIM = np.array([68.0, 318.0]), np.array([27.0, 160.0])  # đoạn máy sà trên đường Tôn Đức Thắng
+
+
+def leaf_spots(per_m2=4.5):
+    """Chỗ rải lá: dọc hai đoạn sà, thành đám như gió lùa."""
     out = []
     clump = lambda x, y: math.sin(x * .55 + 1.7 * math.sin(y * .31)) * math.sin(y * .47 + x * .2) + RNG.normal() * .5 > -.25
-    for _ in range(int(140 * 10 * per_m2)):  # mặt cầu, làn bên phải
-        x, y, z = flight_path.on_bridge(RNG.uniform(5, 145), RNG.uniform(.9, 10.2), 0, True)
+    a0, a1, s0, s1 = DECK
+    for _ in range(int((a1 - a0) * (s1 - s0) * per_m2)):
+        x, y, z = flight_path.on_bridge(RNG.uniform(a0, a1), RNG.uniform(s0, s1), 0, True)
         if clump(x, y):
             out.append((x, y, z))
-    a, b = np.array([50.5, 252.0]), np.array([27.0, 160.0])
-    f = (b - a) / np.linalg.norm(b - a)
+    a, b = SKIM
+    length = np.linalg.norm(b - a)
+    f = (b - a) / length
     r = np.array([f[1], -f[0]])
-    for _ in range(int(95 * 10 * per_m2)):
-        p = a + f * RNG.uniform(0, 95) + r * RNG.uniform(-5, 5)
+    for _ in range(int(length * 10 * per_m2)):
+        p = a + f * RNG.uniform(0, length) + r * RNG.uniform(-5, 5)
         if clump(*p):
             out.append((*p, 0.0))
-    return np.array(out), (a, f, r)
+    return np.array(out), (a, f, r, length)
 
 
 def remove_rough_leaves(scene, strip):
     """Bỏ lá bốn cạnh thô trong dải mà máy bay qua ở độ cao dưới 1 m."""
-    a, f, r = strip
+    a, f, r, length = strip
     for o in [o for o in scene.objects if o.name.startswith("mo_") and o.type == "MESH"]:
         mesh = o.data
         co = np.empty(len(mesh.vertices) * 3, "f")
@@ -532,7 +539,7 @@ def remove_rough_leaves(scene, strip):
         if len(co) % 4:
             continue
         q = co[:, :2] - a
-        inside = ((q @ f > -2) & (q @ f < 97) & (abs(q @ r) < 5.5)).reshape(-1, 4).any(1)
+        inside = ((q @ f > -2) & (q @ f < length + 2) & (abs(q @ r) < 5.5)).reshape(-1, 4).any(1)
         keep = np.nonzero(~np.repeat(inside, 4))[0]
         m2 = bpy.data.meshes.new(mesh.name)
         k = np.arange(len(keep) // 4) * 4
@@ -544,16 +551,17 @@ def remove_rough_leaves(scene, strip):
 
 # ---------------------------------------------------------------- dải lụa lá
 def guide_ribbon(scene, path):
-    """Dải lụa lá của lớp romance: chỉ hiện ở cú phố (chạy trước máy) và cú tượng (cuộn lên quanh tượng)."""
+    """Dải lụa lá của lớp romance: chạy uốn lượn trước máy từ lúc rời gương, tới công trường thì cuộn xoắn ốc lên quanh tượng.
+
+    Vòng xoắn được chọn sao cho lá tạt sát ống kính ở giây 58-60 rồi quang hẳn, để mặt tượng và tựa phim không bị che."""
     ribbon, curve, progress = (bpy.data.objects.get(n) for n in ("lm_rib", "lm_path", "lm_prog"))
     if not (ribbon and curve and progress):
         return
-    if "street" not in path["names"]:  # đoạn kết không có dải lá
+    if "street" not in path["phases"]:  # đoạn kết không có dải lá
         ribbon.animation_data_clear()
         ribbon.hide_render = True
         return
-    s, k = path["names"].index("street"), path["names"].index("statue")
-    c, n = path["cuts"][s], path["count"][s]
+    c, n = (path[k][path["phases"].index("street")] for k in ("starts", "count"))
     way = path["pos"][c:c + n:3] + np.array([0, 0, .25])
     center = flight_path.STATUE
     start = way[-1][:2] - center
@@ -561,8 +569,8 @@ def guide_ribbon(scene, path):
     end = []
     for i in range(1, 281):
         t = i / 280
-        a, r = a0 - t * TAU * 2.6, 7.0 + (r0 - 7.0) * (1 - t) ** 3.2
-        end.append((center[0] + r * math.cos(a), center[1] + r * math.sin(a), 1.4 + 21 * t ** 1.3))
+        a, r = a0 - t * TAU * 5, 5.6 + (r0 - 5.6) * (1 - t) ** 3.65
+        end.append((center[0] + r * math.cos(a), center[1] + r * math.sin(a), way[-1][2] * (1 - t) ** 4 + 1.4 + 23.4 * t ** .8))
     way = flight_path.smooth(np.vstack([way, np.array(end)]), 4)
     data = curve.data
     data.splines.clear()
@@ -572,40 +580,71 @@ def guide_ribbon(scene, path):
     length = np.r_[0, np.cumsum(np.linalg.norm(np.diff(way, axis=0), axis=1))]
     along = np.zeros(path["frames"])
     along[c:c + n] = np.interp(np.arange(n), np.arange(0, n, 3), length[:len(range(0, n, 3))]) + np.linspace(3, 16, n)
-    c2, n2 = path["cuts"][k], path["count"][k]
-    along[c2:c2 + n2] = length[len(range(0, n, 3))] + np.linspace(-60, 20, n2)
+    rest = path["frames"] - c - n  # quanh tượng: dải lá chậm dần từ tốc độ của máy xuống tốc độ gió, không giật
+    pace = np.interp(np.arange(rest), [0, 2 * FPS, rest], [along[c + n - 1] - along[c + n - 2], 12.3 / FPS, 9.1 / FPS])
+    along[c + n:] = along[c + n - 1] + np.cumsum(pace)
     progress.animation_data_clear()
-    animate.bake(progress, "location", np.stack([along, np.full(len(along), .92), 0 * along], 1), path["cuts"], step=2)
-    animate.steps(ribbon, "hide_render", [name not in ("street", "statue") for name in path["names"]], path["cuts"])
+    animate.bake(progress, "location", np.stack([along, np.full(len(along), .92), 0 * along], 1), path["starts"][:path["phases"].index("street") + 1], step=2)
+    animate.steps(ribbon, "hide_render", [name not in ("street", "statue") for name in path["phases"]], path["starts"])
+    _weave(path, c + n)
+
+
+def _weave(path, statue):
+    """Dải lá lượn nhanh và mảnh hơn bản gốc. Máy bay ngay sau dải lá, nhìn dọc theo nó: lượn thưa thì lá dồn thành một đống giữa đường."""
+    nodes = bpy.data.node_groups["lm_rib"].nodes
+    side_from, up_from, side_rate, up_rate = (nodes[k].inputs[i] for k, i in (("Map Range.001", 2), ("Map Range.002", 2), ("Math.016", 1), ("Math.025", 1)))
+    side_from.default_value = up_from.default_value = .06  # lượn hết biên độ ngay từ 11 m đầu
+    side_rate.default_value, up_rate.default_value = .16, .13  # số vòng lượn theo mét
+    nodes["Math.008"].inputs[1].default_value = nodes["Math.008"].inputs[2].default_value = .35  # độ dày dải lá
+    nodes["Math.027"].inputs[1].default_value = 1.1
+    t = np.clip((np.arange(path["frames"]) - statue - 146) / 80, 0, 1)
+    animate.bake(nodes["Math.018"].inputs[1], "default_value", 3.4 - 1.6 * t * t * (3 - 2 * t), path["cuts"], step=6)
 
 
 # ---------------------------------------------------------------- cành lá làm khung
 def frame_branches(scene, path):
-    """Cành lá ở mép khung trong hai cú chậm (sông, tượng), như ba ảnh mốc. Cây là thêm vào, không có thật ở đó."""
-    def put(tree, take, frame, forward, side, up, scale, turn):
-        if take not in path["names"]:
-            return
-        i = path["cuts"][path["names"].index(take)] + frame
-        p, d = path["pos"][i], path["look"][i]
-        f = flight_path.unit(d * [1, 1, 0])
-        r = np.array([f[1], -f[0], 0])
-        o = bpy.data.objects.new(f"frame_{take}", bpy.data.meshes[tree])
-        o.location = p + f * forward + r * side + np.array([0, 0, up])
-        o.rotation_euler, o.scale = (0, 0, turn), (scale,) * 3
-        scene.collection.objects.link(o)
-        animate.steps(o, "hide_render", [n != take for n in path["names"]], path["cuts"])
+    """Cành lá ở mép khung trong cú mặt sông của đoạn kết, như ba ảnh mốc. Cây là thêm vào, không có thật ở đó.
+    Đoạn mở đầu không cần: máy bay giữa những hàng cây có sẵn."""
+    if "water" not in path["phases"]:
+        return
+    i = path["starts"][path["phases"].index("water")]
+    p, d = path["pos"][i], path["look"][i]
+    f = flight_path.unit(d * [1, 1, 0])
+    r = np.array([f[1], -f[0], 0])
+    o = bpy.data.objects.new("frame_water", bpy.data.meshes["me_1"])
+    o.location = p + f * 9.0 + r * -8.6 + np.array([0, 0, -4.6])
+    o.rotation_euler, o.scale = (0, 0, .6), (.95,) * 3
+    scene.collection.objects.link(o)
+    animate.steps(o, "hide_render", [n != "water" for n in path["phases"]], path["starts"])
 
-    put("me_1", "river", 0, 9.0, -8.6, -4.6, .95, .6)
-    put("me_1", "water", 0, 9.0, -8.6, -4.6, .95, .6)
-    put("me_1", "statue", 0, 10.0, -9.0, -2.6, 1.0, 1.1)
+
+def keep_moving(scene, path):
+    """Cảnh dựng sẵn chỉ đặt khóa cho 1060 khung đầu. Cây đu đưa tiếp; đàn chim xa hết đường bay thì ẩn đi, không đứng im giữa trời."""
+    for o in scene.objects:
+        data = o.animation_data
+        if not data or not data.action:
+            continue
+        curves = animate._curves(o, "rotation_euler")
+        if o.name.startswith("x"):
+            for fc in curves:
+                if not fc.modifiers:
+                    m = fc.modifiers.new("CYCLES")
+                    m.mode_before = m.mode_after = "MIRROR"
+        elif o.name.startswith("bw") and curves:
+            last = int(max(k.co.x for fc in curves for k in fc.keyframe_points))
+            if last < path["frames"]:
+                o.hide_render = False
+                o.keyframe_insert("hide_render", frame=1)
+                o.hide_render = True
+                o.keyframe_insert("hide_render", frame=last)
 
 
 def add_all(scene, path):
     add_bird(scene, path)
-    if "mirror" in path["names"]:
+    if "mirror" in path["phases"]:
         add_halo(scene, path)
     clear_glass("g_rfc", (.42, .39, .35))
-    clear_glass("g_rbk", (.20, .24, .21))
+    clear_glass("g_rbk", (.36, .385, .36) if path["film"] == "opening" else (.20, .24, .21))  # mở đầu: sáng gần bằng kính bên cạnh để chim đọc rõ
     fins = bpy.data.materials.get("finp")  # nẹp đứng của mặt kính: bỏ ánh tím, để kim loại xám ấm
     if fins:
         z = Shader(fins)
@@ -616,8 +655,9 @@ def add_all(scene, path):
     spots, strip = leaf_spots()
     remove_rough_leaves(scene, strip)
     scatter_leaves(scene, spots)
-    damp_road(("deckroad", "asphalt2", "patch"), [(np.array(flight_path.on_bridge(66, 5.0, 0)[:2]), 52), (np.array([39.5, 208.0]), 56)])
+    damp_road(("deckroad", "asphalt2", "patch"), [(np.array(flight_path.on_bridge(143, -5.0, 0)[:2]), 90), (np.array([48.0, 243.0]), 125)])
     guide_ribbon(scene, path)
     frame_branches(scene, path)
+    keep_moving(scene, path)
     c = scene.cycles
     c.transparent_max_bounces, c.glossy_bounces, c.max_bounces = max(16, c.transparent_max_bounces), max(4, c.glossy_bounces), max(6, c.max_bounces)

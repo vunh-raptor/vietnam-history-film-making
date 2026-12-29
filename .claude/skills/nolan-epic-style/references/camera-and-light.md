@@ -22,7 +22,7 @@ Quy đổi theo bề ngang khung: IMAX 70,4 mm → 36 mm nhân 0,51.
 | 80 mm | **41 mm** | mặt, tay, vật; bước lại gần chứ không kéo ống dài |
 
 - Cả phần lịch sử chỉ dùng hai ống này. Khác ống nghĩa là khác khoảng cách với nhân vật, người xem cảm được. Đoạn thành phố hiện đại được dùng 24–30 mm.
-- **Tiêu cự không đổi trong một cú máy.** Vừa đi vừa đổi ống là một nguồn chóng mặt.
+- **Tiêu cự không đổi trong một cú máy.** Vừa đi vừa đổi ống là một nguồn chóng mặt. Cú bay mở đầu dài hơn một phút được đổi rất chậm, dưới 0,5 mm mỗi giây.
 - Độ nét khác Nolan: chủ phim cần hình sắc. Ngoại cảnh ban ngày để nét sâu, 26 mm ở f/8 lấy nét khoảng 3 m thì từ 1,5 m tới vô cực đều nét. Chỉ mở f/2,8–4 cho cận mặt, cận tay ban đêm.
 
 ## 2. Máy đứng ở đâu
@@ -53,6 +53,8 @@ Trước khi gõ tọa độ, viết ra ba điều: nhìn theo ai, cách ngườ
 - Không nhìn bằng mắt chim, mắt mũi tên, mắt lưỡi kiếm.
 - Máy theo vật bay cùng tốc độ thì vật trông như treo. Cho vật lại gần rồi xa, hoặc chỉ cho thấy bóng và phản chiếu của nó.
 - Máy không bao giờ đứng chết, trừ một lần có chủ ý.
+- **Cú liền dài** (đoạn mở đầu): khai một bảng mốc vị trí, tốc độ, hướng nhìn rồi cho một đường cong duy nhất chạy qua (`route` trong `scenes/flight/flight_path.py` của tập 1). Phơi sáng, lấy nét, sương cũng chuyển dần theo chặng, không nhảy. Mặt trời đứng yên suốt cú, nên phải chọn một giờ hợp cho mọi chặng. Rẽ bằng đường bay cong rộng: xoay dưới 17°/giây vẫn êm.
+- Vật chạy ngay trước máy (dải lá, đàn chim) bị nhìn dọc trục nên dồn thành một đống. Cho nó lượn ngang, bước sóng 30–40 m, thì đọc ra dải. Tính trước lúc nó tạt sát ống kính để rơi vào nhịp chuyển, không rơi vào lúc có chữ.
 - Trên thuyền, trên xe: cú gần (vai, tay, mái chèo) thì buộc máy vào thân thuyền để người đứng yên trong khung còn bờ và nước trôi. Máy đứng ngoài nhìn thuyền chạy qua chỉ dùng cho cú xa.
 
 ## 4. Ánh sáng: ngược nắng, bóng đổ, lửa
@@ -86,18 +88,20 @@ Không khớp ánh sáng tuyệt đối giữa các cú cũng được, miễn c
 
 | Mạch | Nguồn sáng | Sắc | Đen |
 |---|---|---|---|
-| Hôm nay | nắng chiều phía tây | vàng mật ở vùng sáng, bóng ngả nâu tím trung tính; lá đỏ cam rực nhất | 20–35 |
+| Hôm nay, đoạn mở đầu | nắng chiều phía tây | trời hồng đào chuyển tím khói, nắng và lá cam, bóng ngả tím, chút xanh trong kính | 20–35 |
+| Hôm nay, đoạn kết | nắng chiều phía tây | vàng mật ở vùng sáng, bóng ngả nâu tím trung tính | 20–35 |
 | Con nước, ngày | trời ảnh thật, sương | xám thép, nâu bùn, da và lửa mang chất ấm | 8–25 |
 | Con nước, đêm | đuốc | đen, cam của lửa chỉ ở nơi lửa chạm | 0–10 |
 | Ký ức | một ngọn đèn hoặc một cửa sáng | gần như một màu, thêm đúng một điểm đỏ | 0–15 |
 
-- Cấm hồng, tím, trời chuyển màu kiểu tranh, sao ban ngày, mây bông xếp hàng.
+- Hồng và tím chỉ thuộc về đoạn mở đầu: chủ phim chọn lại phối màu ấy ngày 29-12-2026, sau khi đã xem cả bản vàng, và dặn chỉ dùng cho mở đầu. Phần lịch sử và đoạn kết không có hồng tím. Ở đâu cũng cấm trời chuyển màu kiểu tranh, sao ban ngày, mây bông xếp hàng.
+- Vệt nắng trên nước dễ cháy trắng thành một mảng phẳng. Cho mặt nước một nguồn nắng riêng cùng hướng, yếu còn 2–4% (`_river_glitter` trong `flight_light.py`), thì vệt nắng còn gợn sóng.
 - Đỏ là màu đắt: khăn, ngù mũ, dải lụa, con nước cuối trận. Rải đỏ khắp nơi thì tới lúc cần nó không còn sức.
 - Nước nhuốm đỏ: chỉ lòng nước đỏ, mặt nước vẫn phản chiếu trời thành những dải ngang. Nhuộm cả phần phản chiếu thì sông thành tấm thảm; để vệt loang chạy về điểm tụ thì thành vân đá. Vệt phải nằm ngang, mép mềm, đỏ sẫm ngả nâu.
 - Không phủ một lớp nâu lên cả khung. Sắc ấm phải có chỗ trung tính hoặc mát đứng cạnh thì mắt mới thấy ấm.
 - Kéo mức đen bằng đường cong mềm (`_deepen` trong `tools/grade.py`), không trừ thẳng. Trừ thẳng làm chỗ tối dần gãy thành một vạch ngang, rõ nhất ở cảnh nước sâu và trời đêm.
 
-Bảng khớp tông vàng ấm, đo từ ba ảnh `MOOD_*` đã duyệt (bỏ vùng lá rực). Dùng khi chấm màu cho đoạn thành phố:
+Bảng khớp tông vàng ấm, đo từ ba ảnh `MOOD_*` đã duyệt (bỏ vùng lá rực). Dùng khi chấm màu cho đoạn kết:
 
 | Độ sáng L | a* | b* |
 |---|---|---|

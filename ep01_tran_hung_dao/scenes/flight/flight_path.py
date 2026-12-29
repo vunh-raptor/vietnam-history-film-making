@@ -4,25 +4,23 @@
 
 Trục x = đông, y = bắc, z = cao (mét); gốc là công trường Mê Linh.
 
-Máy quay là máy hành động bình thường, KHÔNG phải mắt chim: chân trời luôn thẳng, tiêu cự cố định trong từng cú,
-mắt máy khóa vào một hướng hoặc một điểm. Cảm giác nhanh chậm đến từ độ cao và tốc độ, không đến từ xoay máy.
+Máy quay là máy hành động bình thường, KHÔNG phải mắt chim: chân trời luôn thẳng, máy xoay chậm. Cảm giác nhanh chậm
+đến từ độ cao và tốc độ, không đến từ xoay máy.
 
-Nắng chiều từ phía tây, sau lưng các tòa nhà: phố chìm trong bóng, chỉ có vài vệt nắng cắt ngang. Mỗi cú đi từ tối
-ra sáng, để tới cuối đoạn tượng hiện ra ngược nắng, mặt trời nấp sau đầu.
+Đoạn mở đầu là MỘT cú bay duy nhất, không có chỗ cắt nào. Hàm route() ghi từng mốc: vị trí, tốc độ, hướng nhìn. Năm chặng:
+  river   từ trên hàng cây bên Thủ Thiêm sà xuống mặt sông, vọt lên lách qua dây văng cầu Ba Son
+  bridge  lướt sát mặt cầu ướt trong bóng chiều, tới hết dây văng thì rời cầu sang trái, bay qua mép sông
+  mirror  trượt dọc mặt kính, chim và quầng trống đồng hiện ra trong gương, bay cùng máy
+  street  rời gương, vòng trái đổ xuống Tôn Đức Thắng, sà sát đường, rồi vọt lên về phía công trường
+  statue  lượn quanh tượng: mặt trời trượt ra sau đầu, rồi tới chỗ thấy mặt và tay chỉ
 
-Chim bay cùng máy nhưng ở đoạn mở đầu không bao giờ thấy trực tiếp: chỉ thấy bóng trên đường và ảnh trong gương, trong
-vũng nước. Tới cú cuối cùng của phim nó mới ra khỏi gương.
+Suốt cú bay chỉ có một mặt trời đứng yên. Chim bay cùng máy nhưng không bao giờ thấy trực tiếp: chỉ thấy bóng trên đường và
+ảnh trong gương, trong vũng nước. Tới cú cuối cùng của phim nó mới ra khỏi gương.
 
-Năm cú máy, nối bằng cắt cứng:
-  river   lướt sát mặt sông về phía nắng, phố là những mảng bóng tối
-  bridge  qua cổng tháp cầu Ba Son, sà xuống mặt cầu rồi chạm vệt nắng
-  mirror  lại gần mặt kính, chim và quầng trống đồng hiện ra trong gương
-  street  sà sát đường Tôn Đức Thắng trong bóng nhà, lao vào vệt nắng cuối đường
-  statue  tiến theo đúng tia nắng: mặt trời ở sau đầu tượng, rồi vòng sang bên thấy mặt và tay chỉ
-
-Đoạn kết (film="ending") có hai cú:
+Đoạn kết (film="ending") có hai cú, nối bằng cắt cứng:
   hand    bên phải tượng, nhìn về phía nắng: cánh tay chỉ là dáng đen trên trời vàng, máy vừa tiến vừa ngước
-  water   đúng chỗ đứng của cú đầu phim, nhưng giờ thấy chim: lướt qua từ sau vai trái rồi dang cánh giữa mặt trời
+  water   lại là máy sát mặt sông, nhìn về phía nắng như lúc mở phim, nhưng giờ thấy chim: lướt qua từ sau vai trái rồi dang
+          cánh giữa mặt trời
 """
 import math
 import os
@@ -37,9 +35,10 @@ FPS = 24
 SENSOR = 36.0
 STATUE = np.array([-18.8, -17.0])  # ghi đè bằng vị trí thật khi chạy trong Blender
 
-# Chiều 16 tháng 4 (ngày 9-4-1288 lịch Julius của trận Bạch Đằng, tính theo lịch nay), khoảng 4 giờ 15 đến 5 giờ.
-# Mỗi cú một độ cao nắng trong khoảng đó, chọn để vệt nắng lọt qua khe nhà rơi đúng chỗ máy sà tới.
-SUN = dict(river=(276.5, 16.5), bridge=(276.5, 28.0), mirror=(276.5, 22.0), street=(276.5, 19.5), statue=(276.5, 19.5), hand=(276.5, 17.0), water=(276.5, 14.0))
+# (phương vị, độ cao) của mặt trời. Chiều 16 tháng 4 (ngày 9-4-1288 lịch Julius của trận Bạch Đằng, tính theo lịch nay), khoảng
+# 4 giờ 40 chiều. Ở độ cao này nắng nằm trên sông lúc xuất phát, mặt cầu nằm trong bóng, và mặt trời đứng đúng sau đầu tượng.
+EVENING = (276.5, 19.5)
+SUN = dict(river=EVENING, bridge=EVENING, mirror=EVENING, street=EVENING, statue=EVENING, hand=(276.5, 17.0), water=(276.5, 14.0))
 
 
 # ---------------------------------------------------------------- mốc địa hình
@@ -93,7 +92,7 @@ def sun(take):
     return direction(*SUN[take])
 
 
-REVEAL = direction(94.5, 5.6)  # hướng nhìn (từ máy ảo sau gương) tới chỗ chim hiện ra
+REVEAL = direction(110.8, 5.6)  # hướng nhìn (từ máy ảo sau gương) tới chim lúc ngắm rõ nhất: khoảng trời trống bên trái trụ cầu
 
 
 # ---------------------------------------------------------------- nội suy
@@ -123,65 +122,93 @@ def ease(keys, t):
     return PchipInterpolator(kt, np.array(kv, float))(np.clip(t, kt[0], kt[-1]))
 
 
-# ---------------------------------------------------------------- năm cú máy
-def take_river():
-    t = np.arange(int(5.0 * FPS)) / FPS
-    pos = curve([(0, (270, 116, .5)), (2.5, (259.5, 118.2, .0)), (5.0, (248.5, 120.6, -.15))], t)
-    look = np.array([direction(279.0, 4.0 - .1 * v) for v in t])
-    return dict(name="river", pos=pos, look=look, lens=24.0, shutter=.25)
-
-
-def take_bridge():
-    t = np.arange(int(8.6 * FPS)) / FPS
-    keys = [(0, -70, 4.6, 13), (1.8, -34, 4.9, 8.8), (3.4, -1, 5.2, 5.0), (4.8, 25, 5.4, 2.4), (6.0, 45, 5.4, 1.25), (7.2, 62, 5.4, .95), (8.6, 80, 5.3, .95)]
-    pos = curve([(k, on_bridge(a, s, h, True)) for k, a, s, h in keys], t)
-    pitch = ease([(0, -7), (2.4, -5.5), (5.6, -2.0), (8.6, -1.0)], t)
-    look = np.array([direction(-61.2, p) for p in pitch])
-    return dict(name="bridge", pos=pos, look=look, lens=24.0, shutter=.18)
-
-
-def take_mirror():
-    t = np.arange(int(9.0 * FPS)) / FPS
-    along = ease([(0, 9.0), (3.0, 13.6), (6.0, 17.4), (9.0, 18.8)], t)
-    out = ease([(0, 27), (2.0, 19.5), (4.2, 12.6), (6.4, 8.2), (9.0, 6.4)], t)
-    z = ease([(0, 22.6), (4.2, 25.4), (9.0, 26.6)], t)
-    pos = np.array([before_glass(a, o, h) for a, o, h in zip(along, out, z)])
-    look = np.array([direction(289.0 + 1.5 * min(1, v / 7), 4.4) for v in t])
-    return dict(name="mirror", pos=smooth(pos, 4), look=look, lens=28.0, shutter=.25)
-
-
-def take_street():
-    t = np.arange(int(8.0 * FPS)) / FPS
-    pos = curve([(0, (60.6, 290, 4.6)), (1.6, (54.4, 266, 2.1)), (3.2, (48.0, 242, 1.05)), (4.9, (41.2, 216, .85)), (6.4, (35.9, 196, .85)), (8.0, (30.6, 175.5, 1.1))], t)
-    target = np.array([STATUE[0], STATUE[1], 11.0])
-    look = unit(target - pos)
-    pitch = ease([(0, -3.2), (3.0, -1.2), (8.0, .4)], t)
-    az = np.degrees(np.arctan2(look[:, 0], look[:, 1]))
-    look = np.array([direction(a, p) for a, p in zip(az, pitch)])
-    return dict(name="street", pos=pos, look=look, lens=24.0, shutter=.18)
-
-
+# ---------------------------------------------------------------- cú bay mở đầu
 HEAD = 17.0  # cao mắt tượng
+STATUE_AZ = None  # trong cột phương vị: khóa vào tượng
 
 
-def take_statue():
-    """Nửa đầu máy đi đúng trên đường thẳng nối mặt trời với đầu tượng nên mặt trời luôn nấp sau đầu, thành quầng sáng.
-    Nửa sau vòng sang bên phải tượng: nắng viền vai và mũ, thấy mặt và cánh tay chỉ ra sông."""
-    t = np.arange(int(12.5 * FPS)) / FPS
-    s = sun("statue")
-    away = SUN["statue"][0] - 180
-    slope = math.tan(math.radians(SUN["statue"][1]))
-    radius = ease([(0, 41.5), (3.0, 31.0), (5.8, 21.0), (9.0, 13.0), (12.5, 10.6)], t)
-    az = away + ease([(0, 1.2), (3.4, .3), (5.2, 0), (6.6, 3.0), (9.6, 24), (12.5, 33)], t)
-    ray = HEAD - .25 - radius * slope  # độ cao để mặt trời nằm đúng sau đầu
-    z = ease([(0, 0), (5.6, 0), (8.6, 1), (12.5, 1)], t)
-    z = ray * (1 - z) + z * ease([(0, 9.6), (8.0, 11.3), (12.5, 12.0)], t)  # đứng thấp hơn mặt tượng để nhìn lên
-    pos = np.array([around_statue(a, r, max(1.5, h)) for a, r, h in zip(az, radius, z)])
-    aim = np.array([around_statue(66, 1.0, 0)[:2]]) - STATUE  # về cuối ngắm lệch sang bàn tay
-    w = ease([(0, 0), (7.0, 0), (11.0, 1.5), (12.5, 1.8)], t)[:, None]
-    aim_z = ease([(0, 11.5), (4.0, 13.8), (8.0, 15.3), (12.5, 15.35)], t)
-    look = unit(np.c_[STATUE + aim * w - pos[:, :2], aim_z - pos[:, 2]])
-    return dict(name="statue", pos=smooth(pos, 6), look=unit(smooth(look, 6)), lens=30.0, shutter=.22)
+def sun_line(radius):
+    """Độ cao để từ khoảng cách này mặt trời nằm đúng sau đầu tượng."""
+    return HEAD - .25 - radius * math.tan(math.radians(EVENING[1]))
+
+
+def route():
+    """(chặng bắt đầu ở mốc này, vị trí, tốc độ m/s, phương vị nhìn, ngẩng). Phương vị STATUE_AZ là luôn nhìn về tượng."""
+    deck = lambda ahead, side, above: on_bridge(ahead, side, above, True)
+    glass, near = before_glass, around_statue
+    return [
+        ("river", (441, 306, 10.4), 8.5, 306, 2.5),
+        ("", (424, 317, 8.0), 11.5, 306, 1.4),
+        ("", (404, 332, 3.9), 17.0, 305, 1.0),
+        ("", (385, 354, 1.2), 21.0, 303.5, 1.6),
+        ("", (365, 388, 1.2), 23.0, 302, 2.0),
+        ("", (343, 424, 5.8), 21.5, 301, .5),
+        ("", (322, 459, 13.5), 19.0, 300, -2.6),
+        ("", on_bridge(78, -13.9, 17.1), 17.5, 299.5, -5.0),
+        ("", on_bridge(97, -7.5, 15.3), 17.0, 299, -4.5),
+        ("bridge", deck(114, -5.4, .98), 17.5, 298.8, -2.2),
+        ("", deck(150, -5.2, .95), 18.5, 298.8, -1.0),
+        ("", deck(176, -5.6, 1.2), 18.5, 298.5, -.5),
+        ("", deck(194, -8.2, 4.4), 18.5, 297, 0),
+        ("", (190.5, 540.5, 19.0), 20.0, 295, .5),
+        ("", (168, 528, 24.5), 23.0, 293, 1.0),
+        ("", (144, 507, 27.0), 24.0, 291, 2.2),
+        ("", (121, 478, 27.4), 21.0, 289.5, 3.6),
+        ("mirror", (103.5, 452, 26.9), 15.5, 289, 4.2),
+        ("", glass(38, 16.0, 26.3), 9.5, 289, 4.4),
+        ("", glass(27, 10.6, 26.2), 6.0, 289, 4.4),
+        ("", glass(19.5, 8.4, 26.3), 4.0, 288, 4.4),
+        ("", glass(12.5, 7.4, 26.2), 3.5, 283, 4.2),
+        ("", glass(5.5, 7.0, 25.2), 5.4, 270, 1.4),
+        ("street", glass(-2.0, 8.4, 22.2), 10.0, 252, -4.5),
+        ("", (77.4, 380, 14.0), 15.0, 230, -8.5),
+        ("", (77.4, 359, 6.2), 19.0, 210, -7.0),
+        ("", (72.8, 337, 2.2), 21.0, 198, -3.5),
+        ("", (66.8, 315, 1.05), 21.5, STATUE_AZ, -1.6),
+        ("", (59.6, 286, .85), 21.0, STATUE_AZ, -.9),
+        ("", (48.0, 242, .85), 21.0, STATUE_AZ, -.4),
+        ("", (41.2, 216, .85), 20.5, STATUE_AZ, 0),
+        ("", (35.9, 196, .88), 20.5, STATUE_AZ, .3),
+        ("", (30.6, 175.5, 1.1), 22.0, STATUE_AZ, .3),
+        ("", (25.2, 156, 2.3), 25.0, STATUE_AZ, -.2),
+        ("", (19.6, 133, 5.2), 29.0, STATUE_AZ, -1.2),
+        ("", (15.6, 108, 7.8), 30.0, STATUE_AZ, -1.4),
+        ("", (13.2, 80, 8.6), 27.0, STATUE_AZ, -.6),
+        ("", (13.2, 54, 7.4), 20.5, STATUE_AZ, 1.2),
+        ("statue", (14.6, 30, 5.4), 15.0, STATUE_AZ, 4.2),
+        ("", near(51, 44, 3.9), 11.5, STATUE_AZ, 8.2),
+        ("", near(68, 36.5, 3.9), 8.6, STATUE_AZ, 11.4),
+        ("", near(82.5, 29.5, 5.9), 6.0, STATUE_AZ, 12.6),
+        ("", near(96.5, 22.5, sun_line(22.5)), 3.5, STATUE_AZ, 13.6),
+        ("", near(109, 16.8, 10.7), 2.7, STATUE_AZ, 14.6),
+        ("", near(121, 12.8, 11.7), 1.9, STATUE_AZ, 15.6),
+        ("", near(130, 10.6, 12.0), .9, STATUE_AZ, 17.4),
+    ]
+
+
+def take_flight():
+    """Đường cong trơn qua mọi mốc của route(), chạy đúng tốc độ ghi ở từng mốc."""
+    names, points, speed, look_az, look_pitch = zip(*route())
+    points = np.array(points, float)
+    knots = np.r_[0, np.cumsum(np.linalg.norm(np.diff(points, axis=0), axis=1) ** .5)]
+    line = CubicSpline(knots, points, bc_type="natural")(np.linspace(0, knots[-1], 40000))
+    way = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
+    way_at = np.interp(knots, np.linspace(0, knots[-1], 40000), way)
+    pace = 1 / PchipInterpolator(way_at, speed)(way)
+    clock = np.r_[0, np.cumsum(np.diff(way) * .5 * (pace[1:] + pace[:-1]))]
+    marks = np.interp(way_at, way, clock)  # giây đi qua từng mốc
+    t = np.arange(int(clock[-1] * FPS)) / FPS
+    pos = smooth(np.stack([np.interp(np.interp(t, clock, way), way, line[:, k]) for k in range(3)], 1), 6)
+    to_statue = lambda p: np.degrees(np.arctan2(STATUE[0] - p[..., 0], STATUE[1] - p[..., 1])) % 360
+    lock = ease(list(zip(marks, [float(a is STATUE_AZ) for a in look_az])), t)
+    free = ease([(m, to_statue(p) if a is STATUE_AZ else a) for m, p, a in zip(marks, points, look_az)], t)
+    aside = ease([(0, 0), (marks[-4], 0), (marks[-1], 8.0)], t)  # cuối cú ngắm lệch sang bàn tay, chừa trời bên phải cho tên phim
+    az = smooth(free * (1 - lock) + to_statue(pos) * lock + aside, 9)
+    pitch = smooth(ease(list(zip(marks, look_pitch)), t), 9)
+    look = np.array([direction(a, p) for a, p in zip(az, pitch)])
+    phases = [(n, int(round(m * FPS))) for n, m in zip(names, marks) if n]
+    lens = ease([(0, 25.0), (marks[names.index("statue")], 25.0), (marks[-1], 30.0)], t)
+    return dict(name="flight", phases=phases, pos=pos, look=look, lens=lens, shutter=.22, marks=marks)
 
 
 HAND = np.array([2.32, -.50, 14.87])  # khớp ngón trỏ: lệch đông, lệch bắc so với trục tượng, độ cao; theo mô hình, khớp số đo từ ảnh trong 10 cm
@@ -205,8 +232,7 @@ def take_water():
     return dict(name="water", pos=pos, look=look, lens=24.0, shutter=.25)
 
 
-TAKES = [take_river, take_bridge, take_mirror, take_street, take_statue]
-FILMS = dict(opening=TAKES, ending=[take_hand, take_water])
+FILMS = dict(opening=[take_flight], ending=[take_hand, take_water])
 
 
 # ---------------------------------------------------------------- chim Lạc
@@ -233,9 +259,9 @@ def _casting(shadow_xy, height, sun_dir):
 
 
 def bird_for(take):
-    """Vị trí, hướng (phương vị, dốc, nghiêng), nhịp cánh của chim trong một cú máy, và cách chim được thấy."""
+    """Vị trí, hướng (phương vị, dốc, nghiêng), nhịp cánh của chim trong một chặng, và cách chim được thấy."""
     p, n, name = take["pos"], len(take["pos"]), take["name"]
-    t = np.arange(n) / FPS
+    t, k = np.arange(n) / FPS, np.linspace(0, 1, n)  # k: phần đã đi của chặng
     seen = dict(mirror=False, shadow=False)
     halo, halo_pos = np.zeros(n), p + np.array([0, 0, 200.0])
     bank, glow = np.zeros(n), np.ones(n)
@@ -251,27 +277,21 @@ def bird_for(take):
         seen.update(mirror=True, shadow=True, direct=True)
     elif name in ("river", "hand"):  # chưa có dấu hiệu gì
         q = p + np.array([0, 0, 60.0])
-    elif name == "bridge":  # ánh vàng lướt trong vũng nước phía trước; vào vệt nắng thì bóng cánh quét qua đường
-        deck = np.array([deck_height(_TOWER_DIST - a) for a in _along_bridge(p)])
-        spot = _beside(take, ease([(0, 50), (1.8, 34), (3.4, 23), (4.8, 15), (6.0, 12), (8.6, 13)], t), ease([(0, -2.5), (3.4, -.8), (8.6, .8)], t), 0 * t, deck)  # xa theo độ cao máy để bóng luôn nằm trong khung
-        q = _casting(spot[:, :2], ease([(0, 6), (3.4, 4.6), (8.6, 4.2)], t), sun("bridge"))
-        q[:, 2] += deck
-        flap = ease([(0, .75), (8.6, .95)], t)
-        seen.update(mirror=True, shadow=True)
-    elif name == "mirror":  # trên đường nối máy ảo sau gương với một điểm trời phía đông, lớn dần
-        out3 = np.array([*GLASS_OUT, 0])
-        virtual = p - 2 * ((p[:, :2] - GLASS_A) @ GLASS_OUT)[:, None] * out3
-        path = ease([(0, 120), (3.0, 66), (5.2, 36), (7.2, 22.0), (9.0, 17.6)], t)
-        q = virtual + REVEAL * path[:, None]
-        q[:, :2] += GLASS_ALONG * ease([(0, -7), (4, -2.6), (9.0, .4)], t)[:, None]
-        flap = ease([(0, .95), (5.4, .8), (7.0, .42), (9.0, .10)], t)
-        raised = math.pi / 2 + .35  # tới lúc ngắm thì cánh đang giương cao và lượn
-        halo = ease([(0, 0), (4.4, 0), (7.2, 1), (9.0, 1)], t)
-        halo_pos = virtual + REVEAL * (path[:, None] + 2.4)
+    elif name in ("bridge", "mirror"):  # cùng một đường bay liền, tính theo máy: (giây, đông, bắc, cao)
+        if name == "bridge":  # trên cầu là ánh vàng trong vũng nước phía trước; máy rời cầu thì chim lùi về bên phải, soi vào kính tòa thứ nhất
+            beside = [(0, -35, 19, 4.0), (.18, -28, 15.4, 3.3), (.42, -24.5, 13.5, 3.3), (.74, 13, 11, 4.0), (1, 12, 7, 4.0)]
+            flap = ease([(0, .75), (.4, .95), (1, .95)], k)
+        else:  # lớn dần trong gương, vượt lên ngang máy, dang cánh lượn trong quầng trống đồng
+            beside = [(0, 12, 7, 4.0), (.30, 6, 1.5, 3.0), (.56, 2.2, -1.6, 1.8), (.76, 1.0, -2.1, 1.6), (1, 1.0, -2.1, 1.6)]
+            flap = ease([(0, .95), (.45, .8), (.62, .42), (.76, .10), (1, .25)], k)
+            raised = .74  # tới lúc ngắm thì cánh đang giương cao và lượn
+            halo = ease([(0, 0), (.38, 0), (.64, 1), (1, 1)], k)
+        q = p + np.stack([ease([(row[0], row[j]) for row in beside], k) for j in (1, 2, 3)], 1)
+        halo_pos = q + REVEAL * 2.4
         seen["mirror"] = True
     elif name == "street":  # bay thấp phía trước: ảnh trong vũng nước, bóng khi qua vệt nắng
-        q = _beside(take, ease([(0, 15), (3.0, 17), (8.0, 19)], t), ease([(0, 2.4), (3.0, .4), (5.6, -1.2), (8.0, .6)], t), ease([(0, 4.5), (3.0, 3.0), (8.0, 3.2)], t), 0.0)
-        flap = ease([(0, .7), (8.0, 1.0)], t)
+        q = _beside(take, ease([(0, 15), (.35, 20), (1, 20)], k), ease([(0, 2.4), (.35, .4), (.6, -1.2), (1, .6)], k), ease([(0, 4.5), (.35, 3.0), (1, 3.2)], k), 0.0)
+        flap = ease([(0, .7), (1, 1.0)], k)
         seen.update(mirror=True, shadow=True)
     else:  # statue: bóng cánh quét ngang dải nắng trước bệ tượng một lần rồi đi
         s = sun("statue")
@@ -280,17 +300,17 @@ def bird_for(take):
         ground = STATUE + away * ease([(0, 14), (3.2, 8.5), (12.5, 8.5)], t)[:, None] + across * ease([(0, -26), (3.6, 16), (12.5, 130)], t)[:, None]
         q = _casting(ground, ease([(0, 9), (12.5, 10)], t), s)
         seen["shadow"] = True
+    yaw, pit = _heading(np.gradient(q, axis=0) * FPS)
     if name == "mirror":  # nghiêng ba phần tư vào kính, dang ngực
-        yaw, pit = np.full(n, math.atan2(-GLASS_ALONG[0], -GLASS_ALONG[1]) + math.radians(20)), np.full(n, math.radians(15))
-    else:
-        yaw, pit = _heading(np.gradient(q, axis=0) * FPS)
+        turn = ease([(0, 0), (.6, 1), (1, 1)], k)
+        yaw, pit = yaw + math.radians(30) * turn, pit * (1 - turn) + math.radians(15) * turn
     if name == "water":  # nghiêng cánh vào vòng lượn, để máy thấy cả sải cánh
         speed = np.linalg.norm(np.gradient(q, axis=0), axis=1) * FPS
         bank = smooth(np.clip(-1.7 * np.gradient(yaw) * FPS * speed / 9.8, -.75, .75), 5)
         pit = pit + ease([(0, 0), (3.6, 0), (5.6, .55), (8.0, .60)], t)  # ngửng lên trước mặt trời: thấy trọn cánh, cổ, đuôi như trên mặt trống
     phase = 2 * math.pi * np.cumsum(flap) / FPS
     if raised is not None:
-        phase += raised - phase[-1]
+        phase += math.pi / 2 + .35 - phase[int(raised * (n - 1))]
     q[:, 2] += .10 * np.sin(phase)  # thân nhún theo nhịp cánh
     return dict(pos=q, yaw=yaw, pitch=pit, bank=bank, phase=phase, halo=halo, halo_pos=halo_pos, glow=glow, seen=seen)
 
@@ -301,27 +321,47 @@ def _along_bridge(p):
 
 
 # ---------------------------------------------------------------- ghép
+def _phases(take):
+    """Chia một cú máy liền thành các chặng để đặt chim và ánh sáng; đường máy không đổi."""
+    if "phases" not in take:
+        return [take]
+    starts = [f for _, f in take["phases"]] + [len(take["pos"])]
+    return [dict(name=n, pos=take["pos"][a:b], look=take["look"][a:b]) for (n, a), b in zip(take["phases"], starts[1:])]
+
+
 def build(statue_xy=None, film="opening"):
-    """Trả về mọi mảng theo từng khung. cuts: khung đầu (tính từ 0) của mỗi cú máy."""
+    """Trả về mọi mảng theo từng khung.
+
+    cuts: khung đầu (tính từ 0) của mỗi cú máy, chỗ hình cắt thật. Đoạn mở đầu chỉ có một cú.
+    phases, starts, count: tên, khung đầu, độ dài của từng chặng. Máy đi liền qua các chặng; chỉ những thứ đang khuất hình
+    (chim, quầng trống, dải lá) mới được đổi ở đầu chặng."""
     global STATUE
     if statue_xy is not None:
         STATUE = np.array(statue_xy, float)
     takes = [f() for f in FILMS[film]]
-    birds = [bird_for(k) for k in takes]
-    count = [len(k["pos"]) for k in takes]
-    cuts = [0, *np.cumsum(count)[:-1].tolist()]
-    span = lambda key, src: np.concatenate([np.full(c, k[key]) if np.isscalar(k[key]) else k[key] for k, c in zip(src, count)])
-    return dict(frames=sum(count), cuts=cuts, names=[k["name"] for k in takes], count=count, pos=span("pos", takes), look=span("look", takes),
-                lens=span("lens", takes), shutter=span("shutter", takes),
-                bird=dict(pos=span("pos", birds), yaw=span("yaw", birds), pitch=span("pitch", birds), bank=span("bank", birds), halo=span("halo", birds), halo_pos=span("halo_pos", birds), phase=span("phase", birds), glow=span("glow", birds),
-                          seen=[b["seen"] for b in birds]))
+    parts = [q for k in takes for q in _phases(k)]
+    birds = [bird_for(q) for q in parts]
+    first = lambda items: [0, *np.cumsum([len(k["pos"]) for k in items])[:-1].tolist()]
+    span = lambda key, src: np.concatenate([np.full(len(k["pos"]), k[key]) if np.isscalar(k[key]) else k[key] for k in src])
+    return dict(film=film, frames=sum(len(k["pos"]) for k in takes), cuts=first(takes), phases=[q["name"] for q in parts], starts=first(parts), count=[len(q["pos"]) for q in parts],
+                **{key: span(key, takes) for key in ("pos", "look", "lens", "shutter")},
+                bird=dict({key: span(key, birds) for key in ("pos", "yaw", "pitch", "bank", "halo", "halo_pos", "phase", "glow")}, seen=[b["seen"] for b in birds]))
+
+
+def per_frame(path, table, soft=1.2):
+    """Giá trị ghi theo chặng thành giá trị theo khung. Trong cùng một cú máy thì chuyển êm (soft: giây), qua chỗ cắt thì đổi ngay.
+    Một chặng có thể ghi một số, hoặc một dãy số rải đều từ đầu tới cuối chặng."""
+    spread = lambda v, n: np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(v)), v) if hasattr(v, "__len__") else np.full(n, float(v))
+    raw = np.concatenate([spread(table[name], n) for name, n in zip(path["phases"], path["count"])])
+    edges = [*path["cuts"], path["frames"]]
+    return np.concatenate([smooth(raw[a:b], int(soft * FPS / 2)) if raw[a:b].min() < raw[a:b].max() else raw[a:b] for a, b in zip(edges, edges[1:])])
 
 
 def report(path):
-    """Số đo độ êm: tốc độ, tốc độ xoay hướng nhìn, độ trôi của nền xa, theo từng cú máy."""
-    print(f"{path['frames']} khung, {path['frames'] / FPS:.1f} giây")
-    print(f"{'cú máy':<8}{'từ':>7}{'dài':>6}{'m/s':>12}{'thấp nhất m':>13}{'xoay °/s':>10}{'nền xa px/khung':>17}{'mm':>5}")
-    for name, c, n in zip(path["names"], path["cuts"], path["count"]):
+    """Số đo độ êm theo từng chặng: tốc độ, tốc độ xoay hướng nhìn, độ trôi của nền xa."""
+    print(f"{path['frames']} khung, {path['frames'] / FPS:.1f} giây, {len(path['cuts'])} cú máy")
+    print(f"{'chặng':<8}{'từ':>7}{'dài':>6}{'m/s':>12}{'thấp nhất m':>13}{'xoay °/s':>10}{'nền xa px/khung':>17}{'mm':>5}")
+    for name, c, n in zip(path["phases"], path["starts"], path["count"]):
         p, d, f = path["pos"][c:c + n], path["look"][c:c + n], path["lens"][c] / SENSOR * 1280
         v = np.linalg.norm(np.diff(p, axis=0), axis=1) * FPS
         w = np.degrees(np.arccos(np.clip((d[1:] * d[:-1]).sum(1), -1, 1))) * FPS

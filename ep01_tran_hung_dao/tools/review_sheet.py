@@ -3,10 +3,11 @@
     python review_sheet.py <ảnh ra.jpg> [--cols 2] [--width 760] [--raw] <khung[=chú thích]> ...
 
 <khung> là tên ảnh trong render/stills không có đuôi (general_waiting-face_0108) hoặc đường dẫn một file ảnh.
-Đoạn thành phố dùng màu opening, còn lại dùng màu history; --raw giữ nguyên ảnh máy dựng ra."""
+Đoạn mở đầu dùng màu opening, đoạn kết dùng màu ending, còn lại dùng màu history; --raw giữ nguyên ảnh máy dựng ra."""
 import argparse
 import os
 import re
+import sys
 
 import cv2
 import numpy as np
@@ -31,10 +32,11 @@ def load(name, raw):
     if raw or not found:
         return im
     source, frame = found[1], int(found[2])
-    return grade.opening(im, frame, CITY[source]) if source in CITY else grade.history(im, frame, source)
+    return grade.LOOKS[CITY[source]](im, frame) if source in CITY else grade.history(im, frame, source)
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf8")
     a = argparse.ArgumentParser()
     a.add_argument("out")
     a.add_argument("frames", nargs="+")

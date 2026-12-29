@@ -22,15 +22,15 @@ SERIES = "Những con đường mang tên người  ·  Tập 1"
 
 # ------------------------------------------------------------------ 1. hôm nay
 TODAY = [
-    Shot("intro", 1, 120, "today", "chim Lạc bay cạnh máy", "chiều muộn trên sông Sài Gòn, không một bóng người",
-         "mở phim", [place(.8, "SÀI GÒN, HÔM NAY", spot="bottom left")], fade_in=1.5),
-    Shot("intro", 121, 206, "today", "chim Lạc bay cạnh máy", "bóng chim trên mặt cầu: có thứ đang bay cùng ta", "cùng hướng bay"),
-    Shot("intro", 327, 216, "today", "chim Lạc", "chim hiện ra trong tòa nhà gương", "bóng → hình phản chiếu"),
-    Shot("intro", 543, 192, "today", "chim Lạc bay cạnh máy", "con đường không người, lá rơi, nắng xiên", "cùng hướng bay",
-         [say(1.2, "Người Sài Gòn gọi tên ông mỗi ngày,/để chỉ đường.")]),
-    Shot("intro", 735, 300, "today", "người đứng dưới chân tượng", "tượng hiện từ dáng đen tới mặt; bàn tay chỉ xuống sông",
-         "hết đường → người đứng cuối đường",
-         [say(5.6, "Ít ai hỏi ông đang chỉ cái gì."), card(8.7, "CON NƯỚC/BẠCH ĐẰNG", 3.75, "Title", f"{HERO}/{SERIES}")]),  # tựa phim nằm ngay đầu ngón tay ông
+    # Một cú bay duy nhất, không cắt (scenes/flight/flight_path.py: route). Giây của từng câu chữ tính theo đường bay ấy.
+    Shot("intro", 1, 1613, "today", "chim Lạc bay cạnh máy, tới cuối là người đứng dưới chân tượng",
+         "chiều muộn Sài Gòn không một bóng người; có con chim lạ bay cùng ta, chỉ thấy trong gương; cuối đường là một bàn tay chỉ xuống sông",
+         "mở phim",
+         [place(2.9, "SÀI GÒN, HÔM NAY", spot="bottom right"),
+          say(42.4, "Người Sài Gòn gọi tên ông mỗi ngày,/để chỉ đường."),
+          say(57.6, "Ít ai hỏi ông đang chỉ cái gì."),
+          card(63.2, "CON NƯỚC/BẠCH ĐẰNG", 3.9, "Title", f"{HERO}/{SERIES}")],  # tựa phim nằm ngay đầu ngón tay ông
+         fade_in=1.5),
     Shot("earth", 1, 276, "today", "thứ bàn tay chỉ tới", "trọn dáng nước ta, rồi mới tới chỗ ông chỉ: một khúc sông phía bắc, cách hơn nghìn cây số", "tay chỉ xuống → rơi xuống",
          [mark(.3, "Sài Gòn", "sai_gon", 4.4), mark(3.1, "sông Bạch Đằng", "bach_dang", 4.6), mark(.9, "Hoàng Sa", "hoang_sa", 3.4, small=True), mark(.9, "Trường Sa", "truong_sa", 3.4, small=True)]),
 ]

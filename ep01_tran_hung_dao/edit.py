@@ -27,7 +27,7 @@ import storyboard as board  # noqa: E402
 
 FULL = (1280, 536)
 MOTION = "render/frames/motion"  # bản xem chuyển động cỡ nhỏ (tools/preview_motion.py), chỉ dùng cho bản nháp
-WORKERS = 8
+WORKERS, BATCH = 8, 96
 
 
 def numbered(folder):
@@ -51,8 +51,10 @@ def graded(path, source, frame, size):
     im = cv2.imread(path)
     if im.shape[1::-1] != size:
         im = cv2.resize(im, size, interpolation=cv2.INTER_AREA if im.shape[1] > size[0] else cv2.INTER_LANCZOS4)
-    if source in ("intro", "ending"):
-        return grade.opening(im, frame, "opening" if source == "intro" else "ending")
+    if source == "intro":
+        return grade.opening(im, frame)
+    if source == "ending":
+        return grade.ending(im, frame)
     if source == "earth":
         return grade.orbit(im, frame)
     return grade.history(im, frame, source)
@@ -88,9 +90,11 @@ class Film:
             keys = sorted(have)
             pick = [nearest(keys, k) for k in wanted]
             with ThreadPoolExecutor(WORKERS) as pool:
-                done = dict(zip(sorted(set(pick)), pool.map(lambda k: graded(frames[k], shot.source, k, self.size), sorted(set(pick)))))
-            for k in pick:
-                yield done[k]
+                for a in range(0, len(pick), BATCH):  # đoạn mở đầu là một cú 67 giây: giữ hết trong bộ nhớ thì tốn vài GB
+                    part = sorted(set(pick[a:a + BATCH]))
+                    done = dict(zip(part, pool.map(lambda k: graded(frames[k], shot.source, k, self.size), part)))
+                    for k in pick[a:a + BATCH]:
+                        yield done[k]
             return
         assert not self.final, f"{shot.source} thiếu khung: có {len(have)}/{shot.frames} (cần {shot.first}–{shot.last})"
         self.missing.append(shot.source)
@@ -186,6 +190,7 @@ def subtitles(times, total, width, height, path):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf8")
     a = argparse.ArgumentParser()
     a.add_argument("mode", choices=("draft", "final"))
     a.add_argument("out", nargs="?")

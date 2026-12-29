@@ -59,6 +59,9 @@ def check(times, total, fps, minutes):
 
     if not minutes[0] <= total / fps / 60 <= minutes[1]:
         say(total, f"cả phim dài {total / fps / 60:.1f} phút, cần {minutes[0]}–{minutes[1]}")
+    opening = next((i for i, (_, s) in enumerate(times) if s.source != times[0][1].source), len(times))
+    if opening > 1:
+        say(0, f"đoạn mở đầu bị cắt thành {opening} cú, cần một cú máy liền")
     for i, (t, s) in enumerate(times):
         empty = [k for k in ("strand", "eyes", "learns", "join") if not getattr(s, k)]
         if empty:
@@ -133,6 +136,7 @@ def check(times, total, fps, minutes):
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf8")
     a = argparse.ArgumentParser()
     a.add_argument("storyboard")
     a.add_argument("--minutes", nargs=2, type=float, default=(5, 10))

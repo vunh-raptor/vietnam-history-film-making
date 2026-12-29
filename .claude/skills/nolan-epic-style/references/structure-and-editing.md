@@ -81,21 +81,23 @@ Cộng một cận cảnh vật sẽ gặt lại sau này. Dựng thêm góc tro
 
 | Đoạn | Độ dài một cú |
 |---|---|
-| Mở đầu, đang đi vào thế giới | 5–12 giây |
+| Mở đầu trên phố hôm nay | **một cú máy liền 50–70 giây, không cắt** |
+| Mạch lịch sử vừa mở ra | 4–6 giây |
 | Đặt chuyện | 3–6 giây |
 | Căng dần | 2–4 giây |
 | Cao trào | 1–2,5 giây, xen ký ức 8–14 khung |
 | Ngay sau cao trào | một cú 6–10 giây, yên |
 | Kết | 5–10 giây |
 
-- Trung bình toàn phim 3–4,5 giây. Phim 5 phút khoảng 75–100 cú.
+- **Đoạn mở đầu của mọi tập là một cú bay liền mạch từ đầu tới tượng hay con đường mang tên nhân vật.** Chủ phim muốn vậy từ đầu; bản cắt thành năm cú cứng đã bị hỏi lại. Đổi nhịp bằng tốc độ, độ cao, sáng tối: sà nước, lách dây văng, trượt dọc gương, đổ xuống phố, lượn chậm quanh tượng. Từ đó về sau phim mới cắt.
+- Trung bình toàn phim, không tính đoạn mở đầu, 3–4,5 giây. Phim 5 phút khoảng 75–100 cú.
 - Rút ngắn dần đều từng chặng, không ngắn đột ngột. Đỉnh của nhịp là một cú dài đặt sau chuỗi cú ngắn.
 - Không ở một mạch quá 45 giây, không bỏ một mạch quá 90 giây khi các mạch đang đan nhau.
 - Thời gian trong cảnh được nén bằng cắt, không bằng tua nhanh. Con nước rút là ba cú cách nhau một mực nước, không phải một cú nước tụt vèo vèo.
 
 ## 7. Điểm cắt
 
-Mặc định là cắt cứng. Mờ dần chỉ dùng để mở phim, đóng phim, hoặc sang một thời khác một lần.
+Mặc định là cắt cứng, trừ đoạn mở đầu không có điểm cắt nào (mục 6). Mờ dần chỉ dùng để mở phim, đóng phim, hoặc sang một thời khác một lần.
 
 Chọn một lý do cho mỗi điểm cắt:
 - **Hướng**: vật rơi xuống → vật giáng xuống; tay chỉ → thứ được chỉ.

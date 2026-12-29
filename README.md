@@ -2,7 +2,7 @@
 
 Loạt phim ngắn lịch sử Việt Nam, dựng hoàn toàn bằng Python và Blender. Mỗi tập mở đầu trên một con đường của TP.HCM, rồi đi tìm con người đã cho con đường ấy cái tên.
 
-**Tập 1: Con nước Bạch Đằng** (Trần Hưng Đạo), 5 phút 07 giây. Đang ở bước khung thử, chưa dựng bản cuối, chưa có âm thanh.
+**Tập 1: Con nước Bạch Đằng** (Trần Hưng Đạo), 5 phút 31 giây, mở đầu bằng một cú máy liền 67 giây. Đang ở bước khung thử, chưa dựng bản cuối, chưa có âm thanh.
 
 Kho này chỉ chứa mã nguồn và tài liệu. Cảnh Blender, bản đồ, ảnh tham khảo, âm thanh và khung hình đều nằm ngoài kho; các lệnh bên dưới tải hoặc dựng lại chúng.
 

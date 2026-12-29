@@ -1,17 +1,18 @@
-"""Đặt máy quay đoạn mở đầu theo flight_path.py: năm cú máy, chân trời thẳng, nét sâu, cắt cứng."""
+"""Đặt máy quay theo flight_path.py: chân trời thẳng, nét sâu. Đoạn mở đầu là một cú liền nên mọi thông số đều chuyển êm."""
 import bpy
 from mathutils import Quaternion, Vector
 
 import animate
 import flight_path
 
-# f/8 trên máy toàn khung: từ khoảng 1,3 m tới vô cực đều nét. Phơi sáng đặt riêng từng cú, không đổi trong cú.
+# f/8 trên máy toàn khung: từ khoảng 1,3 m tới vô cực đều nét. Phơi sáng đặt theo chặng, ghi dãy số thì rải đều trong chặng:
+# trong cú liền, máy vào chỗ bóng thì mở khẩu dần, ra chỗ nắng thì khép lại, như người quay thật.
 SETTINGS = dict(
-    river=dict(fstop=8.0, focus=60.0, exposure=.10),
-    bridge=dict(fstop=8.0, focus=9.0, exposure=.15),
-    mirror=dict(fstop=8.0, focus=24.0, exposure=.75),
-    street=dict(fstop=8.0, focus=8.0, exposure=.85),
-    statue=dict(fstop=5.6, focus=18.0, exposure=.35),
+    river=dict(fstop=8.0, focus=60.0, exposure=(.30, .32, .75, 1.0)),
+    bridge=dict(fstop=8.0, focus=9.0, exposure=(1.0, 1.05, 1.10, 1.15)),
+    mirror=dict(fstop=8.0, focus=24.0, exposure=(1.10, 1.05, 1.05, 1.30)),
+    street=dict(fstop=8.0, focus=8.0, exposure=(1.40, 1.55, 1.35, 1.15, .90)),
+    statue=dict(fstop=5.6, focus=18.0, exposure=.55),
     hand=dict(fstop=8.0, focus=4.0, exposure=.25),
     water=dict(fstop=8.0, focus=40.0, exposure=.05),
 )
@@ -40,16 +41,12 @@ def place(scene, statue_xy=None, film="opening"):
     cam.rotation_mode = "QUATERNION"
     animate.bake(cam, "location", path["pos"], cuts)
     animate.bake(cam, "rotation_quaternion", turns, cuts)
-    pick = [SETTINGS[n] for n in path["names"]]
-    first = [path["cuts"][i] for i in range(len(cuts))]
-    animate.steps(lens, "lens", [float(path["lens"][c]) for c in first], cuts)
-    lens.dof.use_dof = True
-    animate.steps(lens.dof, "focus_distance", [p["focus"] for p in pick], cuts)
-    animate.steps(lens.dof, "aperture_fstop", [p["fstop"] for p in pick], cuts)
-    scene.render.use_motion_blur = True
-    animate.steps(scene.render, "motion_blur_shutter", [float(path["shutter"][c]) for c in first], cuts)
+    lens.dof.use_dof = scene.render.use_motion_blur = True
     clear_exposure(scene)
-    animate.steps(scene.view_settings, "exposure", [p["exposure"] for p in pick], cuts)
+    by_phase = lambda key: flight_path.per_frame(path, {n: s[key] for n, s in SETTINGS.items()})
+    for owner, name, values in ((lens, "lens", path["lens"]), (lens.dof, "focus_distance", by_phase("focus")), (lens.dof, "aperture_fstop", by_phase("fstop")),
+                                (scene.render, "motion_blur_shutter", path["shutter"]), (scene.view_settings, "exposure", by_phase("exposure"))):
+        animate.bake(owner, name, values, cuts, step=3)
     scene.frame_start, scene.frame_end = 1, path["frames"]
     return path
 

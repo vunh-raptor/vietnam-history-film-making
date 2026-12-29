@@ -60,6 +60,7 @@ def run(source, frames, pct, spp, extra=(), fresh=False):
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf8")
     a = argparse.ArgumentParser()
     a.add_argument("sources", nargs="*")
     a.add_argument("--pct", type=int, default=60)

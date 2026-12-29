@@ -40,6 +40,7 @@ def picture(shot):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf8")
     a = argparse.ArgumentParser()
     a.add_argument("out")
     a.add_argument("--cols", type=int, default=5)
