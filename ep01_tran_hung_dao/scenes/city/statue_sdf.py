@@ -510,7 +510,7 @@ cr=N.new('ShaderNodeValToRGB'); L.new(ad_.outputs[0],cr.inputs[0]); cr.color_ram
 hot=N.new('ShaderNodeMapRange'); L.new(ad_.outputs[0],hot.inputs[0]); hot.inputs[1].default_value=.86; hot.inputs[2].default_value=1.38; mi=N.new('ShaderNodeMix'); mi.data_type='RGBA'; L.new(hot.outputs[0],mi.inputs[0]); L.new(cr.outputs[0],mi.inputs[6]); mi.inputs[7].default_value=(.30,.180,.060,1); L.new(mi.outputs[2],bs.inputs['Base Color'])
 bs.inputs['Metallic'].default_value=.35; bs.inputs['Roughness'].default_value=.66; bp=N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=.85; bp.inputs['Distance'].default_value=.02; nf=nz_(22,8); L.new(nf.outputs['Fac'],bp.inputs['Height']); L.new(bp.outputs[0],bs.inputs['Normal'])
 O.data.materials.clear(); O.data.materials.append(m)
-bpy.data.libraries.write(EP+'/models/statue.blend',{O},fake_user=True); tick('saved')
+if core.argv('views','all')!='face': bpy.data.libraries.write(EP+'/models/statue.blend',{O},fake_user=True); tick('saved')      # xem nhanh mặt thì thân tượng thô, không được đè lên mô hình chính
 # ================= anh doi chieu
 ref=json.load(open(EP+'/data/melinh/statue_ref.json')); import bpy_extras
 core.hdri(s,'kloofendal_48d_partly_cloudy_puresky',1.0); core.quality(s,900,900,16); core.sun((48,0,-25),2.6); s.view_settings.look='AgX - Medium High Contrast'; s.render.film_transparent=True; s.render.image_settings.file_format='PNG'; s.render.image_settings.color_mode='RGBA'
