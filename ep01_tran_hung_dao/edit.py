@@ -1,10 +1,11 @@
-"""Ghép phim tập 1 theo storyboard.py: hình, màu, chữ. Phim câm, trừ khi đưa tệp tiếng vào.
+"""Ghép phim tập 1 theo storyboard.py: hình, màu, chữ, tiếng.
 
     python edit.py draft [ra.mp4]                  960×540; cú nào chưa dựng khung thì ghép từ bản xem chuyển động, rồi tới ảnh thử
-    python edit.py final [ra.mp4] [--sound a.wav]  1280×720 (hình 1280×536); thiếu khung là báo lỗi
-    python edit.py draft --only tide_rising        chỉ ghép các cú có nguồn bắt đầu bằng chữ này
+    python edit.py final [ra.mp4]                  1280×720 (hình 1280×536); thiếu khung là báo lỗi
+    python edit.py draft --only tide_rising        chỉ ghép các cú có nguồn bắt đầu bằng chữ này (câm)
     python edit.py draft --from 30 --until 60      chỉ ghép các cú nằm trong khoảng giây này
 
+Tiếng lấy từ render/sound/mix.wav, do scripts/sound.sh trộn ra. Đưa tệp khác thì --sound a.wav; muốn phim câm thì --sound none.
 Khung hình: render/frames/<nguồn>/f_####.jpg. Đánh số theo nguồn, nên nhiều cú dùng chung một nguồn."""
 import argparse
 import bisect
@@ -26,6 +27,7 @@ import grade  # noqa: E402
 import storyboard as board  # noqa: E402
 
 FULL = (1280, 536)
+MIX = "render/sound/mix.wav"
 MOTION = "render/frames/motion"  # bản xem chuyển động cỡ nhỏ (tools/preview_motion.py), chỉ dùng cho bản nháp
 WORKERS, BATCH = 8, 96
 
@@ -90,7 +92,7 @@ class Film:
             keys = sorted(have)
             pick = [nearest(keys, k) for k in wanted]
             with ThreadPoolExecutor(WORKERS) as pool:
-                for a in range(0, len(pick), BATCH):  # đoạn mở đầu là một cú 67 giây: giữ hết trong bộ nhớ thì tốn vài GB
+                for a in range(0, len(pick), BATCH):  # đoạn mở đầu là một cú 80 giây: giữ hết trong bộ nhớ thì tốn vài GB
                     part = sorted(set(pick[a:a + BATCH]))
                     done = dict(zip(part, pool.map(lambda k: graded(frames[k], shot.source, k, self.size), part)))
                     for k in pick[a:a + BATCH]:
@@ -189,12 +191,27 @@ def subtitles(times, total, width, height, path):
                 + "\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n" + "\n".join(events) + "\n")
 
 
+def soundtrack(path, start):
+    """Phần tiếng của lệnh ffmpeg, tính từ giây start của phim. Tệp không dài bằng phim là bản trộn cũ: thà để câm còn hơn lệch tiếng."""
+    if path == "none":
+        return ["-an"]
+    if not os.path.exists(path):
+        print(f"KHÔNG CÓ TIẾNG: chưa có {path}. Trộn bằng scripts/sound.sh", flush=True)
+        return ["-an"]
+    seconds = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path]))
+    film = board.timeline(board.SHOTS)[1] / board.FPS
+    if abs(seconds - film) > .05:
+        print(f"KHÔNG CÓ TIẾNG: {path} dài {seconds:.2f} giây, phim dài {film:.2f} giây. Trộn lại bằng scripts/sound.sh", flush=True)
+        return ["-an"]
+    return ["-ss", f"{start:.3f}", "-i", path, "-c:a", "aac", "-b:a", "256k"]
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf8")
     a = argparse.ArgumentParser()
     a.add_argument("mode", choices=("draft", "final"))
     a.add_argument("out", nargs="?")
-    a.add_argument("--sound")
+    a.add_argument("--sound", default=MIX)
     a.add_argument("--only")
     a.add_argument("--from", type=float, dest="since", default=0.)
     a.add_argument("--until", type=float, default=1e9)
@@ -204,9 +221,10 @@ def main():
     out = a.out or f"render/EP1_{a.mode}.mp4"
     shots = [s for s in board.SHOTS if not a.only or s.source.startswith(a.only)]
     times, total = board.timeline(shots)
-    times, total = board.timeline([s for start, s in times if start / board.FPS < a.until and (start + s.frames) / board.FPS > a.since])
+    chosen = [(start, s) for start, s in times if start / board.FPS < a.until and (start + s.frames) / board.FPS > a.since]
+    times, total = board.timeline([s for _, s in chosen])
     subtitles(times, total, w, height, "render/subtitles.ass")
-    sound = ["-i", a.sound, "-c:a", "aac", "-b:a", "192k"] if a.sound else ["-an"]
+    sound = soundtrack("none" if a.only else a.sound, chosen[0][0] / board.FPS)
     ff = subprocess.Popen(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h}", "-r", str(board.FPS), "-i", "-", *sound,
          "-vf", f"pad={w}:{height}:0:{(height - h) // 2}:black,ass=render/subtitles.ass,format=yuv420p", "-c:v", "libx264", "-crf", "17" if final else "21",

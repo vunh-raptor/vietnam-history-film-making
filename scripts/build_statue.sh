@@ -1,5 +1,5 @@
 #!/bin/bash
-# Dựng tượng Trần Hưng Đạo -> models/statue.blend rồi so với ảnh thật: scripts/build_statue.sh [h=.011 hh=.005]
+# Dựng tượng Trần Hưng Đạo -> models/statue.blend rồi so với ảnh thật: scripts/build_statue.sh [h=.010 hh=.005 kh=.0055]
 source "$(dirname "$0")/blender.sh"
 log="$EP/render/log/statue.txt"
 run_blender "$EP/scenes/city/statue_sdf.py" "$log" "$@"

@@ -1,5 +1,5 @@
 """Tuong Tran Hung Dao, cong truong Me Linh. Nan bang truong khoang cach (SDF) theo moc 3D do tu anh (tools/statue_landmarks.py, statue_reference_views.py).
-He truc: x = ben trai tuong, y = phia sau (nguc huong -y = phuong vi 65 do), z tu mat be; met that. blender -b --python scenes/city/statue_sdf.py [-- h=.016 views=1]"""
+He truc: x = ben trai tuong, y = phia sau (nguc huong -y = phuong vi 65 do), z tu mat be; met that. blender -b --python scenes/city/statue_sdf.py [-- h=.010 views=1]"""
 import sys,os,math,json,time; EP=os.path.abspath(os.path.join(os.path.dirname(__file__),'..','..')); sys.path.insert(0,os.path.join(EP,'..','lib'))
 import bpy,numpy as np,openvdb,core,people
 from mathutils import Matrix,Vector
@@ -11,7 +11,7 @@ def noise3(shape,cell,seed):          # value noise, cell in voxels (3,)
         t=np.arange(shape[ax])/cell[ax]; i=t.astype(int); f=(t-i).astype(F4); f=f*f*(3-2*f); sh=[1,1,1]; sh[ax]=-1; g=np.take(g,i,ax)*(1-f.reshape(sh))+np.take(g,i+1,ax)*f.reshape(sh)
     return g
 class Vol:
-    def __init__(s,lo,hi,h): s.lo=A(lo,float); s.h=h; s.n=np.ceil((A(hi)-s.lo)/h).astype(int); s.d=np.full(s.n,.5,F4)
+    def __init__(s,lo,hi,h): s.lo=A(lo,float); s.h=h; s.n=np.ceil((A(hi)-s.lo)/h).astype(int); s.d=np.full(s.n,.5,F4); s.sinks=[]
     def box(s,lo,hi):
         a=np.clip(np.floor((A(lo)-s.lo)/s.h).astype(int),0,s.n); b=np.clip(np.ceil((A(hi)-s.lo)/s.h).astype(int),0,s.n); sl=tuple(slice(i,j) for i,j in zip(a,b))
         return sl,[ (s.lo[k]+np.arange(a[k],b[k])*s.h).astype(F4).reshape([-1 if j==k else 1 for j in range(3)]) for k in range(3)]
@@ -64,7 +64,7 @@ class Loft:     # radii at 8 angles (0 = left, 90 = back, 180 = right, 270 = fro
         return g
     def bb(s,m=.3): r=s.R.max()+m; return (s.cx.min()-r,s.cy.min()-r,s.z0-.1),(s.cx.max()+r,s.cy.max()+r,s.z1+.05)
 def rot(ax,deg): return A(Matrix.Rotation(math.radians(deg),3,ax))
-sin,cos,pi=np.sin,np.cos,math.pi; H=float(core.argv('h','.016')); B=Vol((-2.0,-2.6,-.05),(2.2,1.9,6.95),H)
+sin,cos,pi=np.sin,np.cos,math.pi; H=float(core.argv('h','.010')); B=Vol((-2.0,-2.6,-.05),(2.2,1.9,6.95),H)
 # ================= than
 REF=json.load(open(EP+'/data/melinh/statue_ref.json'))['user']
 class View:
@@ -125,6 +125,7 @@ def spiral(V,c,V_,R0,R1,turns,r,off,a0=pi,sg=1):      # vong xoan dung trong mat
     for i in range(n+1): t=i/n; R_=R0 if t<.5 else R0+(R1-R0)*(t-.5)/.5; a=a0-sg*2*pi*turns*t; o.append(c+(e1*cos(a)+e2*sin(a))*R_-d_*off)
     V.tube(o,[r]*(n-3)+[r*.9,r*.8,r*.7,r*.6],.006)
 SHR,SHL=A([-.68,-.02,4.53]),A([.76,.22,4.58])
+import statue_parts; HANDS={k:statue_parts.load_hand(EP+f'/data/melinh/hand_{k}.npz') for k in('right','left')}      # hai bàn tay + cổ tay áo tạc sẵn: tools/sculpt_hands.py
 torso=Loft([(3.45,.08,.03,[.57,.54,.50,.52,.55,.51,.46,.53]),(3.75,.08,.04,[.57,.54,.51,.52,.55,.51,.47,.53]),(4.3,.1,.04,[.74,.64,.56,.66,.76,.68,.62,.70]),(4.7,.05,.05,[.84,.70,.54,.74,.86,.70,.56,.70]),(4.98,.02,.08,[.70,.56,.46,.60,.74,.56,.44,.54]),(5.14,0,.04,[.36]*8)])
 def tfold(th,z,rho):      # khan phu sau lung: nep chu U tre xuong
     bk_=np.clip(sin(th)*1.25,0,1); x=rho*cos(th); q=z-.62*(x-.02)**2*(1+.0*x); w=bk_*np.clip((z-3.72)/.25,0,1)*np.clip((5.15-z)/.2,0,1); a=q*2*pi/.235+1.1*sin(x*2.4+1)+.7*sin(q*7); return w*.007*(1-np.abs(sin(a*.5)))*2
@@ -196,16 +197,11 @@ def belt(gr=0):
     q=ring(bk)+nb*.088; B.rbox(q,(.115,.040,.070),RB,.012,.006); B.cut(lambda x,y,z:np.maximum(np.maximum(np.abs((x-q[0])*tb[0]+(y-q[1])*tb[1])-.085,np.abs(z-q[2])-.042),-((x-q[0])*nb[0]+(y-q[1])*nb[1])+.018),q-.3,q+.3,.006); B.rbox(q+nb*.012,(.060,.024,.022),RB,.008,.006)
 belt(); tick('belt')
 # ================= tay phai: ong tay ao day, ban tay chi
-RE,RW=A([-1.08,-.88,4.03]),A([-1.39,-1.60,3.79]); TIP=A([-1.60,-2.27,3.74]); B.cap(SHR,RE,.31,.25,.12); B.cap(RE,RW,.25,.165,.05)
+RE,RW=A([-1.08,-.88,4.03]),HANDS['right']['cuff']; B.cap(SHR,RE,.31,.25,.12); B.cap(RE,RW+nrm(RE-RW)*.36,.25,.24,.05)      # từ đây ra bàn tay là khối mịn
 def ringon(c,ax_,r,rr,k=.02,wob=0,n=17,t0=0,t1=2*pi):
     ax_=nrm(ax_); e=nrm(np.cross(ax_,[.3,.2,1])); g=np.cross(ax_,e); B.tube([c+(e*cos(t)+g*sin(t))*r+ax_*wob*sin(2*t+c[2]*9) for t in np.linspace(t0,t1,n)],rr,k)
 for j,t in enumerate((.05,.24)): ringon(RE+(RW-RE)*t,RW-RE,.222-.08*t,.016,.07,.06,t0=.4+j,t1=3.6+j)
-ringon(RW,RW-RE,.150,.045,.02); ringon(RW-(RW-RE)*.10,RW-RE,.165,.030,.02)
-hd=nrm(TIP-RW); up=nrm(A([0,0,1])-hd*hd[2]); lt=np.cross(up,hd); hw=lambda f,l,u:RW+hd*f+lt*l+up*u      # lt = phia trai cua ban tay
-B.cap(RW,hw(.12,0,0),.115,.12,.04); B.rbox(hw(.22,0,-.02),(.12,.125,.085),A([hd,lt,up]),.05,.05)
-B.tube([hw(.28,.085,.045),hw(.48,.08,.04),hw(.71,.05,.0)],[.062,.055,.040],.02)                    # ngon tro
-for j in range(3): l=.025-.075*j; B.tube([hw(.29,l,.035),hw(.385,l,-.02),hw(.35,l,-.115),hw(.24,l,-.115)],[.055,.055,.050,.045],.012)
-B.tube([hw(.10,.12,.0),hw(.24,.15,-.05),hw(.36,.09,-.075)],[.055,.05,.042],.02); tick('right arm')
+tick('right arm')
 # giap vai phai: 3 lop
 def lames(S,E,r0,n,step,wid,th,tilt,start=.10):
     ax_=nrm(E-S); o=nrm(tilt-ax_*(tilt@ax_)); g=np.cross(ax_,o)
@@ -224,9 +220,8 @@ for v in np.linspace(.42,.86,12): B.tube([pq(v,a,.283+.0*(v-.42)) for a in np.li
 for v,r in((.42,.026),(.60,.018),(.67,.018),(.86,.034)): B.tube([pq(v,a,.308+.0*(v-.42)) for a in np.linspace(-1.15,1.15,17)],r,.008)
 for a in(-1.15,1.15): B.tube([pq(v,a,.306) for v in np.linspace(.42,.86,6)],.030,.008)
 # ================= tay trai: gap khuyu, nam kiem truoc bung
-LE,LW=A([1.25,.70,3.74]),A([.90,-.22,3.42]); B.cap(SHL,LE,.30,.285,.12); B.cap(LE,LW,.285,.175,.06)
+LE,LW=A([1.25,.70,3.74]),HANDS['left']['cuff']; B.cap(SHL,LE,.30,.285,.12); B.cap(LE,LW+nrm(LE-LW)*.36,.285,.215,.06)
 for t in(.12,.34): ringon(LE+(LW-LE)*t,LW-LE,.256-.09*t,.015,.07,.05,t0=1.,t1=4.4)
-ringon(LW,LW-LE,.165,.045,.02)
 PT_=json.load(open(EP+'/data/melinh/statue_ref.json'))['points']; ax_=nrm(LE-SHL); o=nrm(A([.80,.30,.5])-ax_*(A([.80,.30,.5])@ax_))
 o=nrm([.86,-.10,.5]); pc=[tri((N3,1065,465),(S2,544,250)),None,None,tri((N3,1100,545),(S2,577,302))]; _c=(pc[0]+pc[3])/2; onp=lambda u,v:S2.c+S2.ray(u,v)*(((_c-S2.c)@o)/(S2.ray(u,v)@o)); pc=[q+o*.05 for q in(onp(544,250),onp(594,233),onp(628,285),onp(577,302))]; print('giap vai trai',A(pc).round(2).tolist()); panel(pc,o)
 # kiem: chuoi, dau chuoi, chan kiem, bao kiem
@@ -236,9 +231,7 @@ for j in range(9): ringon(PM+da*(.10+.045*j),da,.050,.020,.006)
 B.ell(PM-da*.02,(.085,.085,.10),k=.03); B.ell(PM+[-.02,-.03,.10],(.055,.06,.06),k=.03)
 ga=nrm(np.cross(da,[.6,.8,0])); gb=np.cross(da,ga); B.rbox(GD,(.045,.21,.07),A([da,ga,gb]),.03,.02); [B.ell(GD+ga*s_*.21,(.06,.06,.06),k=.03) for s_ in(-1,1)]
 so=nrm([.9,-.44,.1]); B.tube([PM+_d*1.15+so*.15,SC+so*.15+_d*.05],[.10,.19],.08,'cut'); B.tube([GD+da*.05,SC],[.080,.070],.02); B.ell(SC,(.085,.085,.085),k=.02)
-bk_=nrm(LW-FS); bk_=nrm(bk_-da*(bk_@da)); sd_=np.cross(da,bk_); B.cap(LW,FS+bk_*.16,.13,.13,.05); B.rbox(FS+bk_*.12,(.17,.10,.13),A([da,bk_,sd_]),.06,.05)
-for j in range(4): c=FS+da*(-.135+.09*j); B.tube([c+bk_*.13+sd_*.12,c+bk_*.0+sd_*.155,c-bk_*.115+sd_*.06,c-bk_*.105-sd_*.07],[.052,.052,.048,.042],.010)
-B.tube([FS+bk_*.14-sd_*.11-da*.1,FS-sd_*.13-da*.17,FS-bk_*.10-sd_*.05-da*.19],[.055,.052,.045],.015); tick('left arm')
+tick('left arm')
 # ================= khan choang vai: vong co xep nep, dau khan truoc nguc, nep chu U sau lung
 sc_=B.d.copy(); SH=[(916,345),(880,346),(850,350),(828,370),(806,388),(798,398),(822,401),(845,403),(858,413),(890,412),(903,398),(925,384),(918,362),(935,362),(965,374),(985,386),(992,408),(1002,423),(1030,431),(1045,440),(1060,447),(1082,460),(1085,440),(1070,400),(1040,375),(1010,350),(960,340)]
 SB=[(243,200),(262,188),(290,178),(312,190),(334,215),(343,238),(332,243),(318,236),(305,222),(300,238),(284,253),(277,238),(262,257),(251,246),(246,226),(233,224)]
@@ -272,7 +265,7 @@ S2.draw(B,[(545,480),(585,470),(600,510),(612,548)],[.02,.04,.045,.03],.06,lift=
 
 
 
-kh=float(core.argv('kh','.0065')); KV=Vol((-1.25,-1.05,4.15),(1.35,1.05,5.35),kh); d_=B.d
+kh=float(core.argv('kh','.0055')); KV=Vol((-1.25,-1.05,4.15),(1.35,1.05,5.35),kh); d_=B.d
 for ax in range(3): t_=(KV.lo[ax]+np.arange(KV.n[ax])*kh-B.lo[ax])/B.h; i_=np.clip(t_.astype(int),0,B.n[ax]-2); f_=np.clip(t_-i_,0,1).astype(F4).reshape([-1 if j==ax else 1 for j in range(3)]); d_=np.take(d_,i_,ax)*(1-f_)+np.take(d_,i_+1,ax)*f_
 KV.d=d_.astype(F4); del d_
 def RG(V_,L,k=.014,lift=-.004):
@@ -295,11 +288,10 @@ slab(KV,S2,[(x,y+4) for x,y in((459,216),(480,215),(510,212),(530,206),(545,205)
 RG(S2,sh([(((470,204),(490,203),(508,197),(526,191)),.026),(((478,213),(500,210),(518,204),(535,199),(550,196)),.024)],1)); GR(S2,sh([(((474,210),(495,207),(512,200),(530,193)),.022),(((468,219),(502,215),(520,210),(540,203)),.018)],1))
 RG(S2,sh([(((466,222),(467,240),(465,257)),.026),(((476,220),(475,236),(478,254)),.028),(((490,220),(489,236),(494,254)),.018),(((508,219),(509,231),(507,242)),.022),(((512,243),(520,248),(529,243)),.032),(((495,254),(503,251),(511,251)),.016),(((530,212),(541,208),(546,216)),.020),(((541,234),(545,238),(543,243)),.022)]),.010,lift=.0)
 GR(S2,sh([(((471,222),(471.5,238),(472,254)),.022),(((483,221),(484,237),(486,253)),.026),(((497,225),(501,237),(504,247)),.034),(((516,221),(519,232),(526,238)),.024),(((533,220),(536,230),(537,240)),.022)]),.008)
-sk_=lambda u,v:1; relief(KV,'n3',N3,.008,cmin=.35); relief(KV,'s2',S2,.006,cmin=.4); relief(KV,'n4',N4,.008,cmin=.35)
+sk_=lambda u,v:1; relief(KV,'n3',N3,.008,cmin=.35); relief(KV,'s2',S2,.006,cmin=.4); relief(KV,'n4',N4,.008,cmin=.35); relief(KV,'c1b',C1,.0050,cmin=.35)
 # chuyen tiep: khan chim o ria, than chim o giua
 KV.d+=(.0028*noise3(KV.n,(.035/kh,)*3,21)).astype(F4); tick('khan')
-KF,TF=tri((S1,468,314),(S3,464,325),(S2,248,353)),tri((S1,495,325),(S3,494,338),(S2,211,368)); print('ngon tro',KF.round(2),TF.round(2)); B.tube([KF-(TF-KF)*.15,KF,(KF+TF)/2,TF],[.070,.068,.061,.052],.02)
-hv_=lambda u,v:1; soft=lambda u,v:1-.72*np.clip((535-v)/25,0,1); relief(B,'n3',N3,.0115,(-2,-2.6,.6),skip=soft); relief(B,'s2',S2,.0065,(-2,-2.6,.9)); relief(B,'n4',N4,.012,(-2,-2.6,1.0)); belt(1)
+hv_=lambda u,v:1; soft=lambda u,v:1-.72*np.clip((535-v)/25,0,1); relief(B,'n3',N3,.0115,(-2,-2.6,.6),skip=soft); relief(B,'s2',S2,.0065,(-2,-2.6,.9)); relief(B,'n4',N4,.012,(-2,-2.6,1.0)); relief(B,'c1b',C1,.0070,(-2,-2.6,3.35),cmin=.30); belt(1)
 g_=lambda u,v:tuple((A([544,250])*(1-u)+A([594,234])*u)*(1-v)+(A([577,302])*(1-u)+A([626,286])*u)*v)
 for v,r,o_ in((.03,.022,'add'),(.36,.017,'add'),(.45,.014,'cut'),(.54,.017,'add'),(.97,.026,'add')): S2.draw(B,[g_(u,v) for u in(.04,.3,.6,.93)],r,.010,o_,lift=.004 if o_=='add' else .002)
 for u in(.04,): S2.draw(B,[g_(u,v) for v in(.03,.35,.65,.97)],.022,.010,lift=.004)
@@ -308,14 +300,10 @@ tick('cham van')
 sl,q_=B.box((-2,-2,4.95),(2,2,6.95)); B.d[sl]=np.maximum(B.d[sl],q_[2]-5.18).astype(F4)      # bo manh thua tren vai
 n1=noise3(B.n,(.16/H,.16/H,.24/H),1); n2=noise3(B.n,(.055/H,.055/H,.08/H),2); n3=noise3(B.n,(.028/H,)*3,3); B.d+=.005*n1+.004*np.abs(n2)+.004*n3; del n1,n2,n3; d_=B.d
 for ax in range(3): t_=(KV.lo[ax]+np.arange(KV.n[ax])*kh-B.lo[ax])/B.h; i_=np.clip(t_.astype(int),0,B.n[ax]-2); f_=np.clip(t_-i_,0,1).astype(F4).reshape([-1 if j==ax else 1 for j in range(3)]); d_=np.take(d_,i_,ax)*(1-f_)+np.take(d_,i_+1,ax)*f_
-def ramp(q):
-    w=1.
-    for a in range(3): w=np.minimum(w,np.clip((np.minimum(q[a]-KV.lo[a],KV.lo[a]+KV.n[a]*kh-q[a])-.012)/.20,0,1))
-    return (w*w*(3-2*w)).astype(F4)
-w=ramp([(KV.lo[a]+np.arange(KV.n[a])*kh).reshape([-1 if j==a else 1 for j in range(3)]) for a in range(3)]); KV.d=(d_*(1-w)+KV.d*w+.05*np.clip(1-w/.07,0,1)).astype(F4); del d_
-sl,q=B.box(KV.lo,KV.lo+KV.n*kh); B.d[sl]+=.06*np.clip((ramp(q)-.12)/.25,0,1); tick('texture')
+w=statue_parts.edge_fade(KV.lo,KV.lo+KV.n*kh,KV.box((-9,-9,-9),(9,9,9))[1],.20); KV.d=(d_*(1-w)+KV.d*w).astype(F4); KV.sinks.append(((slice(None),)*3,.05*np.clip(1-w/.07,0,1))); del d_
+PARTS={k:statue_parts.attach(B,HANDS[k],Vol) for k in HANDS}; statue_parts.make_room(B,KV.lo,KV.lo+KV.n*kh,.20); tick('texture')
 # ================= DAU: khung mat MPFB + net nan them
-HY=30; HC=A([-.04,.0,0]); hh=float(core.argv('hh','.0075')); HV=Vol((-.75,-.78,5.0),(1.0,.85,6.95),hh); RH=A([[cos(math.radians(HY)),-sin(math.radians(HY)),0],[sin(math.radians(HY)),cos(math.radians(HY)),0],[0,0,1]])   # hang = truc x',y',z cua dau
+HY=30; HC=A([-.04,.0,0]); hh=float(core.argv('hh','.005')); HV=Vol((-.75,-.78,5.0),(1.0,.85,6.95),hh); RH=A([[cos(math.radians(HY)),-sin(math.radians(HY)),0],[sin(math.radians(HY)),cos(math.radians(HY)),0],[0,0,1]])   # hang = truc x',y',z cua dau
 s=core.reset(); Tm=people.person('THD',age=.60,skin='middleage_asian_male',muscle=.75,weight=.62,height=.5,outfit='soldier',beard=0,headgear='none',pose_spec={},detail=False); bpy.context.view_layer.update()
 bd=next(o for o in Tm.children if o.name.endswith('_body')); e=bd.evaluated_get(bpy.context.evaluated_depsgraph_get()); me=e.to_mesh(); me.calc_loop_triangles(); VV=A([bd.matrix_world@v.co for v in me.vertices]); TR=A([t.vertices[:] for t in me.loop_triangles],np.int32); e.to_mesh_clear()
 top=VV[:,2].max(); hm=VV[VV[:,2]>top-.22]; cx=(hm[:,0].min()+hm[:,0].max())/2; cy=(hm[:,1].min()+hm[:,1].max())/2; print('head box',hm.min(0),hm.max(0)); S=float(core.argv('hs','4.25')); 
@@ -495,20 +483,9 @@ for a_,b_ in(('einL','eoutL'),('einR','eoutR')):      # chua vung mat, khong lam
     c=(XF[a_]+XF[b_])/2; sl,q=HV.box(c-.16,c+.16); nn[sl]*=np.clip((np.sqrt(sum((q[i]-c[i])**2 for i in range(3)))-.09)/.05,0,1)
 relief(HV,'c1',C1,.0075,cmin=.38,skip=lambda u,v:(1+.9*np.clip(1-np.hypot((u-1600)/230,(v-1430)/190)**4,0,1))*(1-.75*np.clip(1-((v-960)/75)**4,0,1)*(np.abs(u-1580)<300))); relief(HV,'s2',S2,.005,(.20,-.1,5.1),cmin=.4); relief(HV,'n4',N4,.007,(-.75,-.05,5.1),cmin=.35); HV.d+=nn*.55; tick('head')
 # ================= ra luoi + do loi (canh mon mau dong)
-def blur(d,n):
-    for ax in range(3): c=np.cumsum(np.pad(d,[(n+1,n) if i==ax else (0,0) for i in range(3)],'edge'),ax,dtype=np.float64); a=[slice(None)]*3; b=[slice(None)]*3; a[ax]=slice(2*n+1,None); b[ax]=slice(0,-2*n-1); d=((c[tuple(a)]-c[tuple(b)])/(2*n+1)).astype(F4)
-    return d
-def mesh(V,name,ad):
-    g=openvdb.FloatGrid(4*V.h); g.copyFromArray(np.clip(V.d,-4*V.h,4*V.h)); g.gridClass=openvdb.GridClass.LEVEL_SET; g.transform=openvdb.createLinearTransform(V.h); p,t,q=g.convertToPolygons(0,ad); p=p.astype(np.float64); cv=blur(np.clip(V.d,-.12,.12),max(2,int(.020/V.h))); ix=np.clip((p/V.h).round().astype(int),0,V.n-1); e=cv[ix[:,0],ix[:,1],ix[:,2]]
-    me=bpy.data.meshes.new(name); me.from_pydata((p+V.lo).tolist(),[],[x[::-1] for x in t.tolist()]+[x[::-1] for x in q.tolist()]); me.polygons.foreach_set('use_smooth',np.ones(len(me.polygons),bool)); a=me.attributes.new('loi','FLOAT','POINT'); a.data.foreach_set('value',(np.clip(e/.013,-1,1)).astype(F4)); o=bpy.data.objects.new(name,me); print(name,len(me.polygons)); return o
 for o in list(bpy.data.objects): bpy.data.objects.remove(o,do_unlink=True)
-O=mesh(B,'tuong',float(core.argv('ad','.25'))); O2=mesh(HV,'dau',float(core.argv('ad','.25'))); O3=mesh(KV,'khan',float(core.argv('ad','.25'))); s=bpy.context.scene; [s.collection.objects.link(o) for o in(O,O2,O3)]; O.select_set(True); O2.select_set(True); O3.select_set(True); bpy.context.view_layer.objects.active=O; bpy.ops.object.join(); tick('mesh')
-m=bpy.data.materials.new('bronze_ml'); m.use_nodes=True; nt=m.node_tree; N=nt.nodes; L=nt.links; bs=next(n for n in N if n.type=='BSDF_PRINCIPLED'); at=N.new('ShaderNodeAttribute'); at.attribute_name='loi'; tc=N.new('ShaderNodeTexCoord')
-def nz_(sc,det=6): n=N.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value=sc; n.inputs['Detail'].default_value=det; L.new(tc.outputs['Object'],n.inputs['Vector']); return n
-na,nb_=nz_(1.6),nz_(9); ad_=N.new('ShaderNodeMath'); ad_.operation='MULTIPLY_ADD'; L.new(at.outputs['Fac'],ad_.inputs[0]); ad_.inputs[1].default_value=.62; mx=N.new('ShaderNodeMath'); mx.operation='MULTIPLY_ADD'; L.new(na.outputs['Fac'],mx.inputs[0]); mx.inputs[1].default_value=.22; nbm=N.new('ShaderNodeMath'); nbm.operation='MULTIPLY_ADD'; nbm.inputs[1].default_value=.45; nbm.inputs[2].default_value=.46; L.new(nb_.outputs['Fac'],nbm.inputs[0]); L.new(nbm.outputs[0],mx.inputs[2]); L.new(mx.outputs[0],ad_.inputs[2])
-cr=N.new('ShaderNodeValToRGB'); L.new(ad_.outputs[0],cr.inputs[0]); cr.color_ramp.elements[0].position=.55; cr.color_ramp.elements[0].color=(.040,.036,.029,1); cr.color_ramp.elements[1].position=1.45/1.0 if 0 else 1.0; cr.color_ramp.elements[1].color=(.125,.105,.070,1); el=cr.color_ramp.elements.new(.80); el.color=(.075,.065,.047,1)
-hot=N.new('ShaderNodeMapRange'); L.new(ad_.outputs[0],hot.inputs[0]); hot.inputs[1].default_value=.86; hot.inputs[2].default_value=1.38; mi=N.new('ShaderNodeMix'); mi.data_type='RGBA'; L.new(hot.outputs[0],mi.inputs[0]); L.new(cr.outputs[0],mi.inputs[6]); mi.inputs[7].default_value=(.30,.180,.060,1); L.new(mi.outputs[2],bs.inputs['Base Color'])
-bs.inputs['Metallic'].default_value=.35; bs.inputs['Roughness'].default_value=.66; bp=N.new('ShaderNodeBump'); bp.inputs['Strength'].default_value=.85; bp.inputs['Distance'].default_value=.02; nf=nz_(22,8); L.new(nf.outputs['Fac'],bp.inputs['Height']); L.new(bp.outputs[0],bs.inputs['Normal'])
+ad=float(core.argv('ad','.05')); mesh=statue_parts.to_mesh; O=mesh(B,'tuong',ad); rest=[mesh(HV,'dau',ad),mesh(KV,'khan',ad)]+[mesh(v,'tay_'+k,ad) for k,v in PARTS.items()]; s=bpy.context.scene; [s.collection.objects.link(o) for o in[O]+rest]; [o.select_set(True) for o in[O]+rest]; bpy.context.view_layer.objects.active=O; bpy.ops.object.join(); tick('mesh')
+import bronze; m=bronze.make()
 O.data.materials.clear(); O.data.materials.append(m)
 if core.argv('views','all')!='face': bpy.data.libraries.write(EP+'/models/statue.blend',{O},fake_user=True); tick('saved')      # xem nhanh mặt thì thân tượng thô, không được đè lên mô hình chính
 # ================= anh doi chieu

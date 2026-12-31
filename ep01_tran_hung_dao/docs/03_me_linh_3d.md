@@ -34,7 +34,7 @@ So với ảnh thật: `ep01_tran_hung_dao/tools/cmp.sh A` → `render/stills/cm
 - Khăn cổ có khối riêng `KV` (z 4,15–5,35 m, ô `kh`=6,5 mm), trộn vào thân ở rìa. Nếp vẽ theo pixel ảnh n3, n4, s2, s3 bằng `RG` (gờ), `GR` (rãnh), `slab` (đắp một lớp vải trong đa giác).
 - Mũ sau: phiến tai, vòng xoắn, dải vải sau tai theo ảnh n4. Dải vải dưới xoắn trái theo ảnh s2.
 - So ảnh cận: `blender -b --python tools/view_neck.py`, rồi `python tools/compare_neck.py` -> `render/stills/cmp_neck.jpg`.
-- `models/statue.blend` dựng sáng 25-12-2026, sau lần sửa script cuối (24-12), nên theo ngày giờ file thì đã gồm ba chỉnh cuối: gờ mày nhẹ hơn, gọt lại vành mũ, giấu đường nối ngang ngực. Dựng lại: `scripts/build_statue.sh h=.011 hh=.005`, rồi `scripts/preview_city.sh shot=A save=1`.
+- `models/statue.blend` dựng sáng 25-12-2026, sau lần sửa script cuối (24-12), nên theo ngày giờ file thì đã gồm ba chỉnh cuối: gờ mày nhẹ hơn, gọt lại vành mũ, giấu đường nối ngang ngực. Cách dựng lại hiện hành: xem mục hai bàn tay (2026-12-29) ở cuối trang.
 - `shot=fly` không ghi đè khung cũ: phải dời `render/frames/melinh_fly` trước khi render lại.
 
 ## Mặt tiền các tòa nhà (2026-12-25)
@@ -118,14 +118,32 @@ Mã: `scenes/city/skyline.py` (chạy trong `city_blocks.py`). Mặt bằng: OSM
 - Bờ Thủ Thiêm: cỏ, đất trống, dải cây sát sông theo ảnh cuối 2023 (`tools/thu_thiem_green.py`); vị trí từng cây là ngẫu nhiên. Không dựng xe bán hàng, rào công trình.
 - Ảnh: Mapillary (CC BY-SA 4.0) và Commons (`data/melinh/lm81/sources.json`), chỉ dùng để đo và so sánh, không dán lên mô hình.
 
-## Đoạn bay mở đầu và đoạn kết (2026-12-29)
+## Đoạn bay mở đầu và đoạn kết (2026-12-31)
 Ba bản bay trước (34 giây, bản nhìn bằng mắt chim, bản cắt thành năm cú) đã bỏ. Mã hiện tại: `scenes/flight/`. Thành phố dựng sẵn một lần bằng `scripts/build_city.sh` (~10 phút) thành `models/city_base.blend`; máy quay, nắng và chim Lạc thêm vào sau, nên mỗi lần thử chỉ mất một đến vài phút.
 
-- `flight_path.py`: đoạn mở đầu là **một cú bay liền, không cắt**, 1613 khung (67 giây, khoảng 1 km): sà mặt sông, lách qua dây văng, lướt mặt cầu Ba Son, trượt dọc kính Riverbank Place và Riverfront Financial Centre, đổ xuống Tôn Đức Thắng, lượn quanh tượng. Đoạn kết có hai cú (bàn tay tượng, mặt nước; 336 khung). Chạy riêng để xem tốc độ, độ lia, chỗ bay thấp nhất: `python scenes/flight/flight_path.py [ending]`.
+- `flight_path.py`: đoạn mở đầu là **một cú bay liền, không cắt**, 1932 khung (80 giây, khoảng 1 km). Chủ phim chọn lại đường đi ngày 31/12: bắt đầu ở đầu cầu Ba Son bên Thủ Thiêm, nhìn hàng cây, mặt sông và Landmark 81; đi hết chiều dài cầu; rẽ trái theo nhánh N1 xuống Tôn Đức Thắng, thân máy và góc nhìn cùng quay chứ không trượt ngang; tới tòa Riverfront Financial Centre mới quay góc nhìn sang mặt kính cho thấy chim; quay lại trục đường, sà xuống Tôn Đức Thắng, lượn quanh tượng. Đoạn kết có hai cú (bàn tay tượng, mặt nước; 336 khung). Chạy riêng để xem tốc độ, độ lia, chỗ bay thấp nhất: `python scenes/flight/flight_path.py [ending]`.
 - Nắng: phương vị 276,5°, là chiều 16 tháng 4 theo lịch nay, đúng ngày trận Bạch Đằng. Cả đoạn mở đầu chỉ có một mặt trời cao 19,5°, khoảng 4 giờ 40 chiều, để lúc máy lượn tới phía đông thì nắng nằm đúng sau đầu tượng; đoạn kết 14–17°. Nắng phía đông đã thử và bỏ: sáng hơn nhưng phẳng, mất bóng đổ.
 - Màu: đoạn mở đầu dùng bộ `DUSK` (hồng đào, tím khói, nắng cam) của bản 28/12, chủ phim chọn lại ngày 29/12 và dặn chỉ dùng cho đoạn này; đoạn kết giữ bộ `GOLD`. Hai bộ nằm ở `flight_light.py`, lớp chấm màu ở `tools/grade.py` (`opening`, `ending`).
 - Vị trí bàn tay tượng lấy từ mô hình, khớp số đo từ ảnh (`data/melinh/statue_pts.json`) trong 10 cm.
 - Khung thử: `scripts/preview_flight.sh fr=60,430 [film=ending]`. Dò va chạm: thêm `check=1`.
 - Lá: `scenes/city/drifting_leaves.py`, rải dọc đường dọn cảnh trong `dressing_route.py`. Tùy chọn khi dựng thành phố: `lk` số lá, `lglow` độ sáng của lá.
 
-HƯ CẤU: lá đỏ cam, dải lá uốn lượn, vệt nắng trên sông (giảm còn 2% để không cháy trắng), kính Riverbank Place sáng hơn thật, mặt đường ẩm có vũng nước, màu trời, viền nắng tăng cường trên tượng, chim Lạc bằng bụi sáng và quầng trống đồng. Dáng chim theo chim Lạc trên mặt trống Ngọc Lũ. Không đổi hình khối, vị trí của nhà, cầu, tượng.
+HƯ CẤU: lá đỏ cam, dải lá uốn lượn, vệt nắng trên sông (giảm còn 2% để không cháy trắng), kính Riverbank Place sáng hơn thật, màu trời, viền nắng tăng cường trên tượng, vệt nắng riêng lướt qua bàn tay chỉ (thật ra thân tượng che mất nắng ở chỗ này), chim Lạc bằng bụi sáng và quầng trống đồng. Dáng chim theo chim Lạc trên mặt trống Ngọc Lũ. Không đổi hình khối, vị trí của nhà, cầu, tượng.
+
+## Hai bàn tay, cổ tay áo và thân tượng nét hơn (2026-12-29)
+Chủ phim thấy ngón tay chỉ chưa nét. Có hai lý do. Tay cũ chỉ là vài khối tròn trên lưới ô 11 mm, không có khớp, móng, kẽ ngón. Chất liệu đồng cũ lại nhẵn và loang mờ, trong khi đồng thật rỗ, có gờ sắc và gỉ cam. Nay hai bàn tay tạc riêng trên lưới 3,5 mm rồi nối êm vào thân, và cả tượng dùng chất liệu đồng mới.
+
+Thứ tự chạy: `scripts/build_statue_hands.sh` (~6 phút) → `scripts/build_statue.sh` (~8 phút) → `scripts/replace_statue.sh` (20 giây, đưa tượng mới vào `models/city_base.blend`, khỏi dựng lại cả thành phố; bản cũ còn ở `city_base_previous.blend`).
+
+- `tools/fit_hands.py`: lấy bàn tay người mẫu MPFB (CC0), uốn từng khớp cho mốc và đường viền trùng ảnh. Tay phải khớp trên 5 ảnh (c1, n3, n1, s2, s3), viền trùng 92–94%; tay trái đang nắm kiếm khớp theo mốc trên ảnh n3 và n1, thêm vài mốc ở s2 và c1. Miệng tay áo là hình bầu dục, tìm cùng lúc với bàn tay.
+- `tools/sculpt_hands.py`: tạc khối. `scenes/city/statue_parts.py`: nối khối vào thân, đo độ lồi lõm trước khi giấu mép nên hết vệt nối sáng ngang ngực.
+- `scenes/city/bronze.py`: chất liệu đồng của cả tượng. Cỡ hạt và sắc màu lấy theo ảnh c17515645 (1 điểm ảnh = 0,7 mm): lớp đất miết tay chồng nhau, vết rỗ, gỉ cam ở mặt dưới, mặt trên bạc màu.
+- Thử nhanh bàn tay dưới đúng máy quay và nắng của phim, 15 giây một lượt: `scripts/view_hand.sh`.
+- So với ảnh thật: `render/stills/hand_right.jpg`, `hand_left.jpg` (ảnh ở trên, mô hình ở dưới).
+
+| Phần | Căn cứ | Mức tin cậy |
+|---|---|---|
+| Tư thế, cỡ tay, chỗ đặt, bề dày ngón, miệng tay áo, vòng nếp thứ hai của tay áo phải | Mốc và đường viền trên ảnh | Đo từ ảnh |
+| Mặt sần của da và vải | Sáng tối của ảnh c1 (tay phải, ngực, khăn), n3 (tay trái) | Suy theo sáng tối, không phải số đo |
+| Kiểu vân đồng: lớp đất miết, vết rỗ, gỉ cam, chỗ bạc màu | Ảnh c1 | Kiểu và cỡ theo ảnh; vị trí từng vết là ngẫu nhiên |
+| Móng tay, nếp khớp, gân mu tay, nếp vải nhỏ | Không ảnh nào đủ nét | ĐOÁN |

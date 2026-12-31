@@ -24,9 +24,10 @@ GOLD = dict(
     clouds=[(0, (.50, .37, .25)), (.4, (.95, .69, .41)), (1, (1.0, .86, .60))],
     honey=(1.24, .98, .66, 1), veil=(1, 1, 1, 1), haze=(.97, .70, .38, 1), fog=(1, .88, .66, 1))
 PALETTES = dict(opening=DUSK, ending=GOLD)
-FOG_DENSITY = dict(river=7e-5, bridge=9e-5, mirror=4e-5, street=1.9e-4, statue=2.4e-4, hand=1.6e-4, water=7e-5)
+FOG_DENSITY = dict(bank=7e-5, bridge=8e-5, turn=6e-5, mirror=4e-5, street=1.9e-4, statue=2.4e-4, hand=1.6e-4, water=7e-5)
 STATUE_FILL = 1200  # ánh hắt ấm từ phía sông lên mặt tượng; nắng chính ở sau lưng
 STATUE_RIM = 2600  # viền nắng trên mũ, vai, tay áo: tăng cường đúng hướng mặt trời, chỉ chiếu tượng (HƯ CẤU)
+HAND_SUN = (2800, 210, 20)  # vệt nắng lướt ngang bàn tay chỉ: công suất, phương vị, độ cao. Thân tượng che hết nắng thật ở chỗ này nên phải đặt riêng, cho ngón tay nổi khối (HƯ CẤU)
 RIVER_SUN = ((1.0, .48, .18), .022)  # vệt nắng trên sông ở đoạn mở đầu: màu, phần độ mạnh so với nắng chung
 PHOTO_SUN = 127.9  # phương vị mặt trời trong ảnh trời kloppenheim_06
 
@@ -49,6 +50,19 @@ def _statue_rim(scene, only, color):
     o = bpy.data.objects.new("statue_rim", lamp)
     away = Vector(flight_path.direction(flight_path.SUN["statue"][0] + 6, 34))  # chung cho cú statue và cú hand
     o.location, o.rotation_euler = center + away * 9.0, away.to_track_quat("Z", "Y").to_euler()
+    o.visible_camera = False
+    o.light_linking.receiver_collection = only
+    scene.collection.objects.link(o)
+
+
+def _hand_sun(scene, only, color):
+    from mathutils import Vector
+    power, azimuth, height = HAND_SUN
+    hand, away = Vector((*(flight_path.STATUE + flight_path.HAND[:2]), flight_path.HAND[2] - .1)), Vector(flight_path.direction(azimuth, height))
+    lamp = bpy.data.lights.new("hand_sun", "SPOT")
+    lamp.energy, lamp.color, lamp.shadow_soft_size, lamp.spot_size, lamp.spot_blend = power, color, .25, math.radians(17), 1.0
+    o = bpy.data.objects.new("hand_sun", lamp)
+    o.location, o.rotation_euler = hand + away * 8.0, away.to_track_quat("Z", "Y").to_euler()
     o.visible_camera = False
     o.light_linking.receiver_collection = only
     scene.collection.objects.link(o)
@@ -122,6 +136,7 @@ def apply(scene, path, sky=1.0):
         elif o.data.type == "AREA":  # đồng là kim loại nên phải cho ánh hắt hiện trong phản chiếu mới thấy khối mặt
             o.data.energy, o.visible_glossy = STATUE_FILL, True
             _statue_rim(scene, o.light_linking.receiver_collection, look["rim"])
+            _hand_sun(scene, o.light_linking.receiver_collection, look["rim"])
     _sky(scene, path, look, sky)
     fog = flight_path.per_frame(path, FOG_DENSITY)
     for n in scene.compositing_node_group.nodes:

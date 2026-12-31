@@ -1,8 +1,8 @@
-"""Chim Lạc bằng bụi sáng bay cùng máy, quầng trống đồng, mặt đường ẩm và lá nhìn gần ở đoạn mở đầu.
+"""Chim Lạc bằng bụi sáng bay cùng máy, quầng trống đồng, mặt đường và lá nhìn gần ở đoạn mở đầu.
 
 Dáng chim theo chim Lạc trên mặt trống Ngọc Lũ: mỏ dài thẳng, mào bay ra sau, cánh xòe có sọc lông, đuôi dài xòe.
 Tất cả lớp này là biểu tượng, HƯ CẤU. Ở đoạn mở đầu không bao giờ thấy chim trực tiếp, chỉ thấy bóng trên đường và ảnh
-trong gương, trong vũng nước. Tới cú cuối phim nó mới ra khỏi gương (flight_path.bird_for cho biết chặng nào thấy cách nào).
+trong mặt kính. Tới cú cuối phim nó mới ra khỏi gương (flight_path.bird_for cho biết chặng nào thấy cách nào).
 Chim, quầng trống và dải lá chỉ đổi chỗ ở đầu chặng, lúc đang khuất hình."""
 import math
 
@@ -403,34 +403,23 @@ def clear_glass(name, tint, roughness=.010):
     print("no glass tint node in", name, flush=True)
 
 
-def damp_road(names, spots):
-    """Mặt đường ẩm sau mưa đêm quanh hai chỗ sà thấp: vũng nông phản chiếu trời, đá dăm rõ hạt khi nhìn sát."""
+def near_gravel(names, spots):
+    """Đá dăm rõ hạt trên mặt đường khô, chỉ ở những đoạn máy sà thấp nhìn sát."""
     for name in names:
         z = Shader.edit(name)
-        if not z or not z.bsdf:
+        bump = z.bsdf.inputs["Normal"].links[0].from_node if z and z.bsdf and z.bsdf.inputs["Normal"].links else None
+        if not bump or bump.type != "BUMP" or not bump.inputs["Height"].links:
             continue
-        dry = z.surface.links[0].from_socket
         at = z.position()
         x, y, _ = z.node("SeparateXYZ", {0: at}).outputs
         flat = z.node("CombineXYZ", {0: x, 1: y}).outputs[0]
         near = None
         for (cx, cy), radius in spots:
             d = z.node("VectorMath", {0: flat, 1: (cx, cy, 0)}, operation="DISTANCE").outputs["Value"]
-            q = z.remap(d, radius * .45, radius, 1, 0)
+            q = z.remap(d, radius * .8, radius, 1, 0)
             near = q if near is None else z.math("MAXIMUM", near, q)
-        level = z.math("SUBTRACT", z.math("ADD", z.math("MULTIPLY", z.noise(.42, 3), .8), z.math("MULTIPLY", z.noise(2.6, 4), .2)), z.math("SUBTRACT", .66, z.math("MULTIPLY", near, .13)))
-        puddle = z.math("MULTIPLY", z.remap(level, 0, .035), z.remap(near, 0, .1))
-        damp = z.math("MULTIPLY", z.math("MULTIPLY", z.remap(level, -.10, .02), near), .55)
-        ripple = z.node("Bump", {"Height": z.node("TexNoise", {"Vector": at, "Scale": 5.5, "Detail": 1}).outputs[0], "Strength": .10, "Distance": .010})
-        water = z.node("BsdfPrincipled", {"Base Color": (.012, .012, .012, 1), "Roughness": .018, "IOR": 1.52, "Normal": ripple.outputs[0]})
-        z.put("Roughness", z.math("MULTIPLY", z.get("Roughness"), z.math("SUBTRACT", 1, damp)))
-        z.put("Base Color", z.mix(damp, z.get("Base Color"), (.013, .012, .011, 1)))
-        bump = z.bsdf.inputs["Normal"].links[0].from_node if z.bsdf.inputs["Normal"].links else None
-        if bump and bump.type == "BUMP" and bump.inputs["Height"].links:
-            stones = z.math("ADD", z.math("MULTIPLY", z.node("TexVoronoi", {"Vector": at, "Scale": 150}).outputs["Distance"], -1.1), z.math("MULTIPLY", z.node("TexVoronoi", {"Vector": at, "Scale": 310}).outputs["Distance"], -.45))
-            z.wire(bump.inputs["Height"], z.node("Mix", {0: z.math("MINIMUM", z.math("MULTIPLY", near, 3), 1), 2: bump.inputs["Height"].links[0].from_socket, 3: stones}).outputs[0])
-        mix = z.node("MixShader", {0: puddle, 1: dry, 2: water.outputs[0]})
-        z.wire(z.surface, mix.outputs[0])
+        stones = z.math("ADD", z.math("MULTIPLY", z.node("TexVoronoi", {"Vector": at, "Scale": 150}).outputs["Distance"], -1.1), z.math("MULTIPLY", z.node("TexVoronoi", {"Vector": at, "Scale": 310}).outputs["Distance"], -.45))
+        z.wire(bump.inputs["Height"], z.node("Mix", {0: near, 2: bump.inputs["Height"].links[0].from_socket, 3: stones}).outputs[0])
 
 
 # ---------------------------------------------------------------- lá rụng nhìn gần
@@ -504,7 +493,7 @@ def scatter_leaves(scene, spots):
     print("near leaves", n, flush=True)
 
 
-DECK = (90, 200, -10.2, -.9)  # đoạn máy sà trên cầu: từ mét, tới mét (tính từ tháp), từ mép làn trái tới dải giữa
+DECK = (-60, 200, -10.2, -.9)  # đoạn máy sà trên cầu: từ mét, tới mét (tính từ tháp), từ mép làn trái tới dải giữa
 SKIM = np.array([68.0, 318.0]), np.array([27.0, 160.0])  # đoạn máy sà trên đường Tôn Đức Thắng
 
 
@@ -551,9 +540,9 @@ def remove_rough_leaves(scene, strip):
 
 # ---------------------------------------------------------------- dải lụa lá
 def guide_ribbon(scene, path):
-    """Dải lụa lá của lớp romance: chạy uốn lượn trước máy từ lúc rời gương, tới công trường thì cuộn xoắn ốc lên quanh tượng.
+    """Dải lụa lá của lớp romance: rời gương thì lá gom dần thành dải, chạy uốn lượn trước máy, tới công trường thì cuộn xoắn ốc lên quanh tượng.
 
-    Vòng xoắn được chọn sao cho lá tạt sát ống kính ở giây 58-60 rồi quang hẳn, để mặt tượng và tựa phim không bị che."""
+    Vòng xoắn được chọn sao cho lá tạt sát ống kính ở giây thứ 4-6 của chặng statue rồi quang hẳn, để mặt tượng và tựa phim không bị che."""
     ribbon, curve, progress = (bpy.data.objects.get(n) for n in ("lm_rib", "lm_path", "lm_prog"))
     if not (ribbon and curve and progress):
         return
@@ -583,8 +572,9 @@ def guide_ribbon(scene, path):
     rest = path["frames"] - c - n  # quanh tượng: dải lá chậm dần từ tốc độ của máy xuống tốc độ gió, không giật
     pace = np.interp(np.arange(rest), [0, 2 * FPS, rest], [along[c + n - 1] - along[c + n - 2], 12.3 / FPS, 9.1 / FPS])
     along[c + n:] = along[c + n - 1] + np.cumsum(pace)
+    gathered = flight_path.ease([(c, -.49), (c + 2.4 * FPS, .92)], np.arange(len(along)))  # -.49: chưa lá nào hiện; .92: gom thành dải
     progress.animation_data_clear()
-    animate.bake(progress, "location", np.stack([along, np.full(len(along), .92), 0 * along], 1), path["starts"][:path["phases"].index("street") + 1], step=2)
+    animate.bake(progress, "location", np.stack([along, gathered, 0 * along], 1), path["starts"][:path["phases"].index("street") + 1], step=2)
     animate.steps(ribbon, "hide_render", [name not in ("street", "statue") for name in path["phases"]], path["starts"])
     _weave(path, c + n)
 
@@ -655,7 +645,7 @@ def add_all(scene, path):
     spots, strip = leaf_spots()
     remove_rough_leaves(scene, strip)
     scatter_leaves(scene, spots)
-    damp_road(("deckroad", "asphalt2", "patch"), [(np.array(flight_path.on_bridge(143, -5.0, 0)[:2]), 90), (np.array([48.0, 243.0]), 125)])
+    near_gravel(("deckroad", "asphalt2", "patch"), [(flight_path.on_bridge(70, -5.0, 0)[:2], 150), ((48.0, 243.0), 125)])
     guide_ribbon(scene, path)
     frame_branches(scene, path)
     keep_moving(scene, path)

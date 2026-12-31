@@ -86,12 +86,12 @@ Không có chân dung đương thời của Trần Hưng Đạo, Yết Kiêu, D�
 
 ## 4c. Chim Lạc trong đoạn mở đầu (biểu tượng, không phải hiện vật dựng lại)
 
-Một con chim Lạc bay cùng máy quay qua Sài Gòn chiều nay. Trước hết người xem chỉ thấy bóng nó trên mặt cầu; tới tòa nhà gương ven sông nó mới hiện ra trong kính: một đám bụi sáng hình chim, sau lưng là vầng sáng hình mặt trống đồng. Ở cú cuối phim nó ra khỏi gương: lướt trên mặt sông rồi dang cánh giữa mặt trời, như hình chim trên mặt trống. Đây là hình ảnh tượng trưng, không có chuyện sử nào đi kèm.
+Một con chim Lạc bay cùng máy quay qua Sài Gòn chiều nay. Suốt đoạn cầu và khúc rẽ không có dấu hiệu nào của nó; tới tòa nhà gương ven sông, máy quay góc nhìn sang mặt kính, nó mới hiện ra trong đó: một đám bụi sáng hình chim, sau lưng là vầng sáng hình mặt trống đồng. Rời tòa nhà thì chỉ còn bóng nó trên mặt đường. Ở cú cuối phim nó ra khỏi gương: lướt trên mặt sông rồi dang cánh giữa mặt trời, như hình chim trên mặt trống. Đây là hình ảnh tượng trưng, không có chuyện sử nào đi kèm.
 
 - **Mặt trống:** theo trống Ngọc Lũ I: ngôi sao 14 cánh, vành chim có 18 con đang bay [11]. Trên trống thật vành ấy còn 18 con đang đậu, xen giữa các con bay; phim **lược bỏ**. Các vành răng cưa, vòng tròn chấm giữa là rút gọn, không đúng số vành thật.
 - **Chiều bay:** ngược chiều kim đồng hồ, như trên trống [12].
 - **Tên "chim Lạc"** do Đào Duy Anh đề xuất trong thế kỷ 20; nó là loài gì thì **còn tranh luận**: cò trắng, hạc, sếu, cồng cộc [13][14]. Phim dùng chim như biểu tượng, lời kể không nói gì về loài.
-- **Thành phố:** hình khối nhà theo số đo, nhưng nắng vàng, sương, lá đỏ cam, vũng nước trên mặt đường là tưởng tượng; đường vắng xe và người là chủ ý. Nắng chiếu từ phía tây, thấp hơn và gắt hơn lúc chụp ảnh tham chiếu, để tượng hiện lên ngược sáng. Ở ô kính chim soi bóng, hai ba nẹp dọc của tòa Riverfront Financial Centre được **bỏ đi**, và kính ở đây lẫn tòa Riverbank Place sáng hơn thật để thấy rõ bóng.
+- **Thành phố:** hình khối nhà theo số đo, nhưng nắng vàng, sương, lá đỏ cam là tưởng tượng; đường vắng xe và người là chủ ý. Nắng chiếu từ phía tây, thấp hơn và gắt hơn lúc chụp ảnh tham chiếu, để tượng hiện lên ngược sáng. Ở ô kính chim soi bóng, hai ba nẹp dọc của tòa Riverfront Financial Centre được **bỏ đi**, và kính ở đây lẫn tòa Riverbank Place sáng hơn thật để thấy rõ bóng.
 
 ## 4d. Từng cảnh lịch sử: chỗ nào có nguồn, chỗ nào dàn dựng
 

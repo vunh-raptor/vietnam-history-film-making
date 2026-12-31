@@ -15,7 +15,7 @@ Phim của ta ngắn, dựng bằng Blender, kể chuyện có thật. Ta lấy 
 |---|---|
 | Đặt máy, ánh sáng, màu, dựng hoặc sửa cảnh | `references/camera-and-light.md` |
 | Kịch bản, bảng dựng, cắt ghép, lời kể, chữ | `references/structure-and-editing.md` |
-| Nhạc, tiếng động, lời đọc | `references/sound.md` |
+| Nhạc, tiếng động, lời đọc | `references/sound.md`, rồi skill `film-sound` |
 | Cần nguồn của một quy tắc, hoặc hai quy tắc đá nhau | `references/research.md` |
 
 ## Năm điều quyết định phong cách

@@ -2,7 +2,7 @@
 
 Loạt phim ngắn lịch sử Việt Nam, dựng hoàn toàn bằng Python và Blender. Mỗi tập mở đầu trên một con đường của TP.HCM, rồi đi tìm con người đã cho con đường ấy cái tên.
 
-**Tập 1: Con nước Bạch Đằng** (Trần Hưng Đạo), 5 phút 31 giây, mở đầu bằng một cú máy liền 67 giây. Đang ở bước khung thử, chưa dựng bản cuối, chưa có âm thanh.
+**Tập 1: Con nước Bạch Đằng** (Trần Hưng Đạo), 5 phút 44 giây, mở đầu bằng một cú máy liền 80 giây. Mọi cảnh đã dựng xong, âm thanh đã trộn xong.
 
 Kho này chỉ chứa mã nguồn và tài liệu. Cảnh Blender, bản đồ, ảnh tham khảo, âm thanh và khung hình đều nằm ngoài kho; các lệnh bên dưới tải hoặc dựng lại chúng.
 
@@ -12,6 +12,7 @@ Kho này chỉ chứa mã nguồn và tài liệu. Cảnh Blender, bản đồ, 
 - [Sử liệu](ep01_tran_hung_dao/docs/01_sources.md): nguyên văn, nguồn, mức chắc chắn
 - [Hiện vật và cảnh Bạch Đằng](ep01_tran_hung_dao/docs/04_bach_dang_artifacts.md): phần nào có căn cứ, phần nào tưởng tượng
 - [Khu Mê Linh 3D](ep01_tran_hung_dao/docs/03_me_linh_3d.md): số đo tượng, nhà, cầu, sông
+- [Âm thanh](ep01_tran_hung_dao/docs/05_sound.md): từng đoạn nghe gì, tiếng nào có căn cứ, tiếng nào thế chỗ
 - [Phong cách phim](.claude/skills/nolan-epic-style/SKILL.md): quy tắc máy quay, ánh sáng, dựng, cho cả series
 - [Kế hoạch series](SERIES_PLAN.md)
 
@@ -20,6 +21,7 @@ Kho này chỉ chứa mã nguồn và tài liệu. Cảnh Blender, bản đồ, 
 - Blender 5.3, bật extension MPFB và cài gói `makehuman_system_assets`
 - Python 3.13: `pip install --user numpy scipy opencv-python pillow shapely matplotlib` (Blender dùng chung các gói này)
 - ffmpeg, Git Bash, card NVIDIA có OptiX. Máy đang dùng: RTX 3060 12 GB, RAM 16 GB
+- Âm thanh chạy trong môi trường Python riêng `.venv-sound`, để không đụng các gói Blender đang dùng (lệnh cài ở đầu `scripts/sound.sh`). Giọng người kể cũng vậy, `.venv-voice` (lệnh cài ở đầu `scripts/narrator.sh`)
 - Token Mapillary trong `.env` (mẫu: `.env.example`), chỉ khi cần tải lại ảnh đường phố
 
 Mỗi lúc chỉ chạy **một** Blender: hai bản cùng lúc sẽ hết bộ nhớ. Blender nằm chỗ khác thì đặt biến `BLENDER`.
@@ -36,6 +38,7 @@ scripts/preview.sh general_waiting-face 100,150 60        # một góc máy củ
 python $E/tools/preview_shots.py                          # mọi góc trong bảng dựng còn thiếu ảnh
 scripts/preview_flight.sh fr=60,430,900                   # đoạn mở đầu; thêm film=ending cho đoạn kết
 scripts/preview_character.sh who=thd expression=resolve:1 # một nhân vật
+scripts/view_hand.sh fr=110,144                           # riêng bàn tay tượng dưới nắng của phim, 15 giây
 python $E/tools/review_sheet.py sheet.jpg stake_driving-back_0096 tide_rising-half_0042   # ghép bảng ảnh đã chấm màu
 python $E/tools/film_overview.py render/review/overview.jpg --part 1/2                    # cả phim trên một trang
 python $E/tools/check_cameras.py pursuit-chase            # đo nhòe, lia, nghiêng của máy quay, không dựng ảnh
@@ -44,6 +47,14 @@ python $E/tools/check_cameras.py pursuit-chase            # đo nhòe, lia, nghi
 python $E/tools/preview_motion.py tide_rising-half        # không nêu góc máy thì làm hết phần lịch sử, mất vài giờ
 scripts/preview_flight.sh all=1 out=motion/intro pct=60 spp=6 every=2 blur=0   # đoạn mở đầu; đoạn kết: film=ending out=motion/ending
 python $E/tools/check_motion.py                           # tự dò chỗ chớp, chỗ giật
+
+# giọng người kể: đọc trên card đồ họa, đừng chạy lúc đang dựng hình
+scripts/narrator.sh                                       # chỉ đọc những câu chưa có tiếng hoặc vừa đổi chữ
+scripts/narrator.sh try ending_0001_0                     # một câu, tám lượt, để chọn lượt hay nhất
+
+# âm thanh: chỉ dùng CPU, chạy được cả lúc đang dựng hình
+scripts/sound.sh                                          # trộn cả phim (~2 phút); edit.py tự lấy bản trộn này
+scripts/sound.sh climax ending                            # chỉ vài đoạn, để nghe thử
 
 # cả phim
 python $E/edit.py draft                                   # bản nháp, ghép từ bản xem chuyển động và khung thử
@@ -60,9 +71,11 @@ Sửa thứ tự, độ dài, lời kể hay chữ trên hình thì sửa `story
 ```bash
 (cd assets && python fetch_polyhaven.py && python fetch_plants.py)   # trời, vật liệu, cây (CC0)
 python lib/patterns.py                                               # hình xăm rồng, hoa văn giáp và vải
-scripts/build_statue.sh h=.011 hh=.005                               # tượng Trần Hưng Đạo
+scripts/build_statue_hands.sh                                        # hai bàn tay tượng, khớp theo ảnh (~6 phút)
+scripts/build_statue.sh                                              # tượng Trần Hưng Đạo (~8 phút)
 blender -b --python $E/scenes/city/trees.py                          # cây đô thị
 scripts/build_city.sh                                                # thành phố mùa thu quanh tượng (~10 phút)
+scripts/replace_statue.sh                                            # chỉ khi sửa tượng sau này: thay tượng trong thành phố đã dựng
 scripts/build_army.sh                                                # quân Đại Việt
 (cd $E/earth && python fetch_tiles.py dem img bm osm vii:2025-04-16 && python bake_maps.py && python dream_maps.py && python star_map.py && python country_map.py)
 scripts/render_earth.sh                                              # trọn dáng nước ta từ quỹ đạo, hạ xuống cửa Bạch Đằng
@@ -77,14 +90,15 @@ Tượng và nhà cửa được đo từ ảnh Mapillary, OpenStreetMap và ả
 | `lib/` | Dùng chung cho mọi tập: `heroes` nhân vật, `armor` giáp và vải, `acting` diễn xuất, `soldiers` quân, `boats` thuyền, `people` tư thế, `striking` vung vồ và cầm dụng cụ, `core` ánh sáng và nước, `node_builder` `shadernodes` `geonodes` vật liệu, `animate` khóa hình, `shotlist` bảng dựng |
 | `scripts/` | Lệnh chạy Blender |
 | `ep01_tran_hung_dao/storyboard.py` | Bảng dựng: chỗ duy nhất quyết định thứ tự, độ dài, lời và chữ |
-| `ep01_tran_hung_dao/edit.py` | Ghép phim: hình, màu, chữ |
+| `ep01_tran_hung_dao/edit.py` | Ghép phim: hình, màu, chữ, tiếng |
 | `…/scenes/flight/` | Máy quay, nắng, chim Lạc của đoạn mở đầu và đoạn kết |
 | `…/scenes/city/` | Công trường Mê Linh, tượng, đường Tôn Đức Thắng, cầu Ba Son, cây, lá |
 | `…/scenes/history/` | Phần lịch sử: `history_shot` điều phối, `stage_*` dàn cảnh, `camera_setups` góc máy, `natural_look` ánh sáng |
 | `…/scenes/orbit/` | Trọn dáng nước Việt Nam nhìn từ quỹ đạo, hạ liền mạch xuống bãi cọc |
 | `…/earth/` | Tải và nướng bản đồ, vị trí mặt trời, mặt trăng, sao năm 1288 |
 | `…/tools/` | Khung thử, chấm màu, dựng cuối; đo đạc từ ảnh và bản đồ |
-| `…/audio/` | Lời đọc và tiếng động (đang tạm dừng, sẽ làm lại theo phong cách mới) |
+| `…/sound/` | Âm thanh: `score` từng đoạn, `narrator` giọng người kể, `period_instruments` nhạc cụ, `foley` tiếng động, `moments` mốc giờ lấy từ hình, `mixer` trộn |
+| `…/audio/` | Bản tiếng đầu tiên, đã bị bác, không dùng nữa |
 
 ## Quy ước đặt tên
 
@@ -94,4 +108,4 @@ Tượng và nhà cửa được đo từ ảnh Mapillary, OpenStreetMap và ả
 
 ## Nguồn và giấy phép dữ liệu
 
-Bản đồ © những người đóng góp OpenStreetMap (ODbL). Ảnh vệ tinh Sentinel-2 cloudless 2016 của EOX (CC BY 4.0), NASA Blue Marble và VIIRS. Độ cao Terrain Tiles. Ảnh đường phố Mapillary (CC BY-SA 4.0). Trời, vật liệu, cây Poly Haven (CC0). Nhân vật MakeHuman / MPFB (CC0). Gương mặt các nhân vật lịch sử là tưởng tượng: không có chân dung thời Trần nào còn lại.
+Bản đồ © những người đóng góp OpenStreetMap (ODbL). Ảnh vệ tinh Sentinel-2 cloudless 2016 của EOX (CC BY 4.0), NASA Blue Marble và VIIRS. Độ cao Terrain Tiles. Ảnh đường phố Mapillary (CC BY-SA 4.0). Trời, vật liệu, cây Poly Haven (CC0). Nhân vật MakeHuman / MPFB (CC0). Tiếng: phần lớn CC0; gió, sóng, dế từ kho moodist (giấy phép Pixabay hoặc CC0); tên từng bản thu ghi ở `render/sound/credits.txt`. Giọng người kể do mô hình VoxCPM2 (Apache 2.0) tạo ra, không phải người thật. Gương mặt các nhân vật lịch sử là tưởng tượng: không có chân dung thời Trần nào còn lại.

@@ -8,12 +8,13 @@ import flight_path
 # f/8 trên máy toàn khung: từ khoảng 1,3 m tới vô cực đều nét. Phơi sáng đặt theo chặng, ghi dãy số thì rải đều trong chặng:
 # trong cú liền, máy vào chỗ bóng thì mở khẩu dần, ra chỗ nắng thì khép lại, như người quay thật.
 SETTINGS = dict(
-    river=dict(fstop=8.0, focus=60.0, exposure=(.30, .32, .75, 1.0)),
-    bridge=dict(fstop=8.0, focus=9.0, exposure=(1.0, 1.05, 1.10, 1.15)),
-    mirror=dict(fstop=8.0, focus=24.0, exposure=(1.10, 1.05, 1.05, 1.30)),
+    bank=dict(fstop=8.0, focus=60.0, exposure=(.45, .45, .40)),
+    bridge=dict(fstop=8.0, focus=9.0, exposure=(.35, .35, .60, .95, 1.0)),
+    turn=dict(fstop=8.0, focus=40.0, exposure=1.15),
+    mirror=dict(fstop=8.0, focus=24.0, exposure=(1.05, 1.05, 1.05, 1.30)),
     street=dict(fstop=8.0, focus=8.0, exposure=(1.40, 1.55, 1.35, 1.15, .90)),
     statue=dict(fstop=5.6, focus=18.0, exposure=.55),
-    hand=dict(fstop=8.0, focus=4.0, exposure=.25),
+    hand=dict(fstop=8.0, focus=(6.3, 5.4, 4.7, 3.8, 2.9), exposure=.25),  # lấy nét theo bàn tay khi máy tiến lại
     water=dict(fstop=8.0, focus=40.0, exposure=.05),
 )
 

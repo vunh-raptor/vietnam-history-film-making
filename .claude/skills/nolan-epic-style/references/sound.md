@@ -1,8 +1,8 @@
 # Âm thanh
 
-Đọc khi chủ phim cho phép làm tiếng. **Tính tới 2026-12-28 âm thanh đang tạm gác**: chỉ ghi ý tưởng tiếng vào ô `join` của bảng dựng, không tạo file nào.
+Trang này nói phim của ta nghe ra sao. Bộ công cụ và cách làm từng tiếng nằm ở skill [film-sound](../../film-sound/SKILL.md), đọc cả hai trước khi làm.
 
-Bản tiếng cũ bị bác. Đừng sửa nó, làm lại từ đầu theo thứ tự dưới đây.
+Tập 1 có tiếng từ 30/12/2026: từng đoạn nghe gì, căn cứ nào, chỗ nào đã thử và hỏng ở [05_sound.md](../../../../ep01_tran_hung_dao/docs/05_sound.md). Bản tiếng trước đó, trong `ep01_tran_hung_dao/audio/`, đã bị bác: đừng lấy lại.
 
 ## Nguyên tắc
 
@@ -23,8 +23,10 @@ Bản tiếng cũ bị bác. Đừng sửa nó, làm lại từ đầu theo th�
 
 ## Lời đọc
 
-- Đọc như đang kể cho một người ngồi cạnh. Không xướng, không nhấn từ hào hùng.
+- Một giọng nam Bắc, trầm ấm, hào hùng (chủ phim yêu cầu, 31/12/2026; trước đó là lối kể thủ thỉ). Hào hùng nằm ở nhịp chậm, ngắt hơi dứt khoát và niềm tự hào, không nằm ở hét to.
+- Cả loạt phim dùng chung một người kể, `assets/narrator/voice.wav`. Cách tạo và cách đọc ở `ep01_tran_hung_dao/sound/narrator.py`.
 - Câu trích chính sử đọc chậm hơn lời kể một nhịp, trước và sau có khoảng lặng.
+- Lời đặt sau cùng, khi nhạc và tiếng động đã yên chỗ. Nốt đàn nào rơi trúng giữa câu thì dời ra trước hoặc sau câu.
 - Lời luôn nghe rõ. Phần này **không theo Nolan**: phim ông hay bị chê là nhạc lấn lời.
 
 ## Kỹ thuật
