@@ -201,9 +201,11 @@ def one(job):
 def length(name): return next(s.frames for s in storyboard.SHOTS if s.source == f"map-{name}")
 
 
-def signature(name):      # lời, giờ và mã vẽ của bản đồ này
+def signature(name):      # lời, giờ, mã vẽ và tấm nền của bản đồ này
     h = hashlib.sha1(json.dumps([storyboard.map_cues(f"map-{name}"), CUES.get(name), length(name)], ensure_ascii=False).encode())
     for f in ("mapfilm", "mapkit", "context", "history_maps"): h.update(open(f"{HERE}/{f}.py", "rb").read())
+    for d in ("plates", "sprites"):      # đổi tấm nền hay hình tàu cũng phải vẽ lại
+        for f in sorted(os.listdir(f"{DATA}/{d}")): h.update(f.encode()); h.update(open(f"{DATA}/{d}/{f}", "rb").read())
     if name == "family": h.update(str(os.path.exists(f"{EP}/render/frames/father_room-candle/f_0084.jpg")).encode())
     return h.hexdigest()
 
