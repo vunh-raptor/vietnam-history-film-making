@@ -8,6 +8,10 @@ source "$(dirname "$0")/blender.sh"
 export PYTHONUTF8=1 PYTHONIOENCODING=utf-8
 mode="${1:-draft}"
 [[ "$mode" == draft || "$mode" == final ]] || { echo "Chỉ có hai kiểu: draft hoặc final"; exit 2; }
+if [[ -n "${VIRTUAL_ENV:-}" ]]; then  # đang bật .venv nào đó: bỏ ra, vì hình cần Python chung của máy
+  venv="$VIRTUAL_ENV"; command -v cygpath >/dev/null && venv="$(cygpath -u "$venv")"
+  PATH="$(tr ':' '\n' <<<"$PATH" | grep -viF "$venv" | paste -sd: -)"; unset VIRTUAL_ENV
+fi
 PY="${PYTHON:-python}"
 cd "$ROOT"
 step() { echo; echo "=== $(date +%H:%M)  $*"; }
