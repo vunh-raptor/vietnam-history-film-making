@@ -63,7 +63,7 @@ if __name__ == "__main__":
     a.add_argument("--reuse", action="store_true")
     a = a.parse_args()
     unmeasured = []
-    for source in a.sources or [s for s in storyboard.needed(storyboard.SHOTS) if s not in OTHER]:
+    for source in a.sources or [s for s in storyboard.needed(storyboard.SHOTS) if s not in OTHER and not s.startswith("map-")]:
         if a.reuse and not os.path.exists(measured(source)):
             unmeasured.append(source)
             continue

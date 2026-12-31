@@ -9,16 +9,16 @@ EP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, EP)
 import storyboard as board  # noqa: E402
 
-STRANDS = dict(today="hôm nay", tide="con nước", life="một đời")
+STRANDS = dict(today="hôm nay", tide="con nước", life="một đời", map="bản đồ")
 HEADER = """# Tập 1: Con nước Bạch Đằng
 
 **Đường:** Trần Hưng Đạo (TP.HCM) · **Thời lượng:** {length} · **{shots} cú máy**
 
 **Lựa chọn:** giữa lời cha trối (lấy ngôi vua) và nước. Trận Bạch Đằng ai cũng biết; ít người biết vị tướng ấy mang trong lòng một lời xúi ông cướp ngôi, đúng lúc nắm toàn bộ binh quyền.
 
-**Câu hỏi trong phút đầu, bằng hình:** bức tượng đang chỉ cái gì? **Hình cuối trả lời:** mặt nước đang chảy.
+**Câu hỏi trong phút đầu, bằng hình:** bức tượng đang chỉ cái gì? **Hình cuối trả lời:** con nước.
 
-**Ba mạch đan nhau.** *Hôm nay* mở và đóng phim. *Con nước*: một đêm và một ngày năm 1288, đồng hồ là mực nước trên thân cọc. *Một đời*: 1251 tới 1300, đồng hồ là ngọn nến. Triều che cọc cũng như ông che lời cha; nước rút thì cả hai cùng lộ.
+**Kể theo thứ tự thời gian.** Mỗi đoạn mở bằng năm, nơi, người và lý do, kết bằng việc xảy ra tiếp theo. Bốn mạch: *hôm nay* mở và đóng phim; *bản đồ* nói giặc từ đâu tới, vì sao; *một đời* là chuyện nhà ông, 1251 tới 1300; *con nước* là bãi cọc và trận đánh năm 1288.
 
 Câu trong ngoặc kép dịch từ sử sách, nguồn ở `01_sources.md`. Phần nào có căn cứ, phần nào tưởng tượng: `04_bach_dang_artifacts.md`. Lối kể và cách quay: skill `nolan-epic-style`.
 
@@ -38,7 +38,7 @@ def spoken_and_shown(shot):
     out = []
     for line in shot.lines:
         text = plain(line.shown)
-        out.append((text if line.spoken else f"*{text}*") + (f" ({line.source})" if line.source else ""))
+        out.append((text if line.spoken or line.style in ("Sub", "Quote") else f"*{text}*") + (f" ({line.source})" if line.source else ""))
     return "<br>".join(out)
 
 

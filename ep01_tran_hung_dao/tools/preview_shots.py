@@ -69,7 +69,7 @@ if __name__ == "__main__":
     a.add_argument("--force", action="store_true")
     a.add_argument("--extra", nargs="*", default=[])
     a = a.parse_args()
-    for source in a.sources or [s for s in storyboard.needed(storyboard.SHOTS) if s not in OTHER]:
+    for source in a.sources or [s for s in storyboard.needed(storyboard.SHOTS) if s not in OTHER and not s.startswith("map-")]:
         frames = [f for f in frames_for(source, a.per_shot) if a.force or not os.path.exists(still(source, f))]
         if frames:
             run(source, frames, a.pct, a.spp, a.extra, fresh=a.force)

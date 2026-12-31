@@ -1,5 +1,5 @@
 """Người kể: VoxCPM2 chạy trên card đồ họa của máy, không gửi chữ nào ra ngoài. Giọng do máy nghĩ ra theo lời tả, không bắt chước người thật nào;
-cả loạt phim dùng chung một giọng, cất ở assets/narrator/voice.wav.
+cả loạt phim dùng chung một giọng, cất ở assets/narrator/voice2.wav.
 
     scripts/narrator.sh                     đọc những câu chưa có tiếng, hoặc vừa đổi → render/sound/voice/
     scripts/narrator.sh try <câu> [lượt]    đọc một câu nhiều lượt → render/sound/voice/try/; nghe rồi ghi lượt hay nhất vào READING
@@ -24,43 +24,47 @@ from storyboard import SHOTS, spoken  # noqa: E402
 OUT = EPISODE / "render" / "sound" / "voice"
 
 # Giọng mẫu. Tả bằng tiếng Trung thì ra giọng nam trầm; tả bằng tiếng Việt lại ra giọng nữ.
-VOICE = EPISODE.parent / "assets" / "narrator" / "voice.wav"
-LOOK = "一位六十岁的河内男性，嗓音低沉温暖，庄严自豪，讲述民族英雄的故事，语速缓慢，停顿有力"  # người Hà Nội sáu mươi tuổi, trầm ấm, trang nghiêm, tự hào, kể chuyện anh hùng dân tộc, chậm, ngắt hơi dứt khoát
+VOICE = EPISODE.parent / "assets" / "narrator" / "voice2.wav"
+LOOK = "一位五十岁左右的越南北方男性，河内口音，嗓音低沉浑厚、温暖有磁性，史诗历史纪录片旁白，豪迈庄重，语速缓慢"  # đàn ông miền Bắc chừng năm mươi, giọng Hà Nội, trầm dày, ấm, lời dẫn phim sử thi, hào sảng, trang trọng, chậm
 AUDITION = "Người Sài Gòn gọi tên ông mỗi ngày, để chỉ đường. Ít ai hỏi ông đang chỉ cái gì. Khoan thư sức dân, làm kế sâu rễ bền gốc, đó là thượng sách giữ nước."
 LOOK_TAKE = 10
 
-# Từng câu: (lượt đọc đã chọn, câu chữ kèm chỗ ngắt hơi). Phẩy là ngắt ngắn, ba chấm là ngắt dài. Mỗi lượt ra một cách đọc khác nhau.
-# Đổi lượt hay đổi chỗ ngắt thì phải nghe lại, vì có lượt máy nuốt chữ, có lượt nó tự thêm chữ vào chỗ ngắt.
-READING = {
-    "intro_0001_1": (2, "Người Sài Gòn gọi tên ông mỗi ngày... để chỉ đường."),
-    "intro_0001_2": (6, "Ít ai hỏi... ông đang chỉ cái gì."),
-    "father_room-son_back_0001_0": (3, "Cha ông là anh ruột nhà vua... và hận vua, cho tới lúc chết."),
-    "father_son-father_0001_0": (2, "Con không vì cha lấy được thiên hạ... thì cha chết dưới đất, cũng không nhắm mắt."),
-    "tide_rising-covered_0001_0": (2, "Ông để lời ấy trong lòng... nhưng không cho là phải."),
-    "royal_boat-watch_0001_1": (2, "Lúc này, binh quyền cả nước... nằm trong tay ông."),
-    "royal_boat-glance_0020_0": (5, "Ai cũng liếc nhìn, cây gậy bịt sắt."),
-    "campfire-back_0001_0": (3, "Có lần, ông đem lời cha ra... hỏi hai người gia nô."),
-    "campfire-servant_0060_0": (7, "Làm kế ấy, tuy được phú quý một thời, mà để lại tiếng xấu, ngàn năm."),
-    "red_river-back_0001_0": (1, "Nước sông... vì thế đỏ hết."),
-    "stone_horses-hooves_0001_0": (2, "Tù binh được dâng ở lăng... của chính vị vua, mà cha ông hận."),
-    "stone_horses-rows_0001_0": (4, "Người ta thấy, chân ngựa đá trước lăng, đều lấm bùn."),
-    "last_counsel-face_0070_0": (1, "Khoan thư sức dân... làm kế sâu rễ, bền gốc... đó là thượng sách giữ nước."),
-    "last_counsel-candle_0001_0": (1, "Lời cha... ông giữ gần năm mươi năm."),
-    "ending_0001_0": (4, "Và chưa một lần, làm theo."),
-}
+# Câu đã nghe và chọn: (lượt đọc, câu chữ kèm chỗ ngắt hơi). Tra theo chữ, nên đổi thứ tự cảnh không mất lượt đã chọn. Phẩy là ngắt ngắn, ba chấm là ngắt dài.
+# Câu chưa có ở đây thì đọc lượt 1; nghe lại rồi ghi thêm, vì có lượt máy nuốt chữ, có lượt nó tự thêm chữ vào chỗ ngắt.
+READING = [
+    (1, "Cuối năm một nghìn hai trăm tám mươi bảy, giặc Nguyên Mông kéo sang đánh nước ta lần thứ ba."),
+    (2, "Quân bộ tràn qua ải phía Bắc. Quân thủy men theo bờ biển, rồi ngược sông đi vào."),
+    (2, "Hai cánh quân gặp nhau ở Vạn Kiếp."),
+    (2, "Đoàn thuyền chở lương thì đi sau cùng. Tướng ta là Trần Khánh Dư đón đánh ở Vân Đồn. Lương thực mất sạch."),
+    (2, "Trong làng, dân đã giấu hết thóc."),
+    (1, "Không còn gì ăn, giặc phải rút về. Cánh quân thủy, do tướng Ô Mã Nhi dẫn đầu, tìm đường ra biển."),
+    (1, "Đường ấy đi qua sông Bạch Đằng. Và ông đã chờ sẵn ở đó."),
+    (1, "Nước lớn thì cọc ngập kín. Nước rút, cọc lại nhô lên."),
+    (1, "Kế của ông là thế này."),
+    (1, "Giặc muốn ra biển thì phải xuôi theo dòng sông này."),
+    (1, "Ông cho cắm cọc, chắn ngang các cửa sông."),
+    (1, "Quân ta nấp kín trong rừng, hai bên bờ."),
+    (5, "Đợi nước lớn, một toán thuyền nhỏ ra khiêu chiến, rồi giả thua, nhử giặc đuổi vào bãi cọc."),
+    (2, "Nước vừa rút, thuyền giặc mắc cạn. Quân ta hai bên cùng đổ ra."),
+    (2, "Khó nhất là chờ cho đúng lúc. Đánh sớm, nước còn cao, giặc chạy thoát. Đánh muộn, cọc nhô lên, giặc quay đầu."),
+    (24, "Đầu năm một nghìn hai trăm tám mươi lăm, chúng tràn xuống nước ta. Kinh thành Thăng Long rơi vào tay giặc."),
+    (12, "Thế giặc mạnh quá. Thượng hoàng, là cha của vua, hỏi thử Trần Hưng Đạo: hay là ta đầu hàng?"),
+    (1, "Ông đáp: Xin chém đầu thần trước, rồi hãy hàng."),
+    (1, "Hai cha con nhà vua phải trốn trên một chiếc thuyền nhỏ. Còn thuyền rồng của vua thì cho chạy hướng khác, để lừa giặc."),
+    (1, "Đi theo bảo vệ là Trần Hưng Đạo. Quân cả nước ở trong tay ông."),
+    (3, "Mà cha của ông từng thù nhà vua."),
+    (13, "Ai cũng liếc cây gậy bịt sắt trong tay ông, sợ ông trả thù."),
+    (1, "Ông hiểu. Từ đó, ông chỉ chống cây gậy không."),
+]
 
 
 def words(text):
     return "".join(c if c.isalnum() else " " for c in text.lower()).split()
 
 
-def reading(key, line):
+def reading(line):
     """(lượt, câu chữ) để đọc câu này."""
-    take, text = READING.get(key, (1, line.spoken))
-    if words(text) != words(line.spoken):
-        print(f"{key}: storyboard.py đã đổi chữ mà READING thì chưa, nên đọc thẳng câu mới")
-        return 1, line.spoken
-    return take, text
+    return next(((take, text) for take, text in READING if words(text) == words(line.spoken)), (1, line.spoken))
 
 
 @lru_cache
@@ -97,13 +101,13 @@ def main():
     if sys.argv[1:2] == ["try"]:
         key, takes = sys.argv[2], int(sys.argv[3]) if sys.argv[3:] else 8
         for take in range(1, takes + 1):
-            seconds = read_line(reading(key, lines[key])[1], take, OUT / "try" / f"{key}_{take}.wav")
+            seconds = read_line(reading(lines[key])[1], take, OUT / "try" / f"{key}_{take}.wav")
             print(f"{key} lượt {take}: {seconds:.2f} giây, chữ hiện {lines[key].length:.2f} giây")
         return
     done_file = OUT / "done.json"  # câu nào đã đọc bằng giọng nào, lượt nào, chữ gì
     done = json.loads(done_file.read_text("utf8")) if done_file.exists() else {}
     for key, line in lines.items():
-        take, text = reading(key, line)
+        take, text = reading(line)
         if done.get(key) == [voice, take, text] and (OUT / f"{key}.wav").exists():
             continue
         seconds = read_line(text, take, OUT / f"{key}.wav")

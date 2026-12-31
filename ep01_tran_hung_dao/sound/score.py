@@ -130,7 +130,7 @@ def opening(film):
 
 def orbit(film):
     """1:20 – 1:32. Dẫn: gần như không có gì, rồi tiếng rơi. Nhát vồ từ dưới bãi vọng lên trước khi thấy hình."""
-    start, end = m.shot("earth")
+    start, end = m.shot("earth", 1)
     first = m.at("stake_driving-mallet", m.MALLET[0])
     film.bed("gió của cú rơi", load(WIND, 56, 14).pitch(-6), end - 7.5, end, -24, 6.5, .015)
     film.bed("nước gần lại", load(RIVER, 20, 20).lowpass(1800), end - 4, end + .3, -34, 3.5, .3)
@@ -521,7 +521,7 @@ def narration(film, lines):
 
 
 SCENES = {  # tên đoạn: (hàm, cảnh đầu tiên của nó)
-    "opening": (opening, "intro"), "orbit": (orbit, "earth"), "night": (night, "stake_driving-mallet"), "deathbed": (deathbed, "father_room-candle"), "covered": (covered, "tide_rising-half"),
+    "opening": (opening, "intro"), "orbit": (orbit, "earth", 1), "night": (night, "stake_driving-mallet"), "deathbed": (deathbed, "father_room-candle"), "covered": (covered, "tide_rising-half"),
     "hiding": (hiding, "dawn_ambush-boat", 1), "parade": (parade, "parade-ranks"), "fleet": (fleet, "fleet_at_sea-low"), "royal_boat": (royal_boat, "royal_boat-watch"), "chase": (chase, "decoy-look_back"),
     "campfire": (campfire, "campfire-back"), "turning": (turning, "tide_rising-turning"), "climax": (climax, "ship_hold"), "aftermath": (aftermath, "battle_wide-quiet"),
     "stone_horses": (stone_horses, "stone_horses-hooves"), "last_counsel": (last_counsel, "last_counsel-king_back"), "ending": (ending, "ending", 1),

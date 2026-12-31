@@ -47,7 +47,7 @@ def main():
     a.add_argument("--force", action="store_true", help="xóa bản xem chuyển động cũ của các nguồn này rồi dựng lại")
     a = a.parse_args()
     for source, spans in storyboard.needed(storyboard.SHOTS).items():
-        if source in OTHER or a.sources and source not in a.sources:
+        if source in OTHER or source.startswith("map-") or a.sources and source not in a.sources:
             continue
         if a.force:
             shutil.rmtree(f"{FOLDER}/{source}", ignore_errors=True)

@@ -53,6 +53,8 @@ def graded(path, source, frame, size):
     im = cv2.imread(path)
     if im.shape[1::-1] != size:
         im = cv2.resize(im, size, interpolation=cv2.INTER_AREA if im.shape[1] > size[0] else cv2.INTER_LANCZOS4)
+    if source.startswith("map-"):  # bản đồ đã có màu cuối
+        return im
     if source == "intro":
         return grade.opening(im, frame)
     if source == "ending":
@@ -84,11 +86,11 @@ class Film:
                 yield np.zeros((h, w, 3), "u1")
             return
         frames = numbered(f"render/frames/{shot.source}")
-        wanted = range(shot.first, shot.last + 1)
+        wanted = shot.wanted
         if not self.final and not frames.get(shot.first):
             frames = numbered(f"{MOTION}/{shot.source}") or frames
         have = [k for k in frames if shot.first - 2 <= k <= shot.last + 2]
-        if len(have) >= (shot.frames if self.final else shot.frames * .3):
+        if len(have) >= len(set(wanted)) * (1 if self.final else .3):
             keys = sorted(have)
             pick = [nearest(keys, k) for k in wanted]
             with ThreadPoolExecutor(WORKERS) as pool:

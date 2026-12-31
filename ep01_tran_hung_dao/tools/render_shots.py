@@ -52,7 +52,7 @@ def main():
     a = a.parse_args()
     total = 0
     for source, spans in storyboard.needed(storyboard.SHOTS).items():
-        if source in ELSEWHERE or a.sources and source not in a.sources:
+        if source in ELSEWHERE or source.startswith("map-") or a.sources and source not in a.sources:
             continue
         for span in spans:
             for attempt in range(TRIES):
