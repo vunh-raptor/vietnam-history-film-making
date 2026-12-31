@@ -6,7 +6,8 @@ Câu hỏi trong phút đầu: bức tượng đang chỉ cái gì? Hình cuối
 Mạch: today (hôm nay) · map (bản đồ, gia phả) · life (một đời, 1251 tới 1300) · tide (bãi cọc và trận đánh năm 1288).
 
 Nguồn khung: "<cảnh>-<góc máy>" theo scenes/history/camera_setups.py; chỉ "<cảnh>" là góc mặc định trong scenes/history/stage_*.py;
-"map-<tên>" là bản đồ vẽ bằng scenes/map/mapfilm.py. Giờ của câu kể là ước theo nhịp đọc, riêng ba bản đồ trong cues.json là giờ đo từ tiếng đã đọc.
+"map-<tên>" là bản đồ vẽ bằng scenes/map/mapfilm.py. Giờ của câu kể lấy theo độ dài tiếng thật
+(render/sound/lengths.json, do sound/lengths.py đo); chưa đọc thì ước theo nhịp. Bản đồ dài ngắn theo lời, các cảnh Blender giữ nguyên số khung.
 Kiểm: python ../.claude/skills/nolan-epic-style/scripts/check_edit.py storyboard.py"""
 import json
 import os
@@ -14,10 +15,9 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(os.path.join(HERE, "..", "lib"))
-from shotlist import FPS, Shot, card, mark, needed, place, spoken, tell, timeline  # noqa: E402,F401
+from shotlist import MEASURED, FPS, Shot, as_spoken, card, end_of_lines, mark, needed, place, sentences, settle, spoken, tell, timeline, use_lengths  # noqa: E402,F401
 
-with open(os.path.join(HERE, "scenes", "map", "cues.json"), encoding="utf8") as f:
-    CUES = json.load(f)  # {bản đồ: {seconds, S: giây bắt đầu từng câu, E: giây kết thúc}}
+use_lengths(os.path.join(HERE, "render", "sound", "lengths.json"))
 
 TOAN_THU_5 = "Đại Việt sử ký toàn thư, Bản kỷ q.5"
 TOAN_THU_6 = "Đại Việt sử ký toàn thư, Bản kỷ q.6"
@@ -26,10 +26,66 @@ HERO = "Trần Hưng Đạo"
 SERIES = "Những con đường mang tên người  ·  Tập 1"
 
 
-def said(scene, key, sentence):
-    """Câu đã đọc xong, đặt đúng giờ mà bản đồ đang vẽ theo."""
+# Lời của ba bản đồ có giờ đặt riêng trong scenes/map/cues.json
+SAID = {
+    "flight": {
+        "C2": "Đầu năm 1285, chúng tràn xuống nước ta. Kinh thành Thăng Long rơi vào tay giặc.",
+        "C3": "Thế giặc mạnh quá. Thượng hoàng, là cha của vua, hỏi thử Trần Hưng Đạo: hay là ta đầu hàng?",
+        "C4": ("Ông đáp: “Xin chém đầu thần trước, rồi hãy hàng.”", TOAN_THU_6),
+        "C5": "Hai cha con nhà vua phải trốn trên một chiếc thuyền nhỏ. Còn thuyền rồng của vua thì cho chạy hướng khác, để lừa giặc.",
+    },
+    "campaign": {
+        "A1": "Cuối năm 1287, giặc Nguyên Mông kéo sang đánh nước ta lần thứ ba.",
+        "A2": "Quân bộ tràn qua ải phía Bắc. Quân thủy men theo bờ biển, rồi ngược sông đi vào.",
+        "A3": "Hai cánh quân gặp nhau ở Vạn Kiếp.",
+        "A4": "Đoàn thuyền chở lương thì đi sau cùng. Tướng ta là Trần Khánh Dư đón đánh ở Vân Đồn. Lương thực mất sạch.",
+        "A5": "Trong làng, dân đã giấu hết thóc.",
+        "A6": "Không còn gì ăn, giặc phải rút về. Cánh quân thủy, do tướng Ô Mã Nhi dẫn đầu, tìm đường ra biển.",
+        "A7": "Đường ấy đi qua sông Bạch Đằng. Và ông đã chờ sẵn ở đó.",
+    },
+    "plan": {
+        "B1": "Kế của ông là thế này.",
+        "B2": "Giặc muốn ra biển thì phải xuôi theo dòng sông này.",
+        "B3": "Ông cho cắm cọc, chắn ngang các cửa sông.",
+        "B4": "Quân ta nấp kín trong rừng, hai bên bờ.",
+        "B5": "Đợi nước lớn, một toán thuyền nhỏ ra khiêu chiến, rồi giả thua, nhử giặc đuổi vào bãi cọc.",
+        "B6": "Nước vừa rút, thuyền giặc mắc cạn. Quân ta hai bên cùng đổ ra.",
+    },
+}
+
+
+def retime(cue, said):
+    """Kéo giãn giờ của một bản đồ theo tiếng thật, giữ nguyên khoảng nghỉ giữa các câu. Chưa đo tiếng thì giờ không đổi."""
+    old, new, S, E = [0.], [0.], cue["S"], cue["E"]
+    for key, sentence in said.items():
+        text = as_spoken(sentence[0] if isinstance(sentence, tuple) else sentence)
+        start = new[-1] + S[key] - old[-1]
+        old += [S[key], E[key]]
+        new += [start, start + MEASURED.get(text, E[key] - S[key])]
+
+    def moved(t):
+        i = next((i for i in range(1, len(old)) if t <= old[i]), 0)
+        if not i:
+            return new[-1] + t - old[-1]
+        return new[i - 1] + (t - old[i - 1]) * (new[i] - new[i - 1]) / (old[i] - old[i - 1])
+
+    return {"seconds": moved(cue["seconds"]), "S": {k: moved(t) for k, t in S.items()}, "E": {k: moved(t) for k, t in E.items()}}
+
+
+with open(os.path.join(HERE, "scenes", "map", "cues.json"), encoding="utf8") as f:
+    CUES = {name: retime(cue, SAID[name]) for name, cue in json.load(f).items()}  # {bản đồ: {seconds, S: giây bắt đầu từng câu, E: giây kết thúc}}
+
+
+def told(scene):
+    """Các câu của một bản đồ, đặt đúng giờ mà bản đồ đang vẽ theo."""
     cue = CUES[scene]
-    return tell(cue["S"][key], sentence, seconds=cue["E"][key] - cue["S"][key])
+    return [line for key, sentence in SAID[scene].items() for line in tell(cue["S"][key], sentence, seconds=cue["E"][key] - cue["S"][key])]
+
+
+def map_shot(name, tail, eyes, learns, join, lines, before=()):
+    """Bản đồ dài đúng bằng lời của nó, cộng `tail` giây. before: (lời, số giây) của cú trước còn đọc tràn sang."""
+    end = end_of_lines(before[0]) - before[1] if before else end_of_lines(lines)
+    return Shot(f"map-{name}", 1, round((end + tail) * FPS), "map", eyes, learns, join, lines)
 
 
 # ------------------------------------------------------------------ 1. Sài Gòn hôm nay
@@ -61,7 +117,7 @@ TODAY = [
 BACKGROUND = [
     Shot("earth", 1, 108, "today", "thứ bàn tay chỉ tới", "trọn dáng nước ta, rồi mới tới chỗ ông chỉ: một khúc sông phía bắc, cách hơn nghìn cây số", "tay chỉ xuống → rơi xuống",
          [mark(.3, "Sài Gòn", "sai_gon", 4.0), mark(.9, "Hoàng Sa", "hoang_sa", 3.4, small=True), mark(.9, "Trường Sa", "truong_sa", 3.4, small=True)]),
-    Shot("map-world", 1, round(47.6 * FPS), "map", "người xem", "đế quốc Mông Cổ lớn tới đâu, Đại Việt nằm ở đâu", "trọn dáng nước ta → cả lục địa phía trên nó",
+    map_shot("world", 1.587, "người xem", "đế quốc Mông Cổ lớn tới đâu, Đại Việt nằm ở đâu", "trọn dáng nước ta → cả lục địa phía trên nó",
          [place(8.0, "Thế kỷ 13", "đế quốc Mông Cổ", 4.0, "top left"), *tell(0.5,
               "Bến sông trước mặt ông mang tên Bạch Đằng, một con sông ở ngoài Bắc, cách đây hơn nghìn cây số.",
               "Muốn biết ông đã làm gì trên con sông ấy, phải lùi lại hơn bảy trăm năm.",
@@ -74,15 +130,16 @@ BACKGROUND = [
 ]
 
 # ------------------------------------------------------------------ 3. Năm 1251: lời trối của người cha
+FATHER = [place(0.4, "1251", "Trần Liễu, cha của Trần Hưng Đạo, hấp hối", 4.0, "top left"), *tell(0.6,
+    "Năm 1251. Người đang hấp hối là Trần Liễu, cha của ông.",
+    "Trần Liễu là anh ruột của nhà vua, Trần Thái Tông.",
+    "Mười bốn năm trước, nhà vua chưa có con nối dõi, còn vợ Trần Liễu thì đang mang thai. Triều đình đưa bà sang làm hoàng hậu của nhà vua.",
+    "Trần Liễu nổi loạn, nhưng yếu thế, phải xin hàng. Vua tha cho anh, mà mối hận thì còn.")]
 DEATHBED = [
     Shot("father_room-candle", 1, 84, "life", "người con", "một ngọn nến, một căn phòng im", "bản đồ thế giới → một ngọn nến trong một căn phòng",
-         [place(0.4, "1251", "Trần Liễu, cha của Trần Hưng Đạo, hấp hối", 4.0, "top left"), *tell(0.6,
-              "Năm 1251. Người đang hấp hối là Trần Liễu, cha của ông.",
-              "Trần Liễu là anh ruột của nhà vua, Trần Thái Tông.",
-              "Mười bốn năm trước, nhà vua chưa có con nối dõi, còn vợ Trần Liễu thì đang mang thai. Triều đình đưa bà sang làm hoàng hậu của nhà vua.",
-              "Trần Liễu nổi loạn, nhưng yếu thế, phải xin hàng. Vua tha cho anh, mà mối hận thì còn.")]),
-    Shot("map-family", 1, round(20.5 * FPS), "map", "người xem", "ai là anh, ai là em, và bà hoàng hậu từng là vợ ai", "ngọn nến → gia phả của nhà ấy",
-         []),
+         FATHER),
+    map_shot("family", .293, "người xem", "ai là anh, ai là em, và bà hoàng hậu từng là vợ ai", "ngọn nến → gia phả của nhà ấy",
+             [], before=(FATHER, 84 / FPS)),
     Shot("father_room-son_back", 1, 132, "life", "người con, từ sau vai", "người cha đang hấp hối nắm tay con", "cái tên trên gia phả → người đang nằm đó",
          tell(0.4,
               "Giờ sắp chết, Trần Liễu nắm tay con trai mà trối:")),
@@ -98,7 +155,7 @@ DEATHBED = [
 
 # ------------------------------------------------------------------ 4. Năm 1258: giặc sang lần thứ nhất
 FIRST_WAR = [
-    Shot("map-war1258", 1, round(22.6 * FPS), "map", "người xem", "đường quân Mông Cổ theo sông Hồng, rồi bị đánh bật ở Đông Bộ Đầu", "người con im lặng → cả nước có giặc",
+    map_shot("war1258", 1.144, "người xem", "đường quân Mông Cổ theo sông Hồng, rồi bị đánh bật ở Đông Bộ Đầu", "người con im lặng → cả nước có giặc",
          [place(0.4, "1258", "giặc sang lần thứ nhất", 4.0, "top left"), *tell(4.8,
               "Năm 1258, quân Mông Cổ sang lần thứ nhất. Trần Hưng Đạo khi ấy được giao giữ biên giới.",
               "Chúng từ Vân Nam theo sông Hồng kéo xuống, vào được Thăng Long.",
@@ -107,7 +164,7 @@ FIRST_WAR = [
 
 # ------------------------------------------------------------------ 5. Năm 1279: lời đe của nhà Nguyên
 THREAT = [
-    Shot("map-pretext", 1, round(27.4 * FPS), "map", "người xem", "đường đi Chiêm Thành xuyên qua giữa nước ta", "thắng rồi → họ lại tới, bằng giấy tờ",
+    map_shot("pretext", 1.26, "người xem", "đường đi Chiêm Thành xuyên qua giữa nước ta", "thắng rồi → họ lại tới, bằng giấy tờ",
          [place(0.4, "1279", "nước Tống mất", 4.0, "top left"), *tell(0.9,
               "Hơn hai mươi năm sau, Mông Cổ, nay đã xưng là nhà Nguyên, diệt xong nước Tống.",
               "Họ lại bắt vua ta sang chầu. Vua ta thoái thác, không đi. Họ gửi chiếu dọa: không sang được, thì nộp vàng thay cho thân mình.",
@@ -132,7 +189,7 @@ PREPARE = [
 # ------------------------------------------------------------------ 7. Đầu năm 1285: giặc sang lần thứ hai
 SECOND_WAR = [
     Shot("map-flight", 1, round(CUES["flight"]["seconds"] * FPS), "map", "người xem", "mất kinh thành, thuyền nhỏ chở hai vua, thuyền rồng đi hướng khác", "buồm giặc kín biển → đường chúng vào nước ta",
-         [*said("flight", "C2", "Đầu năm 1285, chúng tràn xuống nước ta. Kinh thành Thăng Long rơi vào tay giặc."), *said("flight", "C3", "Thế giặc mạnh quá. Thượng hoàng, là cha của vua, hỏi thử Trần Hưng Đạo: hay là ta đầu hàng?"), *said("flight", "C4", ("Ông đáp: “Xin chém đầu thần trước, rồi hãy hàng.”", TOAN_THU_6)), *said("flight", "C5", "Hai cha con nhà vua phải trốn trên một chiếc thuyền nhỏ. Còn thuyền rồng của vua thì cho chạy hướng khác, để lừa giặc.")]),
+         told("flight")),
 ]
 
 # ------------------------------------------------------------------ 8. Trên chiếc thuyền nhỏ
@@ -165,7 +222,7 @@ QUESTION = [
 
 # ------------------------------------------------------------------ 10. Mùa hè năm 1285: giặc thua
 COUNTER = [
-    Shot("map-summer1285", 1, round(13.2 * FPS), "map", "người xem", "quân ta lấy lại Thăng Long, Ô Mã Nhi chạy thoát ra biển", "ông đã chọn → ông đánh",
+    map_shot("summer1285", 1.235, "người xem", "quân ta lấy lại Thăng Long, Ô Mã Nhi chạy thoát ra biển", "ông đã chọn → ông đánh",
          [place(0.4, "mùa hè 1285", "quân ta phản công", 4.0, "top left"), *tell(0.9,
               "Tới mùa hè, giặc đã mỏi mệt. Quân ta phản công, lấy lại Thăng Long.",
               "Tướng giặc là Ô Mã Nhi chỉ còn một chiếc thuyền, chạy thoát ra biển. Hơn hai năm sau, hắn quay lại.")]),
@@ -174,7 +231,7 @@ COUNTER = [
 # ------------------------------------------------------------------ 11. Cuối năm 1287: giặc sang lần thứ ba
 THIRD_WAR = [
     Shot("map-campaign", 1, round(CUES["campaign"]["seconds"] * FPS), "map", "người xem", "hai cánh quân, đoàn thuyền lương bị đánh, đường rút qua sông Bạch Đằng", "kẻ chạy thoát → kẻ quay lại",
-         [place(0.4, "1287", "giặc sang lần thứ ba", 4.0, "top left"), *[*said("campaign", "A1", "Cuối năm 1287, giặc Nguyên Mông kéo sang đánh nước ta lần thứ ba."), *said("campaign", "A2", "Quân bộ tràn qua ải phía Bắc. Quân thủy men theo bờ biển, rồi ngược sông đi vào."), *said("campaign", "A3", "Hai cánh quân gặp nhau ở Vạn Kiếp."), *said("campaign", "A4", "Đoàn thuyền chở lương thì đi sau cùng. Tướng ta là Trần Khánh Dư đón đánh ở Vân Đồn. Lương thực mất sạch."), *said("campaign", "A5", "Trong làng, dân đã giấu hết thóc."), *said("campaign", "A6", "Không còn gì ăn, giặc phải rút về. Cánh quân thủy, do tướng Ô Mã Nhi dẫn đầu, tìm đường ra biển."), *said("campaign", "A7", "Đường ấy đi qua sông Bạch Đằng. Và ông đã chờ sẵn ở đó.")]]),
+         [place(0.4, "1287", "giặc sang lần thứ ba", 4.0, "top left"), *told("campaign")]),
     Shot("earth", 109, 168, "map", "người xem", "từ trên cao hạ xuống đúng khúc sông ấy", "điểm sáng trên bản đồ → dòng sông thật",
          [mark(.3, "sông Bạch Đằng", "bach_dang", 3.0), *tell(0.3,
               "Ba trăm năm mươi năm trước, cũng trên sông này, Ngô Quyền từng đóng cọc dưới nước mà phá quân Nam Hán.")]),
@@ -199,7 +256,7 @@ NIGHT = [
 # ------------------------------------------------------------------ 13. Kế đánh
 PLAN = [
     Shot("map-plan", 1, round(CUES["plan"]["seconds"] * FPS), "map", "người xem", "cọc ở đâu, quân nấp ở đâu, nhử giặc đi đường nào, vì sao phải canh con nước", "bãi cọc thật → bãi cọc trên bản đồ",
-         [*said("plan", "B1", "Kế của ông là thế này."), *said("plan", "B2", "Giặc muốn ra biển thì phải xuôi theo dòng sông này."), *said("plan", "B3", "Ông cho cắm cọc, chắn ngang các cửa sông."), *said("plan", "B4", "Quân ta nấp kín trong rừng, hai bên bờ."), *said("plan", "B5", "Đợi nước lớn, một toán thuyền nhỏ ra khiêu chiến, rồi giả thua, nhử giặc đuổi vào bãi cọc."), *said("plan", "B6", "Nước vừa rút, thuyền giặc mắc cạn. Quân ta hai bên cùng đổ ra.")]),
+         told("plan")),
 ]
 
 # ------------------------------------------------------------------ 14. Ông đứng chờ con nước
@@ -298,7 +355,7 @@ TOMB = [
 
 # ------------------------------------------------------------------ 20. Giặc thôi hẳn
 PEACE = [
-    Shot("map-peace1294", 1, round(8.5 * FPS), "map", "người xem", "đế quốc ấy dừng lại trước nước ta", "ngựa đá đứng yên → quân giặc thôi hẳn",
+    map_shot("peace1294", 1.193, "người xem", "đế quốc ấy dừng lại trước nước ta", "ngựa đá đứng yên → quân giặc thôi hẳn",
          [place(0.4, "1294", "nhà Nguyên bãi binh", 4.0, "top left"), *tell(0.9,
               "Nhà Nguyên còn sửa soạn đánh lần thứ tư. Nhưng năm 1294, vua Nguyên mất, họ bãi binh.")]),
 ]
@@ -362,7 +419,15 @@ SECTIONS = [
     ("Năm 1300: lời dặn của ông", COUNSEL),
     ("Sài Gòn hôm nay (kết)", ENDING),
 ]
+SECTIONS, LATE = settle(SECTIONS)  # LATE: [(câu, số giây)] những câu phải lùi lại vì câu trước đọc dài
 SHOTS = [s for _, part in SECTIONS for s in part]
+
+
+def map_cues(source):
+    """{seconds, told: [(giây bắt đầu, độ dài, câu)]} của một bản đồ, tính từ đầu cú máy, kể cả câu cú trước đọc tràn sang."""
+    start, shot = next((start / FPS, s) for start, s in timeline(SHOTS)[0] if s.source == source)
+    return {"seconds": shot.seconds, "told": [(at - start, length, text) for at, length, text in sentences(SHOTS) if at < start + shot.seconds and at + length > start]}
+
 
 if __name__ == "__main__":
     _, total = timeline(SHOTS)

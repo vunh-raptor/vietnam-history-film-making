@@ -1,5 +1,5 @@
 """Ba hình bối cảnh: đế quốc Mông Cổ, cớ mượn đường, gia phả nhà Trần. Vẽ theo tiến độ 0..1 để sau này cho chạy theo lời."""
-import os, sys
+import functools, os, sys
 from mapkit import *
 C0 = np.array([0, 0, -RE])
 
@@ -27,7 +27,7 @@ def dry(raw, land_):      # 1 = đất liền, 0 = biển (đọc từ màu tấ
 
 def haze(im, G, land_, blobs, color, k=.6, keep=.45):      # vùng màu mềm, không có đường biên
     x, y = local(G); m = np.zeros(x.shape, "f4")
-    for p, r in blobs: m = np.maximum(m, 1 - sst(np.hypot(x - p[0], y - p[1]), r * .2, r))
+    for p, r in ((p, r) for p, r in blobs if r > 1): m = np.maximum(m, 1 - sst(np.hypot(x - p[0], y - p[1]), r * .2, r))
     m = (m * land_ * k)[..., None].astype("f4"); im[:] = im * (1 - keep * m) + np.asarray(color, "f4") * m; return im
 
 
@@ -37,8 +37,8 @@ def along(path, u, r, n=16): return [(path.at(a), r) for a in np.linspace(0, u, 
 def stamp(im, big, small, k): text(im, 54, 58, big, 34, k, weight="segoeuib"); text(im, 55, 92, small, 19, k, weight="segoeui")
 
 
-def world(plate, t=0., u=dict(dong_au=1, cao_ly=1, dai_ly=1, tong=0), names=1., viet=1.):
-    cam = plate.cam; G = cam.ground(); disc = on_globe(cam); im = plate.seen(cam, G); land_ = dry(im, disc); im = np.where(disc[..., None], night(im, .60, .62), im * .8).astype("f4")
+def world(plate, t=0., u=dict(dong_au=1, cao_ly=1, dai_ly=1, tong=0), names=1., viet=1., cam=None):
+    cam = cam or plate.cam; G = cam.ground(); disc = on_globe(cam); im = plate.seen(cam, G); land_ = dry(im, disc); im = np.where(disc[..., None], night(im, .60, .62), im * .8).astype("f4")
     blobs = sum((along(WAYS[k], v, 7.2e5) for k, v in u.items() if v > 0), [(at(KHAN)[0], 9e5)]); haze(im, G, land_, blobs, (.07, .05, .46), .72, .5)
     for k, v in u.items():
         if v > 0: road(im, cam, WAYS[k], v, RED, t, 3.0)
@@ -73,22 +73,33 @@ def pretext(plate, t=0., u=1., names=1.):
     return im
 
 
-def family(t=9.):
-    """Gia phả: hai anh em, một người vợ bị đưa từ anh sang em, và người con. t = giây trong cảnh."""
-    import os as _o; keep = _o.getcwd(); sys.path.insert(0, EP); import edit; bg = edit.graded(f"{EP}/render/frames/father_room-candle/f_0084.jpg", "father_room-candle", 84, (W, H)).astype("f4") / 255; _o.chdir(keep)
-    im = cv2.GaussianBlur(np.roll(bg, 0, 1), (0, 0), 26) * .26; k = lambda a, d=.6: float(sst(t, a, a + d)); xa, xb, y1, y2 = 300, 980, 170, 392; warm = np.array([.45, .72, .98], "f4")
-    def line(p, q, u):
-        if u <= 0: return
-        M = np.zeros((H * SS, W * SS), "u1"); e = (p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u); cv2.line(M, tuple(int(v * SS) for v in p), tuple(int(v * SS) for v in e), 255, 3, cv2.LINE_AA); glow(im, cv2.resize(M, (W, H), interpolation=cv2.INTER_AREA).astype("f4") / 255 * .75, warm, halo=.5, wide=6)
-    line((xa, 92), (xb, 92), k(0, .8)); line((xa, 92), (xa, y1 - 36), k(.5, .4)); line((xb, 92), (xb, y1 - 36), k(.5, .4)); line((xa, y1 + 46), (xa, y2 - 34), k(6.6, .7))
-    name = lambda x, y, big, small, a, c=(1., .96, .88): (text(im, x, y, big, 33, k(a), c, "mm", "cambriab"), text(im, x, y + 32, small, 18, k(a + .2) * .85, (1., 1., 1.), "mm", "segoeui"))
-    name(xa, y1, "Trần Liễu", "anh", .4); name(xb, y1, "Trần Thái Tông", "em  ·  làm vua", .9); name(xa, y2, "Trần Hưng Đạo", "con trai Trần Liễu", 6.9, (1., .84, .45))
-    u = float(sst(t, 3.2, 5.0)); x = (xa + 185) * (1 - u) + (xb - 215) * u; y = y1 + 1
-    if t > 2.2:
+FAMILY = dict(cha=0., con=.8, anh=2.6, vua=3.6, vo=7., dua=9.5, sang=11.4, hoang_hau=12., han=18.)      # giây; mapfilm.py thay bằng giờ của lời
+
+
+@functools.lru_cache(1)
+def candle_wall():      # nền: căn phòng ở cuối cú trước, nhòe và tối đi
+    import os as _o; f, n = f"{EP}/render/frames/father_room-candle/f_0084.jpg", 84
+    if not os.path.exists(f): return np.full((H, W, 3), (.012, .020, .034), "f4")
+    keep = _o.getcwd(); sys.path.insert(0, EP); import edit; bg = edit.graded(f, "father_room-candle", n, (W, H)).astype("f4") / 255; _o.chdir(keep)
+    return cv2.GaussianBlur(bg, (0, 0), 26) * .26
+
+
+def family(t=99., at_=FAMILY):
+    """Gia phả: người cha và người con, người em làm vua, người vợ bị đưa từ anh sang em, mối hận. at_: {việc: giây}."""
+    im = candle_wall().copy(); c = at_; k = lambda name, d=.6, after=0.: float(sst(t, c[name] + after, c[name] + after + d)); xa, xb, y1, y2 = 300, 980, 170, 392; warm = np.array([.45, .72, .98], "f4")
+    def line(p, q, u, color=warm, gain=.75):
+        if u <= 0 or gain <= .01: return
+        M = np.zeros((H * SS, W * SS), "u1"); e = (p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u); cv2.line(M, tuple(int(v * SS) for v in p), tuple(int(v * SS) for v in e), 255, 3, cv2.LINE_AA); glow(im, cv2.resize(M, (W, H), interpolation=cv2.INTER_AREA).astype("f4") / 255 * gain, color, halo=.5, wide=6)
+    hate = k("han", 1.2)
+    line((xa, y1 + 46), (xa, y2 - 34), k("con", .7), warm * (1 - hate) + RED * hate, .75 + .25 * hate); line((xa, y1 - 36), (xa, 92), k("anh", .4)); line((xa, 92), (xb, 92), k("anh", .8, .3)); line((xb, 92), (xb, y1 - 36), k("anh", .4, 1.))
+    name = lambda x, y, big, small, a, b, c=(1., .96, .88): (text(im, x, y, big, 33, a, c, "mm", "cambriab"), text(im, x, y + 32, small, 18, b * .85, (1., 1., 1.), "mm", "segoeui"))
+    name(xa, y1, "Trần Liễu", "anh", k("cha"), k("anh")); name(xb, y1, "Trần Thái Tông", "em  ·  làm vua", k("vua"), k("vua", .6, .2)); name(xa, y2, "Trần Hưng Đạo", "con trai Trần Liễu", k("con", .6, .4), k("con", .6, .6), (1., .84, .45))
+    u = float(sst(t, c["dua"], c["sang"])); x = (xa + 185) * (1 - u) + (xb - 215) * u; y = y1 + 1
+    if t > c["vo"]:
         M = np.zeros((H, W), "f4")
         for a in np.arange(xa + 118, x - 92, 15): cv2.line(M, (int(a), y + 1), (int(a + 8), y + 1), 1., 2, cv2.LINE_AA)
-        glow(im, M * .8, RED, halo=.5, wide=5); text(im, x, y, "vợ Trần Liễu", 25, k(2.2), (1., .80, .74), "mm", "cambriai")
-        text(im, xb - 215, y + 31, "1237: thành hoàng hậu", 18, k(4.4), (1., .80, .74), "mm", "segoeui")
+        glow(im, M * (.8 + .2 * hate), RED, halo=.5 + .6 * hate, wide=5); text(im, x, y, "vợ Trần Liễu", 25, k("vo"), (1., .80, .74), "mm", "cambriai")
+        text(im, xb - 215, y + 31, "1237: thành hoàng hậu", 18, k("hoang_hau"), (1., .80, .74), "mm", "segoeui")
     return im
 
 
