@@ -46,6 +46,7 @@ Bản chữ Hán đã lưu trong `data/` (dai_viet_annals_5.txt, dai_viet_annals
 - Cảnh 1300: sử ghi ông đang **ốm nằm** (卧病); phim cho ông tựa ngồi trên giường.
 - Đêm đóng cọc: sử chỉ nói cọc đã được cắm *trước đó*; đêm, đuốc và việc ông có mặt là dàn dựng.
 - Bảng đầy đủ theo từng cảnh: `04_bach_dang_artifacts.md`, mục 4d.
+- Bản đồ (`scenes/map/history_maps.py`): đường quân, vùng màu, chỗ đặt quân biên giới năm 1258, các mũi phản công và đèn làng là minh họa giản lược, chưa đối chiếu từng điểm với sử.
 - Ngày 9/4/1288 dương lịch (= 8/3 âm lịch) lấy từ nguồn thứ cấp.
 - Đường phố: 1.798 tòa nhà có mặt bằng thật từ OSM; phần lớn chiều cao, toàn bộ mặt tiền và khoảng 35 nghìn nhà nền là máy sinh ra.
 

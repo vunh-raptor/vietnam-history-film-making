@@ -28,7 +28,14 @@ Mỗi lúc chỉ chạy **một** Blender: hai bản cùng lúc sẽ hết bộ 
 
 ## Làm phim
 
-Chạy bằng Git Bash, từ thư mục gốc.
+Chạy bằng Git Bash, từ thư mục gốc. Một lệnh làm hết: giọng đọc, khớp giờ, bản đồ, trộn tiếng, ghép phim. Ngắt rồi chạy lại thì làm tiếp phần còn thiếu.
+
+```bash
+scripts/make_film.sh          # bản nháp, xem ngay được: render/EP1_draft.mp4
+scripts/make_film.sh final    # dựng nốt mọi khung Blender (nhiều giờ), ra render/EP1_final.mp4
+```
+
+Từng bước riêng:
 
 ```bash
 E=ep01_tran_hung_dao
@@ -51,6 +58,10 @@ python $E/tools/check_motion.py                           # tự dò chỗ chớ
 # giọng người kể: đọc trên card đồ họa, đừng chạy lúc đang dựng hình
 scripts/narrator.sh                                       # chỉ đọc những câu chưa có tiếng hoặc vừa đổi chữ
 scripts/narrator.sh try ending_0001_0                     # một câu, tám lượt, để chọn lượt hay nhất
+
+# khớp giờ và bản đồ
+python $E/sound/lengths.py                                # đo tiếng đã đọc; phụ đề, bản đồ, bản trộn tự theo số này
+python $E/scenes/map/mapfilm.py all                       # chín bản đồ, chỉ vẽ lại cái đã đổi
 
 # âm thanh: chỉ dùng CPU, chạy được cả lúc đang dựng hình
 scripts/sound.sh                                          # trộn cả phim (~2 phút); edit.py tự lấy bản trộn này
@@ -95,7 +106,7 @@ Tượng và nhà cửa được đo từ ảnh Mapillary, OpenStreetMap và ả
 | `…/scenes/city/` | Công trường Mê Linh, tượng, đường Tôn Đức Thắng, cầu Ba Son, cây, lá |
 | `…/scenes/history/` | Phần lịch sử: `history_shot` điều phối, `stage_*` dàn cảnh, `camera_setups` góc máy, `natural_look` ánh sáng |
 | `…/scenes/orbit/` | Trọn dáng nước Việt Nam nhìn từ quỹ đạo, hạ liền mạch xuống bãi cọc |
-| `…/scenes/map/` | Bản đồ và gia phả: `mapfilm` vẽ từng bản đồ, `mapkit` bộ vẽ, `context` hình bối cảnh, `plates` và `sprites` dựng tấm nền, hình tàu bằng Blender, `cues.json` giờ từng câu |
+| `…/scenes/map/` | Bản đồ và gia phả: `mapfilm` vẽ từng bản đồ, `mapkit` bộ vẽ, `history_maps` bảy bản đồ kể chuyện, `context` hình bối cảnh, `plates` và `sprites` dựng tấm nền, hình tàu bằng Blender, `cues.json` giờ từng câu |
 | `…/earth/` | Tải và nướng bản đồ, vị trí mặt trời, mặt trăng, sao năm 1288 |
 | `…/tools/` | Khung thử, chấm màu, dựng cuối; đo đạc từ ảnh và bản đồ |
 | `…/sound/` | Âm thanh: `score` từng đoạn, `narrator` giọng người kể, `period_instruments` nhạc cụ, `foley` tiếng động, `moments` mốc giờ lấy từ hình, `mixer` trộn |

@@ -9,6 +9,6 @@ now() { date "+%d/%m %H:%M"; }
 echo "$(now) bắt đầu"
 python tools/render_shots.py intro && echo "$(now) xong đoạn mở đầu"
 python tools/render_shots.py ending && echo "$(now) xong đoạn kết"
-"$ROOT/scripts/render_earth.sh" && echo "$(now) xong cảnh Trái Đất"
+bash "$ROOT/scripts/render_earth.sh" && echo "$(now) xong cảnh Trái Đất"
 python tools/render_shots.py && echo "$(now) xong phần lịch sử"
 python edit.py final && echo "$(now) đã ghép phim"

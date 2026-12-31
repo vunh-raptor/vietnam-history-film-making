@@ -1,10 +1,14 @@
 """Các cảnh bản đồ. Hình đi theo lời: S[k], E[k] là giây bắt đầu, kết thúc của từng câu, tính từ đầu cảnh.
-    python mapfilm.py <cảnh> <thư mục ra> [bước khung] [t1,t2,...]"""
-import json, os, sys
+    python mapfilm.py all                                             mọi bản đồ, vào render/frames/map-<cảnh>; chỉ vẽ lại cái đã đổi lời, đổi giờ hay đổi mã
+    python mapfilm.py <cảnh> <thư mục ra> [bước khung] [t1,t2,...]    vài khung để xem thử"""
+import hashlib
+import json, os, sys, time
 from concurrent.futures import ProcessPoolExecutor
 from mapkit import *
 FPS = 24
-CUES = json.load(open(f"{HERE}/cues.json", encoding="utf8"))      # {cảnh: {seconds, S, E}}
+sys.path.insert(0, EP)
+import storyboard
+CUES = storyboard.CUES      # {cảnh: {seconds, S, E}}, đã giãn theo tiếng thật
 E_ = np.array([0, 0, -RE])
 rnd = np.random.default_rng(1288)
 
@@ -166,7 +170,18 @@ def flight(t):
 def stamp(im, big, small, k): text(im, 54, 58, big, 34, k, weight="segoeuib"); text(im, 55, 92, small, 19, k, weight="segoeui")
 
 
-SHOTS = {"plan": plan, "flight": flight}
+import history_maps as hm      # bảy bản đồ còn lại
+SHOTS = {"plan": plan, "flight": flight, "world": hm.world_map, "family": hm.family_tree, "war1258": hm.war1258, "pretext": hm.pretext_map, "summer1285": hm.summer1285, "campaign": hm.campaign, "peace1294": hm.peace1294}
+
+
+@functools.lru_cache(None)
+def shown(name):      # (giờ trên phim, giờ trong cues): câu trước đọc lấn sang thì cả bản đồ lùi theo
+    told, S = storyboard.map_cues(f"map-{name}")["told"], CUES[name]["S"]; own = [S[k] for k in storyboard.SAID[name]]; return [0.] + [a for a, _, _ in told[-len(own):]], [0.] + own
+
+
+def moment(name, t):
+    if name not in storyboard.SAID: return t
+    a, b = shown(name); return float(np.interp(t, a, b)) if t < a[-1] else t - a[-1] + b[-1]
 
 
 def grade(im, frame):      # bloom nhẹ, tối góc, hạt phim: cùng tinh thần cú quỹ đạo
@@ -176,16 +191,43 @@ def grade(im, frame):      # bloom nhẹ, tối góc, hạt phim: cùng tinh th�
 
 def setup():
     global RIVER, NORTH
-    RIVER, NORTH = Plate("map", 306), Plate("map", 326)
+    RIVER, NORTH = Plate("map", 306), Plate("map", 326); hm.setup(NORTH)
 
 
 def one(job):
-    name, out, i = job; cv2.setNumThreads(1); im = grade(SHOTS[name](i / FPS), i); cv2.imwrite(f"{out}/f_{i + 1:04d}.jpg", im, [1, 95]); return i
+    name, out, i = job; cv2.setNumThreads(1); im = grade(np.clip(SHOTS[name](moment(name, i / FPS)), 0, 1.6), i); cv2.imwrite(f"{out}/tmp_{i + 1:04d}.jpg", im, [1, 95]); os.replace(f"{out}/tmp_{i + 1:04d}.jpg", f"{out}/f_{i + 1:04d}.jpg"); return i
+
+
+def length(name): return next(s.frames for s in storyboard.SHOTS if s.source == f"map-{name}")
+
+
+def signature(name):      # lời, giờ và mã vẽ của bản đồ này
+    h = hashlib.sha1(json.dumps([storyboard.map_cues(f"map-{name}"), CUES.get(name), length(name)], ensure_ascii=False).encode())
+    for f in ("mapfilm", "mapkit", "context", "history_maps"): h.update(open(f"{HERE}/{f}.py", "rb").read())
+    if name == "family": h.update(str(os.path.exists(f"{EP}/render/frames/father_room-candle/f_0084.jpg")).encode())
+    return h.hexdigest()
+
+
+def draw(name, out, todo):
+    t0 = time.time()
+    with ProcessPoolExecutor(min(6, os.cpu_count() or 1), initializer=setup) as pool: done = list(pool.map(one, [(name, out, i) for i in todo], chunksize=4))
+    print(f"map-{name}: {len(done)} khung, {time.time() - t0:.0f} s", flush=True)
+
+
+def draw_all():
+    for source in dict.fromkeys(s.source for s in storyboard.SHOTS if s.source.startswith("map-")):
+        name = source[4:]; out = f"{EP}/render/frames/{source}"; os.makedirs(out, exist_ok=True); note_ = f"{out}/signature.txt"; sig = signature(name)
+        if not os.path.exists(note_) or open(note_).read() != sig:      # khung cũ vẽ theo lời hay giờ khác: bỏ, vẽ lại
+            for f in os.listdir(out):
+                if f.endswith(".jpg"): os.remove(f"{out}/{f}")
+            open(note_, "w").write(sig)
+        have = set(os.listdir(out)); todo = [i for i in range(length(name)) if f"f_{i + 1:04d}.jpg" not in have]
+        if todo: draw(name, out, todo)
+        else: print(f"{source}: đã đủ", flush=True)
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf8"); name, out = sys.argv[1:3]; os.makedirs(out, exist_ok=True); n = round(CUES[name]["seconds"] * FPS)
-    todo = [round(float(v) * FPS) for v in sys.argv[4].split(",")] if len(sys.argv) > 4 else range(0, n, int(sys.argv[3]) if len(sys.argv) > 3 else 1)
-    import time; t0 = time.time()
-    with ProcessPoolExecutor(6, initializer=setup) as pool: done = list(pool.map(one, [(name, out, i) for i in todo], chunksize=4))
-    print(name, len(done), "khung", round(time.time() - t0, 1), "s", flush=True)
+    sys.stdout.reconfigure(encoding="utf8"); name = sys.argv[1]
+    if name == "all": draw_all(); sys.exit()
+    out = sys.argv[2]; os.makedirs(out, exist_ok=True)
+    draw(name, out, [round(float(v) * FPS) for v in sys.argv[4].split(",")] if len(sys.argv) > 4 else range(0, length(name), int(sys.argv[3]) if len(sys.argv) > 3 else 1))

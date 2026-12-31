@@ -2,8 +2,10 @@
 
 Mỗi Shot lấy `frames` khung liên tiếp của một nguồn khung, bắt đầu từ khung `first`. Cùng một nguồn có thể dùng lại
 nhiều lần với `first` khác nhau. Lời và chữ gắn vào cú máy theo giây tính từ đầu cú, được phép kéo sang cú sau."""
+import json
+import os
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 FPS = 24
 SECONDS_PER_SYLLABLE = .29  # giọng kể chậm; thay bằng độ dài thật khi đã thu lời
@@ -57,8 +59,26 @@ def read_year(match):
     return " ".join(out)
 
 
+MEASURED = {}  # {câu đọc: số giây đo từ tệp tiếng}
+AFTER_VOICE = .2  # chữ còn nán lại chừng này sau khi tiếng dứt
+
+
+def use_lengths(path):
+    """Nạp độ dài thật do sound/lengths.py đo. Chưa có tệp thì mọi câu dùng số ước."""
+    MEASURED.clear()
+    if os.path.exists(path):
+        with open(path, encoding="utf8") as f:
+            MEASURED.update(json.load(f))
+
+
 def reading_seconds(text):
-    """Ước độ dài một câu theo nhịp đọc đo được của giọng kể; đọc xong thì thay bằng số thật."""
+    """Độ dài thật của câu nếu đã đo; chưa thì ước theo nhịp đọc của giọng kể."""
+    if text in MEASURED:
+        return MEASURED[text] + AFTER_VOICE
+    return estimated_seconds(text)
+
+
+def estimated_seconds(text):
     return len(re.findall(r"\w+", text)) / 4.6 + .28 * len(re.findall(r"[.,:;?!](?=\s)", text)) + .35
 
 
@@ -89,7 +109,7 @@ def tell(at, *sentences, gap=.65, seconds=0.0):
     out = []
     for sentence in sentences:
         text, source = sentence if isinstance(sentence, tuple) else (sentence, "")
-        spoken = re.sub(r"\b1\d{3}\b", read_year, re.sub("[“”]", "", text))
+        spoken = as_spoken(text)
         length, parts, now = seconds or reading_seconds(spoken), wrap(text), at
         for i, part in enumerate(parts):
             share = length * len(part) / sum(map(len, parts))
@@ -97,6 +117,11 @@ def tell(at, *sentences, gap=.65, seconds=0.0):
             now += share
         at += length + gap
     return out
+
+
+def as_spoken(text):
+    """Chữ đưa cho máy đọc: bỏ ngoặc kép, năm viết bằng chữ."""
+    return re.sub(r"\b1\d{3}\b", read_year, re.sub("[“”]", "", text))
 
 
 def place(at, text, note="", seconds=3.4, spot="top left", dark=False):
@@ -176,3 +201,46 @@ def needed(shots):
                 out.append((a, b))
         merged[source] = out
     return merged
+
+
+def sentences(shots):
+    """[(giây bắt đầu, độ dài, câu đọc)] của cả phim. Câu tách thành nhiều phụ đề vẫn tính là một."""
+    out = []
+    for start, s in timeline(shots)[0]:
+        for l in s.lines:
+            if l.spoken:
+                out.append([start / FPS + l.at, l.length, l.spoken])
+            elif l.style in ("Sub", "Quote"):
+                out[-1][1] += l.length
+    return [tuple(x) for x in out]
+
+
+def end_of_lines(lines):
+    """Giây dứt câu kể cuối cùng, tính từ đầu cú máy."""
+    return max(l.at + l.length for l in lines if l.style in ("Sub", "Quote"))
+
+
+def settle(sections, breath=.15):
+    """Đẩy lùi những câu bị câu trước đọc lấn sang. Trả về (các đoạn mới, [(câu, số giây bị lùi)])."""
+    free, late, delay, out, start = 0., [], 0., [], 0
+    for name, part in sections:
+        shots = []
+        for s in part:
+            lines = []
+            for l in s.lines:
+                if l.style in ("Sub", "Quote"):
+                    at = start / FPS + l.at
+                    if l.spoken:
+                        delay = max(0., free + breath - at)
+                        if delay > .001:
+                            late.append((l.spoken, delay))
+                    free = at + delay + l.length
+                    l = replace(l, at=round(l.at + delay, 3)) if delay > .001 else l
+                lines.append(l)
+            s = replace(s, lines=lines)
+            if s.source.startswith("map-") and any(l.spoken for l in lines):  # bản đồ thì dài thêm được, khỏi dồn chỗ trễ sang cú sau
+                s = replace(s, frames=s.frames + round(delay * FPS))
+            shots.append(s)
+            start += s.frames
+        out.append((name, shots))
+    return out, late
