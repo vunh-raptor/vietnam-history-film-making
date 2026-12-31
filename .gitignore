@@ -9,7 +9,6 @@
 !.env.example
 !*.py
 !*.sh
-!*.cmd
 !*.md
 !/ep*/earth/place.json
 !/ep*/scenes/map/cues.json

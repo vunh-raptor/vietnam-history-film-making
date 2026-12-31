@@ -35,8 +35,6 @@ scripts/make_film.sh          # bản nháp, xem ngay được: render/EP1_draft
 scripts/make_film.sh final    # dựng nốt mọi khung Blender (nhiều giờ), ra render/EP1_final.mp4
 ```
 
-Trong CMD hay PowerShell thì gọi `scripts\make_film.cmd`, cùng tham số.
-
 Từng bước riêng:
 
 ```bash
@@ -64,7 +62,6 @@ scripts/narrator.sh try ending_0001_0                     # một câu, tám lư
 # khớp giờ và bản đồ
 python $E/sound/lengths.py                                # đo tiếng đã đọc; phụ đề, bản đồ, bản trộn tự theo số này
 python $E/scenes/map/mapfilm.py all                       # chín bản đồ, chỉ vẽ lại cái đã đổi
-python $E/scenes/map/check_maps.py                        # vài khung mỗi bản đồ, ghép một ảnh xem trước
 
 # âm thanh: chỉ dùng CPU, chạy được cả lúc đang dựng hình
 scripts/sound.sh                                          # trộn cả phim (~2 phút); edit.py tự lấy bản trộn này
