@@ -62,14 +62,15 @@ def spoken():
 
 # ---------------------------------------------------------------- hai cú bay
 FLIGHT = flight_path.take_flight()
-LEGS = dict(zip((name for name, _ in FLIGHT["phases"]), (frame / FPS for _, frame in FLIGHT["phases"])))
-SPEED = flight_path.smooth(np.linalg.norm(np.gradient(FLIGHT["pos"], axis=0), axis=1) * FPS, 6)  # m/s, từng khung
+PACE = next(s.slow for _, s in TIMES if s.source == "intro")  # cú bay chạy nhanh hơn lúc dựng: giây trên phim = giây của đường bay × PACE
+LEGS = dict(zip((name for name, _ in FLIGHT["phases"]), (frame / FPS * PACE for _, frame in FLIGHT["phases"])))
+SPEED = flight_path.smooth(np.linalg.norm(np.gradient(FLIGHT["pos"], axis=0), axis=1) * FPS / PACE, 6)  # m/s, từng khung
 HEIGHT = FLIGHT["pos"][:, 2]  # mét
 
 
 def along(values, step=.25):
     """Mỗi khung một giá trị thành [(giây, giá trị)] thưa hơn, để làm đường âm lượng."""
-    seconds = np.arange(len(values)) / FPS
+    seconds = np.arange(len(values)) / FPS * PACE
     wanted = np.arange(0, seconds[-1], step)
     return list(zip(wanted.tolist(), np.interp(wanted, seconds, values).tolist()))
 
@@ -77,13 +78,13 @@ def along(values, step=.25):
 def drum_in_glass():
     """Lúc quầng trống đồng hiện trọn trong mặt kính."""
     mirror = next(p for p in flight_path._phases(FLIGHT) if p["name"] == "mirror")
-    return LEGS["mirror"] + int(np.argmax(flight_path.bird_for(mirror)["halo"] > .99)) / FPS
+    return LEGS["mirror"] + int(np.argmax(flight_path.bird_for(mirror)["halo"] > .99)) / FPS * PACE
 
 
 def low_run():
     """(lúc máy vừa sà sát mặt đường Tôn Đức Thắng, lúc nó vọt lên)."""
-    low = np.flatnonzero((HEIGHT < 1.6) & (np.arange(len(HEIGHT)) > LEGS["street"] * FPS))
-    return low[0] / FPS, low[-1] / FPS
+    low = np.flatnonzero((HEIGHT < 1.6) & (np.arange(len(HEIGHT)) > LEGS["street"] * FPS / PACE))
+    return low[0] / FPS * PACE, low[-1] / FPS * PACE
 
 
 def last_flight():

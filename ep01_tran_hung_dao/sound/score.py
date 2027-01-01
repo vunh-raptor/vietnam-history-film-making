@@ -94,7 +94,7 @@ def roll(film, name, start, end, gaps, levels, drums, seed=1, wander=.03, pans=(
 
 # ================================================================ hôm nay
 def opening(film):
-    """0:00 – 1:20. Dẫn: mặt sông và hàng cây lúc máy còn đứng yên, rồi gió, to nhỏ theo đúng tốc độ máy quay. Trống đồng điểm tiếng đầu khi mặt trống
+    """0:00 – 1:07. Dẫn: mặt sông và hàng cây lúc máy còn đứng yên, rồi gió, to nhỏ theo đúng tốc độ máy quay. Trống đồng điểm tiếng đầu khi mặt trống
     hiện trọn trong kính, tiếng thứ hai ở tựa phim."""
     end, glass, title, called = m.shot("intro")[1], m.drum_in_glass(), m.line("intro", "CON NƯỚC"), m.line("intro", "Người Sài Gòn")
     bridge, turn, mirror, street = (m.LEGS[name] for name in ("bridge", "turn", "mirror", "street"))
@@ -120,7 +120,7 @@ def opening(film):
 
     dry = load(LEAVES).highpass(1100)
     film.bed("lá khô lướt trên mặt đường", dry, street + 1.5, end, -30, 2, 2, volume=[(street + 1.5, -24), (low, -5), (low + 1.7, 0), (climb - 1.3, 0), (climb + 1.7, -10), (climb + 5.7, -16), (climb + 11.7, -24), (end, -30)])
-    tune(film, "đàn tranh: cống, xê", [(called + 4.2, "C#5"), (called + 6, "B4~")], -17)  # sau câu kể đầu tiên
+    tune(film, "đàn tranh: cống, xê", [(called + 4.2, "C#5"), (called + 6, "B4~")], -17)  # sau câu gọi tên ông
 
     film.bed("nền chiêng dâng lên tựa phim", hum("A1 E2 A2", 14), title - 7, title + 6.5, -27, 5, 5, volume=[(title - 7, -14), (title, 0), (title + 2, -3), (title + 6.5, -12)], **MUSIC)
     roll(film, "trống dồn khẽ lên tựa phim", title - 4.6, title - .12, (1.05, .16), (-34, -21), [far(great_drum, k, .9) for k in range(3)], seed=3)

@@ -69,6 +69,18 @@ def nearest(keys, x):
     return min(keys[max(0, i - 1):i + 1], key=lambda k: abs(k - x))
 
 
+def between(a, b, k):
+    """Khung nằm giữa hai khung nguồn liền nhau, k từ 0 (a) tới 1 (b): dời từng điểm theo chuyển động của nó, nên không nhòe đôi như trộn hai ảnh."""
+    h, w = a.shape[:2]
+    grey = [cv2.cvtColor(im, cv2.COLOR_BGR2GRAY) for im in (a, b)]
+    flow = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
+    y, x = np.mgrid[:h, :w].astype("f4")
+    moved = []
+    for im, go, far in ((a, flow.calc(*grey, None), k), (b, flow.calc(*grey[::-1], None), 1 - k)):
+        moved.append(cv2.remap(im, x - far * go[..., 0], y - far * go[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE))
+    return cv2.addWeighted(moved[0], 1 - k, moved[1], k, 0)
+
+
 def push_in(im, k):
     h, w = im.shape[:2]
     return cv2.warpAffine(im, np.float32([[k, 0, w / 2 * (1 - k)], [0, k, h / 2 * (1 - k)]]), (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
@@ -90,8 +102,11 @@ class Film:
         if not self.final and not frames.get(shot.first):
             frames = numbered(f"{MOTION}/{shot.source}") or frames
         have = [k for k in frames if shot.first - 2 <= k <= shot.last + 2]
-        if len(have) >= len(set(wanted)) * (1 if self.final else .3):
+        if len(have) >= (max(len(set(wanted)), shot.last - shot.first + 1) if self.final else len(set(wanted)) * .3):
             keys = sorted(have)
+            if shot.slow < 1:
+                yield from self.sped_up(shot, frames, keys)
+                return
             pick = [nearest(keys, k) for k in wanted]
             with ThreadPoolExecutor(WORKERS) as pool:
                 for a in range(0, len(pick), BATCH):  # đoạn mở đầu là một cú 80 giây: giữ hết trong bộ nhớ thì tốn vài GB
@@ -103,6 +118,22 @@ class Film:
         assert not self.final, f"{shot.source} thiếu khung: có {len(have)}/{shot.frames} (cần {shot.first}–{shot.last})"
         self.missing.append(shot.source)
         yield from self.from_stills(shot)
+
+    def sped_up(self, shot, frames, keys):
+        """Cú máy chạy nhanh hơn lúc dựng: vị trí rơi vào giữa hai khung nguồn thì nội suy, bỏ bớt khung sẽ thấy giật."""
+        spots = [min(max(shot.first + i / shot.slow, keys[0]), keys[-1]) for i in range(shot.frames)]
+        pairs = []
+        for x in spots:
+            i = min(max(bisect.bisect_right(keys, x) - 1, 0), max(len(keys) - 2, 0))
+            a, b = keys[i], keys[min(i + 1, len(keys) - 1)]
+            k = (x - a) / (b - a) if b > a else 0.
+            pairs.append((a, b, k) if .02 < k < .98 and b - a <= 2 else (nearest(keys, x),) * 2 + (0.,))
+        with ThreadPoolExecutor(WORKERS) as pool:
+            for s in range(0, len(pairs), BATCH):
+                part = pairs[s:s + BATCH]
+                need = sorted({k for a, b, _ in part for k in (a, b)})
+                done = dict(zip(need, pool.map(lambda k: graded(frames[k], shot.source, k, self.size), need)))
+                yield from pool.map(lambda p: between(done[p[0]], done[p[1]], p[2]) if p[2] else done[p[0]], part)
 
     def from_stills(self, shot):
         """Bản nháp: ảnh thử gần nhất, đẩy vào rất nhẹ để giữ cảm giác thời gian."""
@@ -117,7 +148,7 @@ class Film:
             return
         pics = {k: graded(S[k], shot.source, k, self.size) for k in inside}
         for i in range(shot.frames):
-            yield push_in(pics[nearest(inside, shot.first + i)], 1.01 + .03 * i / shot.frames)
+            yield push_in(pics[nearest(inside, shot.first + i / min(shot.slow, 1))], 1.01 + .03 * i / shot.frames)
 
     def shot(self, shot):
         """Thêm mờ dần đầu và cuối cú nếu có."""

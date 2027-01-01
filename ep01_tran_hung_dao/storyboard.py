@@ -89,28 +89,18 @@ def map_shot(name, tail, eyes, learns, join, lines, before=()):
 
 
 # ------------------------------------------------------------------ 1. Sài Gòn hôm nay
+# Đoạn lặng (chủ phim yêu cầu): chỉ ba câu, giữa phim im chừng 39 giây cho người xem ngắm và nghĩ. Đừng thêm lời vào đây.
+INTRO_PACE = 1.2  # cú bay 1932 khung chạy nhanh hơn lúc dựng chừng này lần; edit.py nội suy khung, sound/moments.py dời mốc tiếng theo
 TODAY = [
-    Shot("intro", 1, 1932, "today", "chim Lạc bay cạnh máy, tới cuối là người đứng dưới chân tượng", "chiều muộn Sài Gòn không một bóng người; có con chim lạ bay cùng ta, chỉ thấy trong gương; cuối đường là một bàn tay chỉ xuống sông", "mở phim",
-         [place(2.9, "SÀI GÒN, HÔM NAY", spot="bottom right"),
-          *tell(4.0,
-              "Sài Gòn có rất nhiều con đường mang tên người.",
-              "Ngày nào ta cũng đi trên những cái tên ấy, mà ít khi hỏi họ đã sống ra sao."),
-          *tell(13.2,
-              "Chiều nay, ta ghé thăm một người trong số đó. Qua cầu Ba Son, rẽ trái, rồi cứ xuôi theo bờ sông."),
-          *tell(20.6,
-              "Dưới cầu, nước sông vẫn lên, vẫn xuống mỗi ngày."),
-          *tell(27.0,
-              "Tên ông được đặt cho một con đường dài hơn năm cây số, từ chợ Bến Thành vào tới Chợ Lớn."),
-          *tell(41.2,
-              "Con chim trong kính kia là con chim trên mặt trống đồng, hơn hai nghìn năm tuổi.",
-              "Chuyện sắp kể đây, hẳn nó đã từng bay qua."),
-          *tell(52.2,
-              "Người Sài Gòn gọi tên ông mỗi ngày, để chỉ đường: Trần Hưng Đạo.",
-              "Tên thật của ông là Trần Quốc Tuấn. Hưng Đạo Vương là tước vua phong."),
-          *tell(64.6,
-              "Tượng ông đứng bên sông này từ năm 1967, một tay chỉ xuống nước.",
+    Shot("intro", 1, round(1932 / INTRO_PACE), "today", "chim Lạc bay cạnh máy, tới cuối là người đứng dưới chân tượng", "chiều muộn Sài Gòn không một bóng người; có con chim lạ bay cùng ta, chỉ thấy trong gương; cuối đường là một bàn tay chỉ xuống sông", "mở phim",
+         [place(1.6, "SÀI GÒN, HÔM NAY", spot="bottom right"),
+          *tell(5.2,
+              "Sài Gòn có rất nhiều con đường mang tên người."),
+          *tell(47.0,
+              "Người Sài Gòn gọi tên ông mỗi ngày, để chỉ đường: Trần Hưng Đạo."),
+          *tell(57.0,
               "Đi ngang cả nghìn lần, ít ai hỏi: ông đang chỉ cái gì?"),
-          card(76.5, "CON NƯỚC/BẠCH ĐẰNG", 3.9, "Title", f"{HERO}/{SERIES}")], fade_in=1.5),
+          card(63.1, "CON NƯỚC/BẠCH ĐẰNG", 3.9, "Title", f"{HERO}/{SERIES}")], fade_in=1.5, slow=1 / INTRO_PACE),
 ]
 
 # ------------------------------------------------------------------ 2. Bối cảnh: hơn bảy trăm năm trước

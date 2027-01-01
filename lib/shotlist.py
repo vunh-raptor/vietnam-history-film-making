@@ -153,7 +153,7 @@ class Shot:
     fade_in: float = 0.0
     fade_out: float = 0.0
     flash: bool = False  # ký ức chớp về
-    slow: float = 1.0  # kéo chậm: 2 là mỗi khung nguồn đứng hai khung phim
+    slow: float = 1.0  # kéo chậm: 2 là mỗi khung nguồn đứng hai khung phim; dưới 1 là chạy nhanh, edit.py nội suy giữa hai khung nguồn cho khỏi giật
 
     @property
     def wanted(self):
