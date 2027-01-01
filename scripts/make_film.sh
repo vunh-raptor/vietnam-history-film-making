@@ -35,11 +35,17 @@ step "2/5 Khớp phụ đề và hình theo giọng thật"
 
 step "3/5 Bản đồ và gia phả"
 map="$EP/render/map"
-for set in "map cameras_battle" "ctx cameras_context"; do
-  read -r name camera <<<"$set"
-  if [[ ! -f "$map/plates/${name}_0306.jpg" || ! -f "$map/plates/${name}_0326.jpg" || ! -f "$map/plates/${name}_cam.json" ]]; then
-    echo "thiếu tấm nền $name, dựng bằng Blender"
-    run_blender "$EP/scenes/map/plates.py" "$EP/render/log/plates_$name.txt" frames=306,326 "out=$map/plates" "name=$name" "camera=$EP/scenes/map/$camera.py" pct=100 spp=16 cl=0
+plate_pct=250  # 3200×1340: máy đẩy vào gấp đôi vẫn nét; mỗi tấm dựng hai bản, quang mây và có mây
+for set in "map cameras_battle 306,326" "ctx cameras_context 306,326,346"; do
+  read -r name camera frames <<<"$set"
+  ready=yes
+  for f in ${frames//,/ }; do [[ -f "$map/plates/${name}_0$f.jpg" ]] || ready=no; done
+  [[ -f "$map/plates/${name}_0326_may.jpg" ]] || ready=no  # bản có mây
+  grep -q "\"pct\": $plate_pct[,}]" "$map/plates/${name}_cam.json" 2>/dev/null || ready=no  # tấm nền cũ nhỏ hơn: dựng lại
+  if [[ $ready == no ]]; then
+    echo "dựng tấm nền $name cỡ lớn bằng Blender (vài phút)"
+    run_blender "$EP/scenes/map/plates.py" "$EP/render/log/plates_$name.txt" "frames=$frames" "out=$map/plates" "name=$name" "camera=$EP/scenes/map/$camera.py" "pct=$plate_pct" spp=16 cl=1
+    grep -q "DONE plates" "$EP/render/log/plates_$name.txt" || { show_log "$EP/render/log/plates_$name.txt" PLATE; stop "chưa dựng được tấm nền $name"; }
   fi
 done
 if [[ ! -f "$map/sprites/yuan_350.png" || ! -f "$map/sprites/viet_350.png" || ! -f "$map/sprites/stake3_000.png" ]]; then

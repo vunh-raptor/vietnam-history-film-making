@@ -3,7 +3,8 @@ Hình chạy theo lời: Told.at("Cao Ly") là giây người kể đọc tới 
 import functools, math, os, re, sys
 from mapkit import *
 import context as ctx
-from context import ASIA, COUNTRY, DELTA, YUAN, dashes, dream, haze
+import arrival
+from context import YUAN, dashes, dream, haze
 sys.path.insert(0, EP)
 import storyboard
 CRIMSON, AMBER, JADE = (.07, .05, .46), (.08, .36, .62), (.46, .42, .22)      # màu vùng: giặc, ta, Chiêm Thành
@@ -19,8 +20,8 @@ TL, VK, BD, DBD = (at(p)[0] for p in ((21.035, 105.855), (21.148, 106.330), (20.
 
 
 def setup(north):
-    global WORLD, REGION, NORTH, UNDER
-    WORLD, REGION, NORTH = Plate("ctx", 306), Plate("ctx", 326), north; UNDER = sill(WORLD, TL)
+    global WORLD, REGION, ARRIVE, NORTH, UNDER, FAR
+    WORLD, REGION, ARRIVE, NORTH = Plate("ctx", 306), Plate("ctx", 326), Plate("ctx", 346), north; UNDER = sill(WORLD, TL); FAR = Space(WORLD)
 
 
 # ---------------------------------------------------------------- giờ của lời
@@ -59,10 +60,11 @@ def sill(plate, p):      # điểm nằm ngay mép dưới khung, thẳng dướ
 def between(t, a, b, x, y): return x + (y - x) * float(sst(t, a, b))
 
 
-def scene(plate, cam, t, clear=()):      # nền sáng mơ của bản đồ nào cũng như nhau; mây tránh nước ta, Chiêm Thành và những chỗ kể thêm
-    if plate is NORTH: return dream(plate, cam, t, CLEAR + list(clear), DELTA)
-    if plate is REGION: return dream(plate, cam, t, REGION_CLEAR + list(clear), COUNTRY)
-    return dream(plate, cam, t, ctx.WORLD_CLEAR + list(clear), ASIA, shore_=.55)
+def scene(plate, cam, t, clear=(), under=None, edge=0.):      # nền sáng mơ của bản đồ nào cũng như nhau; mây tránh nước ta, Chiêm Thành và những chỗ kể thêm. under: tấm lót khi máy đang bay giữa hai tấm
+    bed = Over(plate, under, edge) if under else plate
+    if plate is NORTH: return dream(bed, cam, t, CLEAR + list(clear))
+    if plate in (REGION, ARRIVE) or (isinstance(plate, Over) and plate.top is REGION): return dream(bed, cam, t, REGION_CLEAR + list(clear))
+    return dream(bed, cam, t, ctx.WORLD_CLEAR + list(clear))
 
 
 def fade(a, b, k): return a * (1 - k) + b * k
@@ -88,17 +90,33 @@ ATTACKS = [("1258", [(25.6, 100.27), (23.6, 103.4), (22.49, 103.97), (21.035, 10
 ATTACKS = [(y, Path(at(*p), soft=20)) for y, p in ATTACKS]
 
 
+def river_glow(t):
+    c = told("world"); return float(sst(t, c.at("Bạch Đằng") - .1, c.at("Bạch Đằng") + .5)), 1 - .75 * float(sst(t, c.at("trị vì"), c.at("trị vì") + .8))
+
+
+def beacon(im, cam, t): k, then = river_glow(t); light(im, cam, BD, GOLD, k * then * (1 + .15 * math.sin(2.4 * t)), 8); label(im, cam, BD, "sông Bạch Đằng", k * float(sst(then, .3, 1)), "right", 27)
+
+
+def arrive(done, t):
+    """Khung cuối của bản đồ thế giới (đã chấm màu): đoạn đầu là hình 3D của cú `earth` đi tiếp, rồi tan ra thành bản đồ. Chưa dựng cú ấy thì bản đồ hiện ngay."""
+    c = told("world"); melt = c.at("phải lùi"); k = float(sst(t, melt, melt + 2.4))
+    if k >= 1: return done
+    f = arrival.frame_at(t); cam = arrival.orbit(f); im = arrival.picture(f, cam)
+    if im is None: return done
+    beacon(im, cam, t); return (np.clip(im * (1 - k) + done.astype("f4") / 255 * k, 0, 1) * 255 + .5).astype("u1")
+
+
 def world_map(t):
-    c = told("world"); north = c.at("Ở phương Bắc"); w = float(sst(t, north - .9, north + .7)); out = 0.
-    if w < 1:      # trước hết là nước ta: khúc sông, rồi Đại Việt
-        cam = push(REGION.cam, BD, between(t, 0, north + .7, .42, .12)); im, G, L = scene(REGION, cam, t); dv = float(sst(t, c.at("Đại Việt"), c.at("Đại Việt") + 1.2)); river_ = float(sst(t, c.at("Bạch Đằng") - .1, c.at("Bạch Đằng") + .5)); then = 1 - .75 * float(sst(t, c.at("phải lùi"), c.at("phải lùi") + .8))
+    c = told("world"); north = c.at("Ở phương Bắc"); fly = between(t, north - 1.9, north + 1.7, 0., 1.); w = float(sst(fly, .30, .85)); out = 0.      # fly: máy bay một mạch từ nước ta lên cao nhìn cả châu Á
+    near = c.at("Họ đòi vua"); k = between(t, north - 1.9, north + 2.6, .50, .08) + between(t, near - .4, c.S(6) + 1.2, 0., .44); cam = glide(arrival.orbit(arrival.frame_at(t)), push(WORLD.cam, UNDER, k), fly, TL); space = Over(WORLD, Over(ARRIVE, FAR, .05), .03, .03) if 0 < fly < 1 else None
+    if w < 1:      # trước hết là nước ta: máy từ quỹ đạo rơi tiếp vào khúc sông, rồi Đại Việt
+        im, G, L = scene(ARRIVE, cam, t, (), space, .06); gone = 1 - float(sst(t, north - 1.1, north - .5)); dv = float(sst(t, c.at("Đại Việt"), c.at("Đại Việt") + 1.2)); river_, then = river_glow(t)
         if dv > 0: haze(im, G, L, spots(VIET), AMBER, .70 * dv, .45)
-        light(im, cam, BD, GOLD, river_ * then * (1 + .15 * math.sin(2.4 * t)), 8); label(im, cam, BD, "sông Bạch Đằng", river_ * float(sst(then, .3, 1)), "right", 27)
-        k = float(sst(t, c.at("Thăng Long") - .1, c.at("Thăng Long") + .5)); light(im, cam, TL, GOLD, k * 1.2, 7); label(im, cam, TL, "Thăng Long", k, "left", 25); tag(im, cam, TL, "nay là Hà Nội", float(sst(t, c.at("nay là"), c.at("nay là") + .5)), -13, 25, 18, anchor="rm", weight="segoeui")
-        label(im, cam, at((19.0, 105.1))[0], "Đại Việt", dv, "left", 32); out = im * (1 - w)
+        beacon(im, cam, t); k = float(sst(t, c.at("Thăng Long") - .1, c.at("Thăng Long") + .5)); light(im, cam, TL, GOLD, k * 1.2, 7); label(im, cam, TL, "Thăng Long", k * gone, "left", 25); tag(im, cam, TL, "nay là Hà Nội", gone * float(sst(t, c.at("nay là"), c.at("nay là") + .5)), -19, 25, 18, anchor="rm", weight="segoeui")
+        label(im, cam, at((19.0, 105.1))[0], "Đại Việt", dv * gone, "left", 32); out = im * (1 - w)
     if w > 0:
-        near = c.at("Họ đòi vua"); k = between(t, north - .9, north + 2.2, .50, .08) + between(t, near - .4, c.S(6) + 1.2, 0., .44); cam = push(WORLD.cam, UNDER, k); go = lambda a, b, tail=.5: float(sst(t, c.at(a), max(c.at(b) + tail, c.at(a) + 1.)))
-        u = dict(dong_au=go("Phía tây", "Đông Âu"), cao_ly=go("Phía đông", "Cao Ly"), dai_ly=go("Rồi họ chiếm", "Đại Lý", .8), tong=0); calm = float(sst(t, near - .2, near + .8)); im = ctx.world(WORLD, t, u, 1., 1., cam)
+        go = lambda a, b, tail=.5: float(sst(t, c.at(a), max(c.at(b) + tail, c.at(a) + 1.)))
+        u = dict(dong_au=go("Phía tây", "Đông Âu"), cao_ly=go("Phía đông", "Cao Ly"), dai_ly=go("Rồi họ chiếm", "Đại Lý", .8), tong=0); calm = float(sst(t, near - .2, near + .8)); named = float(sst(t, north + .1, north + .8)); im = ctx.world(space or WORLD, t, u, named, named, cam)
         no = c.at("Vua Trần không chịu"); light(im, cam, TL, GOLD, 2.2 * beat(t, no + .1, .8), 15)
         if t > near and t < c.S(6) + .5: dashes(im, cam, Path(at((25.6, 100.27), (23.6, 103.4), (21.035, 105.855)), soft=20), float(sst(t, near, near + 1.2)) * .9, RED, 2.4, .06, 1 - float(sst(t, no, no + .7)))
         a, b = c.S(6) + .2, max(c.at("ba lần") + .2, c.S(6) + 1.8)      # ba lần sang, mỗi lần một mũi và một con số
@@ -122,23 +140,23 @@ WATCH = [(22.75, 103.75), (22.95, 104.55), (22.90, 105.30), (22.60, 106.10)]
 
 
 def war1258(t):
-    c = told("war1258"); a, b = c.at("Chúng từ"), c.at("vào được"); back = c.at("quân ta đánh bật"); w = float(sst(t, b - .1, b + .4)); out = 0.
+    c = told("war1258"); a, b = c.at("Chúng từ"), c.at("vào được"); back = c.at("quân ta đánh bật"); fly = between(t, b - 1.2, b + 1.2, 0., 1.); w = float(sst(fly, .12, .70)); cam = glide(push(REGION.cam, at((22.4, 104.6))[0], between(t, 0, b + .9, .18, .46)), push(NORTH.cam, TL, between(t, b - 1.2, c.T, .10, .50)), fly, TL); wide = Over(REGION, Over(WORLD, FAR, .03), .05) if 0 < fly < 1 else None; out = 0.
     if w < 1:
-        cam = push(REGION.cam, at((22.4, 104.6))[0], between(t, 0, b + .9, .18, .46)); im, G, L = scene(REGION, cam, t, [(UP_1258.at(u), 1.8e5) for u in np.linspace(0, 1, 7)] + spots([((22.8, 107.0), 2e5)])); come = float(sst(t, c.at("quân Mông Cổ") - .2, c.at("quân Mông Cổ") + 1.4)); haze(im, G, L, spots(VIET), AMBER, .42, .4)
+        im, G, L = scene(wide or REGION, cam, t, [(UP_1258.at(u), 1.8e5) for u in np.linspace(0, 1, 7)] + spots([((22.8, 107.0), 2e5)])); come = float(sst(t, c.at("quân Mông Cổ") - .2, c.at("quân Mông Cổ") + 1.4)); haze(im, G, L, spots(VIET), AMBER, .42, .4)
         if come > 0: haze(im, G, L, spots([((25.6, 100.6), 4.4e5 * come), ((24.4, 102.0), 3.4e5 * come)]), CRIMSON, .75, .5)
         for i, p in enumerate(WATCH): light(im, cam, at(p)[0], GOLD, float(sst(t, c.at("Trần Hưng Đạo") + .12 * i, c.at("Trần Hưng Đạo") + .5 + .12 * i)) * (1 - .5 * float(sst(t, a, a + 1))), 7)
         u = float(np.interp(t, [a, b + .1], [0., .97]));
         if u > 0: road(im, cam, UP_1258, u, RED, t, 3.2)
-        light(im, cam, TL, GOLD, 1.2, 7); label(im, cam, TL, "Thăng Long", 1., "right", 25); label(im, cam, at((24.4, 101.0))[0], "quân Mông Cổ ở Vân Nam", come * float(sst(t, 4.3, 4.9)), "up", 25)
+        light(im, cam, TL, GOLD, 1.2, 7); label(im, cam, TL, "Thăng Long", 1 - float(sst(t, b - 1.3, b - .8)), "right", 25); label(im, cam, at((24.4, 101.0))[0], "quân Mông Cổ ở Vân Nam", come * float(sst(t, 4.3, 4.9)), "up", 25)
         hold = float(sst(t, c.at("Trần Hưng Đạo"), c.at("Trần Hưng Đạo") + .6)) * (1 - float(sst(t, a + .6, a + 1.2))); label(im, cam, at(WATCH[3])[0], "Trần Hưng Đạo giữ biên giới", hold, "right", 24)
         label(im, cam, at((21.9, 104.6))[0], "sông Hồng", float(sst(t, c.at("sông Hồng"), c.at("sông Hồng") + .5)), "left", 23, lift=-22); out = im * (1 - w)
     if w > 0:
-        cam = push(NORTH.cam, TL, between(t, b - .3, c.T, .10, .50)); im, G, L = scene(NORTH, cam, t); hit = c.at("ngay ở bến"); inn = float(sst(t, b - .2, b + .9)); win = float(sst(t, back, hit + .4)); out_ = float(sst(t, hit + .3, c.T - .2))
+        im, G, L = scene(NORTH, cam, t, (), wide, .25 * math.sqrt(1 - fly)); hit = c.at("ngay ở bến"); inn = float(sst(t, b - .2, b + .9)); win = float(sst(t, back, hit + .4)); out_ = float(sst(t, hit + .3, c.T - .2))
         haze(im, G, L, [(TL, 4.6e4 * inn)], CRIMSON, .85 * (1 - win), .5)
         if win > 0: haze(im, G, L, [(TL, 6.5e4)], AMBER, .7 * win, .45)
         if out_ < 1: road(im, cam, NEAR_1258, 1 - .85 * out_, RED, t, 3.2, k=1 - .75 * out_, head=out_ == 0)
         for i, p in enumerate(((20.72, 106.02), (20.86, 106.25), (21.0, 106.32))): road(im, cam, Path(np.array([at(p)[0], (at(p)[0] + DBD) / 2 + np.array([4e3, -3e3]), DBD]), 5), float(sst(t, back + .15 * i, hit + .1 + .1 * i)) * .96, GOLD, t, 3.2, k=1 - .4 * out_, flow=0)
-        light(im, cam, TL, RED * (1 - win) + GOLD * win, 1.2 + 2. * beat(t, hit + .1, .5), 9); label(im, cam, TL, "Thăng Long", 1., "left", 28); k = float(sst(t, hit, hit + .5)); label(im, cam, DBD, "bến Đông Bộ Đầu", k, "right", 27, lift=30); out = out + im * w
+        light(im, cam, TL, RED * (1 - win) + GOLD * win, 1.2 + 2. * beat(t, hit + .1, .5), 9); label(im, cam, TL, "Thăng Long", float(sst(t, b - .2, b + .4)), "left", 28); k = float(sst(t, hit, hit + .5)); label(im, cam, DBD, "bến Đông Bộ Đầu", k, "right", 27, lift=30); out = out + im * w
     return out
 
 
@@ -176,15 +194,15 @@ ESCAPE = Path(at((20.75, 106.0), (20.25, 105.98), (19.85, 105.80), (19.72, 106.1
 
 
 def summer1285(t):
-    c = told("summer1285"); w = float(sst(t, c.S(1) - .35, c.S(1) + .15)); up, home = c.at("Quân ta phản công"), c.at("lấy lại"); out = 0.
+    c = told("summer1285"); cut = c.S(1); fly = between(t, cut - 1.1, cut + 1.3, 0., 1.); w = float(sst(fly, .30, .88)); cam = glide(push(NORTH.cam, TL, between(t, 0, cut + .7, .02, .20)), push(REGION.cam, at((20.3, 105.9))[0], between(t, cut - 1.1, c.T, .46, .34)), fly, TL); wide = Over(REGION, Over(WORLD, FAR, .03), .05) if 0 < fly < 1 else None; up, home = c.at("Quân ta phản công"), c.at("lấy lại"); out = 0.
     if w < 1:
-        cam = push(NORTH.cam, TL, between(t, 0, c.S(1) + .7, .02, .20)); im, G, L = scene(NORTH, cam, t); win = float(sst(t, home, c.E(0) + .2)); tired = 1 - .45 * float(sst(t, c.at("mỏi mệt"), c.at("mỏi mệt") + 1.)); hold = float(sst(t, 0, .6))
+        im, G, L = scene(NORTH, cam, t, (), wide, .25 * math.sqrt(fly)); win = float(sst(t, home, c.E(0) + .2)); tired = 1 - .45 * float(sst(t, c.at("mỏi mệt"), c.at("mỏi mệt") + 1.)); hold = float(sst(t, 0, .6))
         haze(im, G, L, [(TL, 7e4), (VK, 6e4), (at((20.72, 106.0))[0], 5.5e4)], CRIMSON, .85 * hold * tired * (1 - win), .5)
         if win > 0: haze(im, G, L, [(TL, 7.5e4 * win), (at((20.6, 106.1))[0], 7e4)], AMBER, .7 * win, .45); road(im, cam, HOME, float(sst(t, home + .4, c.S(1) + .7)), RED, t, 2.8, k=.8)
         for i, p in enumerate(RISE): road(im, cam, p, float(sst(t, up + .15 * i, home + .3 + .1 * i)) * .96, GOLD, t, 3.4, k=1 - .35 * win)
-        light(im, cam, TL, RED * (1 - win) + GOLD * win, 1.2 + 2. * beat(t, home + .5, .5), 9); label(im, cam, TL, "Thăng Long", hold, "left", 28); label(im, cam, at((20.55, 106.42))[0], "quân ta", float(sst(t, up + .2, up + .7)), "right", 25); out = im * (1 - w)
+        light(im, cam, TL, RED * (1 - win) + GOLD * win, 1.2 + 2. * beat(t, home + .5, .5), 9); label(im, cam, TL, "Thăng Long", hold * (1 - float(sst(t, cut - 1., cut - .4))), "left", 28); label(im, cam, at((20.55, 106.42))[0], "quân ta", float(sst(t, up + .2, up + .7)) * (1 - float(sst(t, cut - 1., cut - .4))), "right", 25); out = im * (1 - w)
     if w > 0:
-        cam = push(REGION.cam, at((20.3, 105.9))[0], between(t, c.S(1) - .5, c.T, .46, .34)); im, G, L = scene(REGION, cam, t); haze(im, G, L, spots(VIET), AMBER, .62, .45); light(im, cam, TL, GOLD, 1.2, 7); label(im, cam, TL, "Thăng Long", 1., "left", 23)
+        im, G, L = scene(wide or REGION, cam, t); haze(im, G, L, spots(VIET), AMBER, .62, .45); light(im, cam, TL, GOLD, 1.2, 7); label(im, cam, TL, "Thăng Long", float(sst(t, cut + .3, cut + .9)), "left", 23)
         u = float(np.interp(t, [c.S(1) + .2, c.at("chạy thoát"), c.at("Hơn hai năm") + .4], [.02, .34, 1.])); gone = float(sst(t, c.at("Hơn hai năm"), c.at("Hơn hai năm") + 1.2)); road(im, cam, ESCAPE, u, RED, t, 2.2, k=.75 * (1 - .6 * gone), head=False)
         fleet(im, cam, ESCAPE, u, 1, "yuan", 9e4, RED, 1 - .55 * gone); label(im, cam, ESCAPE.at(u), "Ô Mã Nhi, một chiếc thuyền", float(sst(t, c.at("Ô Mã Nhi"), c.at("Ô Mã Nhi") + .5)) * (1 - .5 * gone), "right", 25, lift=26); out = out + im * w
     return out

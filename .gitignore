@@ -12,6 +12,7 @@
 !*.md
 !/ep*/earth/place.json
 !/ep*/scenes/map/cues.json
+!/ep*/scenes/map/rivers.json
 
 # 2. Không bao giờ đưa lên: khóa, cài đặt riêng của máy, môi trường Python
 .env

@@ -42,11 +42,60 @@ def look(target_km, azimuth, pitch, distance_km, lens=26.):
     u = (P - C) / np.linalg.norm(P - C); x = np.cross(u, -d); x /= np.linalg.norm(x); return Cam(P, np.stack([x, np.cross(-d, x), -d], 1), lens)
 
 
+def soft(im, sigma):
+    """Nhòe rộng: làm ở cỡ thu nhỏ cho nhanh, nhìn không khác."""
+    k = max(1, int(sigma / 4)); h, w = im.shape[:2]
+    if k == 1: return cv2.GaussianBlur(im, (0, 0), sigma)
+    q = cv2.resize(im, (max(1, w // k), max(1, h // k)), interpolation=cv2.INTER_AREA); return cv2.resize(cv2.GaussianBlur(q, (0, 0), sigma / k, borderType=cv2.BORDER_REPLICATE), (w, h), interpolation=cv2.INTER_LINEAR)
+
+
 class Plate:
-    def __init__(s, name, frame):
-        s.im = cv2.imread(f"{DATA}/plates/{name}_{frame:04d}.jpg").astype("f4") / 255; c = json.load(open(f"{DATA}/plates/{name}_cam.json"))[str(frame)]; s.cam = Cam(c["p"], quat(c["q"]), c["lens"])
-    def seen(s, cam, G):
-        h, w = s.im.shape[:2]; x, y, _ = s.cam.project(G, w, h); return cv2.remap(s.im, (x - .5).astype("f4"), (y - .5).astype("f4"), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    """Tấm nền. Dựng lớn hơn hình cuối (PLATE_PCT) để máy đẩy vào vẫn nét; nhìn từ xa thì lấy bản thu nhỏ cho khỏi lấp lánh."""
+    def __init__(s, name, frame): s.name, s.frame = name, frame; c = json.load(open(f"{DATA}/plates/{name}_cam.json"))[str(frame)]; s.cam = Cam(c["p"], quat(c["q"]), c["lens"]); s.levels = {}
+    def set(s, im, cam): s.cam = cam; s.levels = {False: [im]}
+    def load(s, clouds=False):      # clouds: bản có mây của cùng tấm ấy
+        L = s.levels.setdefault(clouds, [])
+        if not L: L.append(cv2.imread(f"{DATA}/plates/{s.name}_{s.frame:04d}{'_may' if clouds else ''}.jpg").astype("f4") / 255)
+        while L[-1].shape[1] > W * 1.2: L.append(cv2.resize(L[-1], None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA))
+        return L
+    def seen(s, cam, G, clouds=False):
+        L = s.load(clouds); w0 = L[0].shape[1]; m = G[H // 2, W // 2]; dense = (s.cam.k * w0 / s.cam.project(m)[2]) / (cam.k * W / cam.project(m)[2]); v = float(np.clip(math.log2(max(dense, 1e-6)), 0, len(L) - 1)); i = int(v); out = 0.
+        for q, k in ((i, 1 - (v - i)), (min(i + 1, len(L) - 1), v - i)):
+            if k > .01: h, w = L[q].shape[:2]; x, y, _ = s.cam.project(G, w, h); out = out + k * cv2.remap(L[q], (x - .5).astype("f4"), (y - .5).astype("f4"), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+        return np.clip(out, 0, 1).astype("f4")
+
+
+# ---------------------------------------------------------------- bay liền từ tấm nền này sang tấm nền kia
+def glide(a, b, k, keep):
+    """Máy ở giữa hai máy a và b: độ cao đổi đều theo tỉ lệ, hướng nhìn xoay đều. Hai tấm nền cùng nhìn từ máy này thì khớp nhau, không có bóng đôi.
+    keep: điểm đất luôn ở trong hình, đi thẳng từ chỗ của nó trên hình a tới chỗ của nó trên hình b."""
+    if k <= 0: return a
+    if k >= 1: return b
+    from scipy.spatial.transform import Rotation, Slerp
+    c = np.array([0, 0, -RE]); u, v = a.p - c, b.p - c; ru, rv = np.linalg.norm(u), np.linalg.norm(v); w = math.acos(float(np.clip(u @ v / ru / rv, -1, 1))); d = u / ru if w < 1e-9 else (math.sin((1 - k) * w) * u / ru + math.sin(k * w) * v / rv) / math.sin(w)
+    m = Cam(c + d * (RE + math.exp(math.log(ru - RE) * (1 - k) + math.log(rv - RE) * k)), Slerp([0, 1], Rotation.from_matrix(np.stack([a.R, b.R])))(k).as_matrix(), (a.k * (1 - k) + b.k * k) * 36); T = on_sphere(*keep)
+    x, y = (float(p * (1 - k) + q * k) for p, q in zip(a.project(T)[:2], b.project(T)[:2])); q = m.R @ np.array([(x - W / 2) / (m.k * W), (H / 2 - y) / (m.k * W), -1.]); q /= np.linalg.norm(q); v = (T - m.p) / np.linalg.norm(T - m.p); n = np.cross(q, v); s = np.linalg.norm(n)
+    if s > 1e-12: m.R = Rotation.from_rotvec(n / s * math.atan2(s, q @ v)).as_matrix() @ m.R
+    return m
+
+
+class Over:
+    """Tấm `top` đặt trên tấm `under`: chỗ nào `top` không chụp tới thì nhìn xuống tấm dưới, mép hòa trong `edge` bề rộng tấm. Hụt mép trong khoảng `slack` thì kéo dài mép."""
+    def __init__(s, top, under, edge, slack=0.): s.top, s.under, s.edge, s.slack = top, under, edge, slack
+    def seen(s, cam, G, clouds=False):
+        c = np.array([0, 0, -RE]); p = s.top.cam.p; x, y, z = s.top.cam.project(G, 1., H / W); d = np.minimum(np.minimum(x, 1 - x), np.minimum(y, H / W - y)); N = G - c; V = p - G; far = np.linalg.norm(V, axis=-1); r = np.linalg.norm(N, axis=-1)
+        facing = (N * V).sum(-1) / (r * far); O = p - c; miss = np.sqrt(np.maximum(O @ O - ((V @ O) / far) ** 2, 0)) / RE      # mặt đất phải quay về phía tấm nền; bầu trời thì tấm nền cũng phải thấy là trời
+        ok = np.where(r > RE * (1 + 1e-7), miss > 1, sst(facing, .02, .10)) * (z > 0); a = (sst(d + s.slack, 0, max(s.edge, 1e-4)) * ok).astype("f4")[..., None]; top = s.top.seen(cam, G, clouds); return top if a.min() > .999 else top * a + s.under.seen(cam, G, clouds) * (1 - a)
+
+
+class Space:
+    """Chỗ không tấm nào chụp tới: biển xa, và quầng khí quyển lấy từ chính tấm nhìn cả địa cầu."""
+    def __init__(s, plate): s.plate, s.ring = plate, None
+    def seen(s, cam, G, clouds=False):
+        r = np.linalg.norm(G - np.array([0, 0, -RE]), axis=-1) / RE
+        if s.ring is None:
+            q = np.linalg.norm(s.plate.cam.ground() - np.array([0, 0, -RE]), axis=-1) / RE; im = s.plate.seen(s.plate.cam, s.plate.cam.ground()); s.bins = np.linspace(1 + 1e-7, 1.10, 90); s.ring = np.array([np.median(im[(q >= a) & (q < b)], axis=0) if ((q >= a) & (q < b)).sum() > 20 else (.03, .01, .01) for a, b in zip(s.bins, s.bins[1:])], "f4")
+        m = (s.bins[1:] + s.bins[:-1]) / 2; sky = np.stack([np.interp(r, m, s.ring[:, i]) for i in range(3)], -1); return np.where((r > 1 + 1e-7)[..., None], sky, np.array([.46, .27, .03])).astype("f4")
 
 
 # ---------------------------------------------------------------- đường đi

@@ -86,7 +86,7 @@ def section(im, level, k, enter, stuck):
 def plan(t):
     """Bản đồ B: kế đánh. Nước cạn -> đường giặc -> cọc -> phục binh -> nước lớn, nhử -> nước rút, đổ ra."""
     c = CUES["plan"]; S, E, T = c["S"], c["E"], c["seconds"]; q = float(np.interp(t, [0, S["B3"], E["B4"], S["B5"] + 1.2, E["B5"], T], [0, .16, .34, .52, .93, 1.])); cam = cam_river(q)
-    im, G, _ = dream(RIVER, cam, t, clouds=0., shore_=0.); hi = sst(t, S["B5"] + .1, S["B5"] + 1.3) * (1 - sst(t, S["B6"] - .05, S["B6"] + 1.35)); im = tide(im, G, hi)
+    im, G, _ = dream(RIVER, cam, t, clouds=False); hi = sst(t, S["B5"] + .1, S["B5"] + 1.3) * (1 - sst(t, S["B6"] - .05, S["B6"] + 1.35)); im = tide(im, G, hi)
     main = Path(MAIN); way = float(sst(t, S["B2"] + .1, E["B2"] - .1)); dim = 1 - .72 * sst(t, S["B3"] - .2, S["B3"] + .6); gone = 1 - sst(t, S["B5"] - .2, S["B5"] + .5); road(im, cam, main, way, RED, t, 3.0, k=dim * gone * .9)
     later = []
     for i, (name, (seg, n)) in enumerate(STAKES.items()):
@@ -138,18 +138,18 @@ def cam_north(t, c):      # một cú liền: kinh thành -> chỗ hai vua dừn
     P = np.array([[4., 14.], [-4., -4.], [30., -6.]]); w = [(1 - a) * (1 - b), a * (1 - b), b]; tgt = sum(k * q for k, q in zip(w, P)); dist = sum(k * q for k, q in zip(w, (262., 226., 215.))) - 8 * s; return look(tgt, -9 * w[0] - 9 * w[1] - 6 * w[2], 50, dist)
 
 
-def flood(im, G, k, centers):      # vùng giặc chiếm: màu đỏ lan ra
+def flood(im, G, L, k, centers):      # vùng giặc chiếm: màu đỏ lan ra
     x, y = local(G); m = np.zeros(x.shape, "f4")
     for (p, r) in centers:
         if r > 1: m = np.maximum(m, 1 - sst(np.hypot(x - p[0], y - p[1]), r * .25, r))
-    sea = sst(im[..., 0] - im[..., 2], .06, .14); m = (m * (1 - sea) * k)[..., None]; im[:] = im * (1 - .55 * m) + np.array([.10, .06, .42], "f4") * m; return im
+    m = (m * L * k)[..., None]; im[:] = im * (1 - .55 * m) + np.array([.10, .06, .42], "f4") * m; return im
 
 
 def flight(t):
     """Bản đồ C, đầu năm 1285: mất kinh thành, thuyền nhỏ chở hai vua, thuyền rồng đi hướng khác."""
-    c = CUES["flight"]; S, E, T = c["S"], c["E"], c["seconds"]; cam = cam_north(t, c); im, G, _ = dream(NORTH, cam, t, hm.CLEAR + [(Path(q).at(u), 2.6e4) for q in (SMALL, ROYAL, DOWN) for u in np.linspace(0, 1, 7)], DELTA)
+    c = CUES["flight"]; S, E, T = c["S"], c["E"], c["seconds"]; cam = cam_north(t, c); im, G, L = dream(NORTH, cam, t, hm.CLEAR + [(Path(q).at(u), 2.6e4) for q in (SMALL, ROYAL, DOWN) for u in np.linspace(0, 1, 7)])
     r1 = float(sst(t, S["C2"] + .4, S["C2b"] - .1)); r2 = float(sst(t, S["C2b"] - .4, E["C2b"] - .7)); r3 = float(sst(t, S["C3"] - .1, S["C3"] + 1.5)); fall = float(sst(t, E["C2"] - .5, E["C2"] + .5)); leave = float(sst(t, S["C5"], S["C5"] + .5)); calm = 1 - .55 * float(sst(t, S["C5"] - .6, S["C5"] + .4))
-    flood(im, G, .85 * calm, [(NORTH_E[0] * (1 - r1) + VK * r1, 6e4 * r1), (VK * (1 - r2) + TL * r2, 6.5e4 * r2), (TL * (1 - r3) + DOWN[-1] * r3, 6.2e4 * r3)])
+    flood(im, G, L, .85 * calm, [(NORTH_E[0] * (1 - r1) + VK * r1, 6e4 * r1), (VK * (1 - r2) + TL * r2, 6.5e4 * r2), (TL * (1 - r3) + DOWN[-1] * r3, 6.2e4 * r3)])
     road(im, cam, Path(NORTH_E), r1, RED, t, 3.0, k=calm, head=r1 < .99); road(im, cam, Path(NORTH_W), r1, RED, t, 2.4, k=calm, head=r1 < .99); road(im, cam, Path(TO_CAPITAL), r2, RED, t, 3.2, k=calm, head=r2 < .99); road(im, cam, Path(DOWN), r3 * .90, RED, t, 3.0, k=calm)
     light(im, cam, TL, GOLD * (1 - fall) + RED * fall, sst(t, .1, .7) * (1 + 1.2 * math.exp(-((t - E["C2"]) / .35) ** 2)) * calm, 7)
     ask = float(sst(t, S["C3b"] - .2, S["C3b"] + .6)); oath = math.exp(-max(0., t - S["C4"] - .7) / 1.4) * float(sst(t, S["C4"] + .35, S["C4"] + .8)); light(im, cam, TT, GOLD, ask * (1 + 1.5 * oath) * (1 - .8 * leave), 8 + 6 * oath)
@@ -171,7 +171,7 @@ def stamp(im, big, small, k): text(im, 54, 58, big, 34, k, weight="segoeuib"); t
 
 
 import history_maps as hm      # bảy bản đồ còn lại
-from context import DELTA, dream
+from context import dream
 SHOTS = {"plan": plan, "flight": flight, "world": hm.world_map, "family": hm.family_tree, "war1258": hm.war1258, "pretext": hm.pretext_map, "summer1285": hm.summer1285, "campaign": hm.campaign, "peace1294": hm.peace1294}
 
 
@@ -186,7 +186,7 @@ def moment(name, t):
 
 
 def grade(im, frame):      # bloom nhẹ, tối góc, hạt phim: cùng tinh thần cú quỹ đạo
-    hot = np.clip(im - .80, 0, None); im = im + cv2.GaussianBlur(hot, (0, 0), 10) * .35 + cv2.GaussianBlur(hot, (0, 0), 38) * .22; y, x = np.mgrid[:H, :W].astype("f4"); v = 1 - .55 * (((x - W / 2) / W) ** 2 + ((y - H / 2) / W) ** 2) * 1.6
+    hot = np.clip(im - .80, 0, None); im = im + soft(hot, 10) * .35 + soft(hot, 38) * .22; y, x = np.mgrid[:H, :W].astype("f4"); v = 1 - .55 * (((x - W / 2) / W) ** 2 + ((y - H / 2) / W) ** 2) * 1.6
     im = im * v[..., None]; g = cv2.GaussianBlur(np.random.default_rng(frame).normal(size=(H, W)).astype("f4"), (0, 0), .7)[..., None] * .008; return (np.clip(im + g, 0, 1) * 255 + .5).astype("u1")
 
 
@@ -196,7 +196,7 @@ def setup():
 
 
 def one(job):
-    name, out, i = job; cv2.setNumThreads(1); im = grade(np.clip(SHOTS[name](moment(name, i / FPS)), 0, 1.6), i); cv2.imwrite(f"{out}/tmp_{i + 1:04d}.jpg", im, [1, 95]); os.replace(f"{out}/tmp_{i + 1:04d}.jpg", f"{out}/f_{i + 1:04d}.jpg"); return i
+    name, out, i = job; cv2.setNumThreads(1); im = grade(np.clip(SHOTS[name](moment(name, i / FPS)), 0, 1.6), i); im = hm.arrive(im, i / FPS) if name == "world" else im; cv2.imwrite(f"{out}/tmp_{i + 1:04d}.jpg", im, [1, 95]); os.replace(f"{out}/tmp_{i + 1:04d}.jpg", f"{out}/f_{i + 1:04d}.jpg"); return i
 
 
 def length(name): return next(s.frames for s in storyboard.SHOTS if s.source == f"map-{name}")
@@ -204,9 +204,10 @@ def length(name): return next(s.frames for s in storyboard.SHOTS if s.source == 
 
 def signature(name):      # lời, giờ, mã vẽ và tấm nền của bản đồ này
     h = hashlib.sha1(json.dumps([storyboard.map_cues(f"map-{name}"), CUES.get(name), length(name)], ensure_ascii=False).encode())
-    for f in ("mapfilm", "mapkit", "context", "history_maps"): h.update(open(f"{HERE}/{f}.py", "rb").read())
+    for f in ("mapfilm.py", "mapkit.py", "context.py", "history_maps.py", "dreamscape.py", "arrival.py", "rivers.json"): h.update(open(f"{HERE}/{f}", "rb").read())
     for d in ("plates", "sprites"):      # đổi tấm nền hay hình tàu cũng phải vẽ lại
         for f in sorted(os.listdir(f"{DATA}/{d}")): h.update(f.encode()); h.update(open(f"{DATA}/{d}/{f}", "rb").read())
+    if name == "world": h.update(json.dumps({k: os.path.getsize(p) for k, p in hm.arrival.sources().items()}).encode())      # cú `earth` dựng thêm khung thì đoạn nối cũng vẽ lại
     if name == "family": h.update(str(os.path.exists(f"{EP}/render/frames/father_room-candle/f_0084.jpg")).encode())
     return h.hexdigest()
 

@@ -1,6 +1,7 @@
 """Ghép phim tập 1 theo storyboard.py: hình, màu, chữ, tiếng.
 
-    python edit.py draft [ra.mp4]                  960×540; cú nào chưa dựng khung thì ghép từ bản xem chuyển động, rồi tới ảnh thử
+    python edit.py draft [ra.mp4]                  1280×720, bản đồ và cú Trái Đất nét như bản cuối, cảnh khác chấm màu ở cỡ 960 cho nhanh;
+                                                   cú nào chưa dựng khung thì ghép từ bản xem chuyển động, rồi tới ảnh thử
     python edit.py final [ra.mp4]                  1280×720 (hình 1280×536); thiếu khung là báo lỗi
     python edit.py draft --only tide_rising        chỉ ghép các cú có nguồn bắt đầu bằng chữ này (câm)
     python edit.py draft --from 30 --until 60      chỉ ghép các cú nằm trong khoảng giây này
@@ -27,6 +28,7 @@ import grade  # noqa: E402
 import storyboard as board  # noqa: E402
 
 FULL = (1280, 536)
+QUICK = (960, 402)  # cỡ chấm màu của bản nháp cho các cảnh không phải bản đồ
 MIX = "render/sound/mix.wav"
 MOTION = "render/frames/motion"  # bản xem chuyển động cỡ nhỏ (tools/preview_motion.py), chỉ dùng cho bản nháp
 WORKERS, BATCH = 8, 96
@@ -87,11 +89,16 @@ def push_in(im, k):
 
 
 class Film:
-    def __init__(self, final, size):
-        self.final, self.size, self.missing = final, size, []
+    def __init__(self, final):
+        self.final, self.size, self.missing = final, FULL, []
 
     def pictures(self, shot):
-        """Từng khung của một cú máy, đã chấm màu."""
+        """Từng khung của một cú máy, đã chấm màu, ở cỡ hình cuối."""
+        self.size = FULL if self.final or shot.source == "earth" or shot.source.startswith("map-") else QUICK
+        for im in self.drawn(shot):
+            yield im if im.shape[1::-1] == FULL else cv2.resize(im, FULL, interpolation=cv2.INTER_CUBIC)
+
+    def drawn(self, shot):
         w, h = self.size
         if shot.source == "black":
             for _ in range(shot.frames):
@@ -250,7 +257,7 @@ def main():
     a.add_argument("--until", type=float, default=1e9)
     a = a.parse_args()
     final = a.mode == "final"
-    w, h, height = (*FULL, 720) if final else (960, 402, 540)
+    (w, h), height = FULL, 720
     out = a.out or f"render/EP1_{a.mode}.mp4"
     shots = [s for s in board.SHOTS if not a.only or s.source.startswith(a.only)]
     times, total = board.timeline(shots)
@@ -260,9 +267,9 @@ def main():
     sound = soundtrack("none" if a.only else a.sound, chosen[0][0] / board.FPS)
     ff = subprocess.Popen(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{w}x{h}", "-r", str(board.FPS), "-i", "-", *sound,
-         "-vf", f"pad={w}:{height}:0:{(height - h) // 2}:black,ass=render/subtitles.ass,format=yuv420p", "-c:v", "libx264", "-crf", "17" if final else "21",
+         "-vf", f"pad={w}:{height}:0:{(height - h) // 2}:black,ass=render/subtitles.ass,format=yuv420p", "-c:v", "libx264", "-crf", "17" if final else "19",
          "-preset", "slow" if final else "medium", "-t", f"{total / board.FPS:.3f}", "-movflags", "+faststart", out], stdin=subprocess.PIPE)
-    film, n = Film(final, (w, h)), 0
+    film, n = Film(final), 0
     for start, shot in times:
         for im in film.shot(shot):
             ff.stdin.write(np.ascontiguousarray(im).tobytes())
