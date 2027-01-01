@@ -1,6 +1,6 @@
 """Bus nhạc nền: một bản nhạc chạy liền từ giây 35 của nó, hết thì lặp lại từ giây 35, tới hết phim. Không cắt ghép khúc nào khác.
 
-Chỗ nào có lời kể thì nhạc lùi xuống từ từ, hết lời lại dâng lên từ từ. Mấy câu sát nhau thì nhạc giữ nguyên ở mức thấp, không lên xuống theo từng câu.
+Nhạc to đều một mức suốt phim, không lên xuống theo lời kể; chỉ vào êm ở giây đầu và tắt dần ở cuối phim.
 Tệp nhạc không nằm trong kho (kho công khai): để ở sound/music/music2.m4a hoặc trong thư mục Downloads."""
 import subprocess
 from pathlib import Path
@@ -17,10 +17,7 @@ CREDIT = Source(f"nhạc nền ({NAME})", "nhạc do chủ phim đưa; tự ki�
 START = 34.9  # giây 35 của bản nhạc, lùi một chút cho trúng nhát đầu ô nhịp
 LOOP = 78 * 1.93539  # 78 ô nhịp thì vòng lại, lúc hợp âm cuối đang ngân: nhịp không hụt
 
-OPEN = -22.5  # nhạc lúc không có lời (LUFS, trước khi nâng cả phim lên độ to cuối cùng; lời kể ở cùng thước này là -20)
-UNDER = -31.5  # nhạc dưới lời kể
-DOWN, UP = 2.0, 3.0  # giây: nhạc lùi xuống trước câu đầu, dâng lên sau câu cuối
-NEAR = 5.0  # hai câu cách nhau ít hơn chừng này giây thì nhạc ở yên mức thấp
+LEVEL = -31.0  # nhạc to chừng nào (LUFS, trước khi nâng cả phim lên độ to cuối cùng; lời kể ở cùng thước này là -20). Muốn to hơn thì tăng, ví dụ -28
 ENDING = 6.0  # giây: nhạc tắt dần ở cuối phim
 
 
@@ -50,33 +47,9 @@ def looped(song, seconds):
     return bus
 
 
-def talking(spans, times):
-    """0 là không có lời, 1 là đang có lời; đi từ 0 lên 1 và về 0 theo đường cong êm."""
-    blocks = []
-    for a, b in sorted(spans):
-        if blocks and a - blocks[-1][1] < NEAR:
-            blocks[-1][1] = max(b, blocks[-1][1])
-        else:
-            blocks.append([a, b])
-    ramp = np.zeros_like(times)
-    for a, b in blocks:
-        ramp = np.maximum(ramp, np.interp(times, [a - DOWN, a, b, b + UP], [0, 1, 1, 0]))
-    return .5 - .5 * np.cos(np.pi * ramp)
-
-
-def score(film, spans):
-    """Thêm bus "background" vào phim. spans: [(giây bắt đầu, giây hết)] của từng câu đọc. Gọi sau khi mọi thứ khác đã đặt xong."""
+def score(film):
+    """Thêm bus "background" vào phim, to đều một mức. Gọi sau khi mọi thứ khác đã đặt xong."""
     bus = looped(recording(find()), film.seconds)
-    step = SR // 20
-    power = (bus[:len(bus) // step * step].reshape(-1, step, 2) ** 2).mean((1, 2))
-    window = np.hanning(8 * 20 + 1)
-    slow = 10 * np.log10(np.convolve(power, window, "same") / np.convolve(np.ones_like(power), window, "same") + 1e-9)  # bản nhạc to nhỏ thế nào, tính trung bình chừng tám giây
-    whole = loudness(bus)
-    slow += whole - 10 * np.log10(power.mean())
-    times = (np.arange(len(power)) + .5) / 20
-    free = np.full_like(times, OPEN - whole)
-    low = np.minimum(free, UNDER - slow)  # dưới lời thì khúc to lùi nhiều, khúc vốn đã khẽ để yên
-    level = free + (low - free) * talking([*spans, *film.silences], times)
-    fade = .5 - .5 * np.cos(np.pi * np.clip((film.seconds - times) / ENDING, 0, 1))
-    curve = np.interp(np.arange(len(bus)) / SR, times, gain(level) * fade)
+    left = np.clip((film.seconds - np.arange(len(bus)) / SR) / ENDING, 0, 1)
+    curve = gain(LEVEL - loudness(bus)) * (.5 - .5 * np.cos(np.pi * left))
     film.add_bus("background", Clip(bus * curve[:, None].astype(np.float32), frozenset({CREDIT})))

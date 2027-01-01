@@ -514,15 +514,11 @@ def voices():
 
 
 def narration(film, lines):
-    """Người kể và những câu trích sử, cùng một giọng. Đặt sau cùng, vì nền phải hạ xuống dưới lời. Tiếng nằm giữa khoảng chữ hiện trên hình.
-    Trả về [(giây bắt đầu, giây hết)] của từng câu."""
-    spans = []
+    """Người kể và những câu trích sử, cùng một giọng. Đặt sau cùng, vì nền phải hạ xuống dưới lời. Tiếng nằm giữa khoảng chữ hiện trên hình."""
     for shown, line, voice in lines:
         when = shown + float(np.clip((line.length - voice.seconds) / 2, .1, .5))
         lowered = film.speak(line.spoken, voice, when, -20)
-        spans.append((when, when + voice.seconds))
         print(f"  {when:7.2f}  đọc {voice.seconds:.2f} giây, chữ hiện {line.length:.2f} giây, nền hạ {abs(lowered):4.1f} dB: {line.spoken}")
-    return spans
 
 
 SCENES = {  # tên đoạn: (hàm, cảnh đầu tiên của nó)
@@ -549,8 +545,9 @@ def build(names=SCENES):
         for f in kept:  # mỗi đoạn dùng tiếng riêng; quên tiếng của đoạn trước để không phình bộ nhớ
             f.cache_clear()
         print(f"  {name}", flush=True)
-    background.score(film, narration(film, lines))
-    film.silences.clear()  # đã im ở từng lớp rồi; riêng nhạc nền chạy qua, chỉ lùi xuống
+    narration(film, lines)
+    background.score(film)
+    film.silences.clear()  # đã im ở từng lớp rồi; riêng nhạc nền chạy qua
     return film
 
 

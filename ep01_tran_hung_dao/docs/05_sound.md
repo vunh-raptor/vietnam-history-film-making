@@ -23,7 +23,7 @@ python ep01_tran_hung_dao/edit.py draft    # ghép phim, tự lấy bản trộn
 | `credits.txt` | từng bản thu, của ai, giấy phép gì |
 | `report.txt` | độ lớn đo được của từng đoạn |
 
-Cả phim đo được chừng −16 LUFS, đỉnh −1,5 dBTP. To nhất là trận đánh (−13). Lời kể ở quanh −17, cảnh lặng thì khẽ hơn, nhiều nhất 1 dB. Nhạc nền chừng −18 tới −19 lúc không lời, chừng −27 dưới lời.
+Cả phim đo được chừng −16 LUFS, đỉnh −1,5 dBTP. To nhất là trận đánh (−13). Lời kể ở quanh −17, cảnh lặng thì khẽ hơn, nhiều nhất 1 dB. Nhạc nền chừng −27 suốt phim.
 
 Mốc giờ lấy từ `storyboard.py` và từ đường bay. Đổi độ dài một cú máy thì chạy lại `scripts/sound.sh`, tiếng đi theo hình. Nếu quên, `edit.py` thấy bản trộn không dài bằng phim thì bỏ tiếng và báo, không ghép lệch.
 
@@ -38,9 +38,9 @@ Mốc giờ lấy từ `storyboard.py` và từ đường bay. Đổi độ dài
 
 ## Nhạc nền
 
-`sound/background.py` thêm một bus nhạc nền (`stems/background.wav`) lên trên phần tiếng của phim: bản nhạc chạy liền từ giây 35, hết thì lặp lại từ giây 35, tới hết phim. Dưới lời kể nhạc lùi xuống trong 2 giây, hết lời thì dâng lên trong 3 giây; các câu cách nhau dưới 5 giây tính là một đoạn, nhạc ở yên mức thấp. Muốn nhạc to hay nhỏ hơn thì đổi `OPEN` (lúc không lời) và `UNDER` (dưới lời).
+`sound/background.py` thêm một bus nhạc nền (`stems/background.wav`) lên trên phần tiếng của phim: bản nhạc chạy liền từ giây 35, hết thì lặp lại từ giây 35, tới hết phim. Nhạc to đều một mức suốt phim, không lên xuống theo lời kể; muốn to hay nhỏ hơn thì đổi `LEVEL`.
 
-Tệp `music2.m4a` không lên git vì kho công khai; để ở `sound/music/` hoặc thư mục Downloads. Nhạc cụ có cao độ của phim nâng lên 3 nửa cung (`KEY` trong `period_instruments.py`) cho cùng giọng với bản nhạc. Trống trong trận Bạch Đằng to và dày hơn: `LOUDER`, `THICKER` trong `mixer.py`. Nhạc nền chạy qua cả những chỗ im bặt, chỉ lùi xuống.
+Tệp `music2.m4a` không lên git vì kho công khai; để ở `sound/music/` hoặc thư mục Downloads. Nhạc cụ có cao độ của phim nâng lên 3 nửa cung (`KEY` trong `period_instruments.py`) cho cùng giọng với bản nhạc. Trống trong trận Bạch Đằng to và dày hơn: `LOUDER`, `THICKER` trong `mixer.py`. Nhạc nền chạy qua cả những chỗ im bặt.
 
 ## Hình dáng: ba hồi chín tiếng
 
