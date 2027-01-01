@@ -9,6 +9,7 @@ import sys
 from dataclasses import replace
 from functools import lru_cache
 
+import background
 import moments as m
 import numpy as np
 from filmsound import layers, load
@@ -513,11 +514,15 @@ def voices():
 
 
 def narration(film, lines):
-    """Người kể và những câu trích sử, cùng một giọng. Đặt sau cùng, vì nền phải hạ xuống dưới lời. Tiếng nằm giữa khoảng chữ hiện trên hình."""
+    """Người kể và những câu trích sử, cùng một giọng. Đặt sau cùng, vì nền phải hạ xuống dưới lời. Tiếng nằm giữa khoảng chữ hiện trên hình.
+    Trả về [(giây bắt đầu, giây hết)] của từng câu."""
+    spans = []
     for shown, line, voice in lines:
         when = shown + float(np.clip((line.length - voice.seconds) / 2, .1, .5))
-        lowered = film.speak(line.spoken, voice, when, -24)
+        lowered = film.speak(line.spoken, voice, when, -20)
+        spans.append((when, when + voice.seconds))
         print(f"  {when:7.2f}  đọc {voice.seconds:.2f} giây, chữ hiện {line.length:.2f} giây, nền hạ {abs(lowered):4.1f} dB: {line.spoken}")
+    return spans
 
 
 SCENES = {  # tên đoạn: (hàm, cảnh đầu tiên của nó)
@@ -530,11 +535,13 @@ SCENES = {  # tên đoạn: (hàm, cảnh đầu tiên của nó)
 
 def build(names=SCENES):
     lines = voices()
-    film = Mixer(m.LENGTH, {name: m.shot(*first)[0] for name, (_, *first) in SCENES.items()})
+    background.find()  # thiếu nhạc thì báo ngay, khỏi chờ trộn xong
+    film = Mixer(m.LENGTH, dict(sorted(((name, m.shot(*first)[0]) for name, (_, *first) in SCENES.items()), key=lambda scene: scene[1])))
     son, quiet, out = m.shot("father_son-son")[0], m.shot("battle_wide-quiet")[0], m.at("last_counsel-candle", m.CANDLE[1])
     film.silence(son, son + 2.4)  # ba lần im bặt: người con không trả lời; dòng sông sau trận; ngọn nến vừa tắt
     film.silence(quiet, quiet + 2.5)
     film.silence(out + .05, m.shot("ending", 1)[0])
+    film.battle = (m.shot("decoy-look_back")[0], quiet)
     film.flashes = [m.shot("father_hands-hands", 30), m.shot("iron_tip-hands", 104), m.shot("campfire-general", 200)]
     kept = [f for place in ("foley", "period_instruments", __name__) for f in vars(sys.modules[place]).values() if hasattr(f, "cache_clear")]
     for name, scene in [*((name, SCENES[name][0]) for name in names), ("tide_clock", tide_clock)]:
@@ -542,7 +549,8 @@ def build(names=SCENES):
         for f in kept:  # mỗi đoạn dùng tiếng riêng; quên tiếng của đoạn trước để không phình bộ nhớ
             f.cache_clear()
         print(f"  {name}", flush=True)
-    narration(film, lines)
+    background.score(film, narration(film, lines))
+    film.silences.clear()  # đã im ở từng lớp rồi; riêng nhạc nền chạy qua, chỉ lùi xuống
     return film
 
 
@@ -552,5 +560,5 @@ if __name__ == "__main__":
         film = build(chosen)
         report = film.excerpt(min(film.spans[name][0] for name in chosen), max(film.spans[name][1] for name in chosen)).render(OUT / "parts")
     else:
-        report = build().render(OUT, loudness=-17.2)
+        report = build().render(OUT, loudness=-15)
     print(report)

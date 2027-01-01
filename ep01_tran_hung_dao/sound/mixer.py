@@ -5,19 +5,22 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 from filmsound import SR, Clip, Film
 from filmsound.clip import gain, loudness
-from filmsound.film import STEMS
+from filmsound.film import STEMS, Layer
 from period_instruments import peak
 
 EDGE = .006  # giây: cắt tiếng gọn mà không lách tách
 CLEAR = 11  # lời kể nổi hơn nền chừng này dB
 DEEPEST = -10  # nhưng không hạ nền quá mức này, kẻo tiếng trống đang ngân bị bóp nghẹt
-SOFTER = 3  # ở cảnh lặng thì đọc khẽ hơn, nhiều nhất chừng này dB
+IN_BATTLE = 8, -15  # hai số trên, riêng trong trận Bạch Đằng: trống to hơn nên phải nhường nhiều hơn khi có lời
+SOFTER = 1  # ở cảnh lặng thì đọc khẽ hơn, nhiều nhất chừng này dB
+LOUDER, THICKER = 2.0, 1.5  # trống trong trận Bạch Đằng: đỉnh sóng cao thêm mấy dB; thân tiếng dày lên bao nhiêu
 
 
 @dataclass
 class Mixer(Film):
     """flashes: những khoảng ký ức chớp về. Trong khoảng ấy mọi lớp đều câm, trừ lớp nào khai through=True; hết khoảng thì tiếng trở lại như cũ."""
     flashes: list[tuple[float, float]] = field(default_factory=list)
+    battle: tuple[float, float] = (0., 0.)  # trong khoảng này mọi tiếng trống đánh to và dày hơn
 
     def __post_init__(self):
         self.mixed = {name: np.zeros((round(self.seconds * SR), 2), np.float32) for name in STEMS}
@@ -36,10 +39,18 @@ class Mixer(Film):
         self.mixed[layer.stem][start:start + len(samples)] += samples
         self.layers.append(replace(layer, clip=Clip(np.zeros((0, 2), np.float32), layer.clip.sources)))
 
+    def add_bus(self, name, clip):
+        """Thêm một đường tiếng dài bằng cả phim, đã chỉnh to nhỏ xong. Nó chạy suốt, không theo những chỗ im bặt; trộn xong có tệp riêng trong stems/."""
+        self.mixed[name] = clip.samples
+        self.layers.append(Layer(name, Clip(np.zeros((0, 2), np.float32), clip.sources), 0., name, ()))
+
     def strike(self, name, clip, when, level, until=None, fall=0.0, **how):
         """Một tiếng ngắn, độ mạnh tính theo đỉnh sóng (dBFS). until: nếu lúc ấy nó còn ngân thì cho tắt."""
         if until is not None and when + clip.seconds > until:
             how |= dict(until=until, fall=fall)
+        if "trống" in name and self.battle[0] <= when < self.battle[1]:
+            clip, level = peak(clip, 0), level + LOUDER
+            clip = clip._new(np.tanh(THICKER * clip.samples))
         self.add(name, peak(clip, level), when, **how)
 
     def land(self, name, clip, when, level, **how):
@@ -58,8 +69,9 @@ class Mixer(Film):
         end = when + clip.seconds
         under = slice(round(when * SR), round(end * SR))
         bed = loudness(self.mixed["music"][under] + self.mixed["effects"][under])
-        lufs = float(np.clip(bed + CLEAR + SOFTER, lufs - SOFTER, lufs))
-        down = float(np.clip(lufs - CLEAR - bed, DEEPEST, 0))
+        clear, deepest = IN_BATTLE if self.battle[0] <= when < self.battle[1] else (CLEAR, DEEPEST)
+        lufs = float(np.clip(bed + clear + SOFTER, lufs - SOFTER, lufs))
+        down = float(np.clip(lufs - clear - bed, deepest, 0))
         around = np.arange(round((when - .15) * SR), min(round((end + 1.2) * SR), round(self.seconds * SR)))
         curve = gain(down * np.interp(around / SR, [when - .15, when + .05, end - .2, end + 1.2], [0, 1, 1, 0]))[:, None].astype(np.float32)
         for stem in ("music", "effects"):

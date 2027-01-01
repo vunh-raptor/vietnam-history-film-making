@@ -11,6 +11,7 @@ from filmsound.clip import db, midi
 from scipy.signal import lfilter
 
 BRONZE = {55.0: (-2, 4.4), 247.0: (-5, 3.6), 277.0: (-6, 3.2), 330.0: (-6, 2.8)}  # Hz: (độ mạnh dB, giây ngân tới lúc tắt 60 dB)
+KEY = 3  # mọi nhạc cụ có cao độ nâng lên 3 nửa cung: năm nốt của phim thành Đô Rê Mi Sol La, cùng giọng với bản nhạc nền (background.py)
 SPLIT = 1.0035  # mặt trống đúc tay không tròn đều nên mỗi âm tách làm đôi, sát nhau: nghe ra tiếng ngân dập dềnh
 
 
@@ -45,7 +46,7 @@ def bronze_drum(force=1.0):
     sung = [peak(layers(ring(struck, hz, seconds).pan(-.35), ring(struck, hz * SPLIT, seconds).pan(.35)), level) for hz, (level, seconds) in BRONZE.items()]
     shimmer = peak(metal.highpass(600).lowpass(1500 + 4500 * force).fade(0, 4.2), -27 + 9 * force)
     knock = peak(hit("orchestra/slitdrum1_ff_1", -5), -24 + 6 * force)
-    return peak(layers(*sung, peak(skin, -4), shimmer, knock).fade(0, 1), -3)
+    return peak(layers(*sung, peak(skin, -4), shimmer, knock).fade(0, 1), -3).pitch(KEY)
 
 
 @lru_cache(maxsize=None)
@@ -80,7 +81,7 @@ def rim(take=0):
 def gong(note="A2", force=.5):
     """Chiêng. Bản thu có âm chính 143 Hz; đổi tốc độ cho âm ấy rơi đúng nốt."""
     name = "orchestra/gongHit_f.wav" if force > .8 else "orchestra/gongHit_mf" if force > .4 else "orchestra/gongHit_p"
-    shift = midi(note) - (69 + 12 * np.log2(142.6 / 440))
+    shift = midi(note) + KEY - (69 + 12 * np.log2(142.6 / 440))
     return peak(hit(name, round(shift, 2)).lowpass(900 + 3500 * force, 1).cut(0, 16).fade(0, 9), -6)
 
 
@@ -93,7 +94,7 @@ def cymbals(force=1.0):
 @lru_cache(maxsize=None)
 def bamboo(take=0, note="A2"):
     """Ống tre gõ gọi quân: "lấy ống tre lớn gõ gọi nhau, xa cũng nghe" (Trần Phu). Cũng là chiếc đồng hồ gỗ của con nước. Thế chỗ: mõ gỗ thật."""
-    body = hit("orchestra/LogDrumLo_MedM_v3_rr1_Sum", midi(note) - (69 + 12 * np.log2(108.4 / 440)))
+    body = hit("orchestra/LogDrumLo_MedM_v3_rr1_Sum", midi(note) + KEY - (69 + 12 * np.log2(108.4 / 440)))
     edge = hit(f"orchestra/slitdrum{take % 3}_ff_1", -1)
     return peak(peak(body, -10) + peak(edge, -4), -6)
 
@@ -108,4 +109,4 @@ def tranh(note, loud=False, trembling=False):
     file = f"{FILE_NOTE[name]}{int(note[-1]) - (name != 'B')}"  # tên tệp thấp hơn tiếng thật một quãng tám
     folder, tail = ("Vibrato", "_vib_ff_1" if loud else "_vib_mf_1") if trembling else ("Normal", "_ff_1" if loud else "_mf_1")
     flat = -.37 if file == "C#3" else 0  # dây này của cây đàn thu mẫu căng hơi già
-    return peak(hit(f"instruments/Chordophones/Zithers/Dan Tranh/{folder}/{file}{tail}.wav", -2 + flat), -9)
+    return peak(hit(f"instruments/Chordophones/Zithers/Dan Tranh/{folder}/{file}{tail}.wav", -2 + flat + KEY), -9)

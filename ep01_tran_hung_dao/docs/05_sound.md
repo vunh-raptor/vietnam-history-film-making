@@ -23,7 +23,7 @@ python ep01_tran_hung_dao/edit.py draft    # ghép phim, tự lấy bản trộn
 | `credits.txt` | từng bản thu, của ai, giấy phép gì |
 | `report.txt` | độ lớn đo được của từng đoạn |
 
-Cả phim đo được −17,6 LUFS, đỉnh −1,5 dBTP. To nhất là trận đánh, cú đuổi, đoạn kết và duyệt binh (−14 tới −15), khẽ nhất là lúc nằm chờ (−27). Lời kể ở quanh −18,6, cảnh lặng thì khẽ hơn, nhiều nhất 3 dB.
+Cả phim đo được chừng −16 LUFS, đỉnh −1,5 dBTP. To nhất là trận đánh (−13). Lời kể ở quanh −17, cảnh lặng thì khẽ hơn, nhiều nhất 1 dB. Nhạc nền chừng −18 tới −19 lúc không lời, chừng −27 dưới lời.
 
 Mốc giờ lấy từ `storyboard.py` và từ đường bay. Đổi độ dài một cú máy thì chạy lại `scripts/sound.sh`, tiếng đi theo hình. Nếu quên, `edit.py` thấy bản trộn không dài bằng phim thì bỏ tiếng và báo, không ghép lệch.
 
@@ -35,6 +35,12 @@ Mốc giờ lấy từ `storyboard.py` và từ đường bay. Đổi độ dài
 | tiếng trống, chiêng, mõ, đàn tranh | `sound/period_instruments.py` |
 | gỗ, nước, tên, lửa, hơi thở, tiếng thét | `sound/foley.py` |
 | khung hình của nhát vồ, tiếng thét, cọc xuyên đáy | `sound/moments.py` |
+
+## Nhạc nền
+
+`sound/background.py` thêm một bus nhạc nền (`stems/background.wav`) lên trên phần tiếng của phim: bản nhạc chạy liền từ giây 35, hết thì lặp lại từ giây 35, tới hết phim. Dưới lời kể nhạc lùi xuống trong 2 giây, hết lời thì dâng lên trong 3 giây; các câu cách nhau dưới 5 giây tính là một đoạn, nhạc ở yên mức thấp. Muốn nhạc to hay nhỏ hơn thì đổi `OPEN` (lúc không lời) và `UNDER` (dưới lời).
+
+Tệp `music2.m4a` không lên git vì kho công khai; để ở `sound/music/` hoặc thư mục Downloads. Nhạc cụ có cao độ của phim nâng lên 3 nửa cung (`KEY` trong `period_instruments.py`) cho cùng giọng với bản nhạc. Trống trong trận Bạch Đằng to và dày hơn: `LOUDER`, `THICKER` trong `mixer.py`. Nhạc nền chạy qua cả những chỗ im bặt, chỉ lùi xuống.
 
 ## Hình dáng: ba hồi chín tiếng
 
@@ -82,7 +88,7 @@ Mười một câu kể và bốn câu trích sử, cùng một người đọc.
 - Giọng mẫu nằm ở `assets/narrator/voice.wav`. Câu nào cũng đọc nối tiếp ngay sau mẫu ấy, nên cả loạt phim là một người.
 - Mỗi câu đọc nhiều lượt rồi chọn một. Người dựng không nghe được nên chọn theo số đo: máy nghe chữ (Whisper) nhận ra từng tiếng rõ tới đâu, nhịp đọc, cao độ, độ giống giọng mẫu. Tai của chủ phim mới là chốt cuối.
 - Bảng `READING` trong `narrator.py` giữ lượt đã chọn và chỗ ngắt hơi của từng câu. Sửa chữ ở `storyboard.py` thì sửa cả ở đó, rồi chọn lại lượt bằng `scripts/narrator.sh try <câu>`.
-- Dưới lời, nhạc và tiếng động hạ xuống vừa đủ để lời nổi hơn 11 dB, sâu nhất là hạ 10 dB. Nhát trống rơi trước câu vẫn giữ nguyên sức.
+- Dưới lời, nhạc và tiếng động hạ xuống vừa đủ để lời nổi hơn 11 dB, sâu nhất là hạ 10 dB (trong trận Bạch Đằng: nổi hơn 8 dB, hạ tới 15 dB). Nhát trống rơi trước câu vẫn giữ nguyên sức.
 
 ## Căn cứ
 
@@ -98,7 +104,7 @@ Bản dịch trong bảng là của dự án.
 | Mưa tên | Nguyên sử q.166, trong [01_sources.md](01_sources.md) | 矢下如雨 |
 | Cao độ của trống đồng | L. M. Nickerson, [luận văn Đại học Northern Illinois, 1999](https://huskiecommons.lib.niu.edu/allgraduate-thesesdissertations/5284) | một trống Karen ngân quanh 330, 277, 247 và 55 Hz |
 
-Từ bốn âm ấy ra năm nốt của cả phim: E F♯ A B C♯. Tựa vào E thì nghe hơi Bắc (hôm nay, duyệt binh), tựa vào F♯ thì hơi Nam (đêm, chiến trận).
+Từ bốn âm ấy ra năm nốt của cả phim: E F♯ A B C♯ (khi trộn nâng cả bộ lên 3 nửa cung cho hợp bản nhạc nền). Tựa vào E thì nghe hơi Bắc (hôm nay, duyệt binh), tựa vào F♯ thì hơi Nam (đêm, chiến trận).
 
 **Có thật nhưng không chứng minh được là thời Trần**
 
