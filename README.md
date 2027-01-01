@@ -106,7 +106,7 @@ Tượng và nhà cửa được đo từ ảnh Mapillary, OpenStreetMap và ả
 | `…/scenes/city/` | Công trường Mê Linh, tượng, đường Tôn Đức Thắng, cầu Ba Son, cây, lá |
 | `…/scenes/history/` | Phần lịch sử: `history_shot` điều phối, `stage_*` dàn cảnh, `camera_setups` góc máy, `natural_look` ánh sáng |
 | `…/scenes/orbit/` | Trọn dáng nước Việt Nam nhìn từ quỹ đạo, hạ liền mạch xuống bãi cọc |
-| `…/scenes/map/` | Bản đồ và gia phả: `mapfilm` vẽ từng bản đồ, `mapkit` bộ vẽ, `history_maps` bảy bản đồ kể chuyện, `context` hình bối cảnh, `plates` và `sprites` dựng tấm nền, hình tàu bằng Blender, `cues.json` giờ từng câu |
+| `…/scenes/map/` | Bản đồ và gia phả: `mapfilm` vẽ từng bản đồ, `mapkit` bộ vẽ, `history_maps` bảy bản đồ kể chuyện, `context` hình bối cảnh, `dreamscape` nền mơ (sông sáng, mây thật), `arrival` nối cú quỹ đạo vào bản đồ, `plates` và `sprites` dựng tấm nền, hình tàu bằng Blender, `cues.json` giờ từng câu |
 | `…/earth/` | Tải và nướng bản đồ, vị trí mặt trời, mặt trăng, sao năm 1288 |
 | `…/tools/` | Khung thử, chấm màu, dựng cuối; đo đạc từ ảnh và bản đồ |
 | `…/sound/` | Âm thanh: `score` từng đoạn, `narrator` giọng người kể, `period_instruments` nhạc cụ, `foley` tiếng động, `moments` mốc giờ lấy từ hình, `mixer` trộn |

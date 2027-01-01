@@ -55,13 +55,13 @@ class Plate:
     def set(s, im, cam): s.cam = cam; s.levels = {False: [im]}
     def load(s, clouds=False):      # clouds: bản có mây của cùng tấm ấy
         L = s.levels.setdefault(clouds, [])
-        if not L: L.append(cv2.imread(f"{DATA}/plates/{s.name}_{s.frame:04d}{'_may' if clouds else ''}.jpg").astype("f4") / 255)
+        if not L: L.append(cv2.imread(f"{DATA}/plates/{s.name}_{s.frame:04d}{'_may' if clouds else ''}.jpg"))      # giữ 8 bit cho nhẹ: sáu tiến trình cùng vẽ
         while L[-1].shape[1] > W * 1.2: L.append(cv2.resize(L[-1], None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA))
         return L
     def seen(s, cam, G, clouds=False):
         L = s.load(clouds); w0 = L[0].shape[1]; m = G[H // 2, W // 2]; dense = (s.cam.k * w0 / s.cam.project(m)[2]) / (cam.k * W / cam.project(m)[2]); v = float(np.clip(math.log2(max(dense, 1e-6)), 0, len(L) - 1)); i = int(v); out = 0.
         for q, k in ((i, 1 - (v - i)), (min(i + 1, len(L) - 1), v - i)):
-            if k > .01: h, w = L[q].shape[:2]; x, y, _ = s.cam.project(G, w, h); out = out + k * cv2.remap(L[q], (x - .5).astype("f4"), (y - .5).astype("f4"), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+            if k > .01: h, w = L[q].shape[:2]; x, y, _ = s.cam.project(G, w, h); out = out + np.float32(k / 255) * cv2.remap(L[q], (x - .5).astype("f4"), (y - .5).astype("f4"), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
         return np.clip(out, 0, 1).astype("f4")
 
 

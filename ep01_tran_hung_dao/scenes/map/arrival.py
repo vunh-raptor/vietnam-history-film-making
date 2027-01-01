@@ -41,7 +41,7 @@ def sources():      # {số khung: tệp}; bản nháp chưa dựng khung lớn 
 
 @functools.lru_cache(3)
 def _photo(k):
-    p = Plate.__new__(Plate); im = cv2.imread(sources()[k]); p.set(im.astype("f4") / 255, orbit(k)); return p
+    p = Plate.__new__(Plate); im = cv2.imread(sources()[k]); p.set(im, orbit(k)); return p
 
 
 def picture(f, cam):

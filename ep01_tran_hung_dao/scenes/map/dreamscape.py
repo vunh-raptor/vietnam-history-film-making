@@ -47,7 +47,7 @@ def river_mask(cam):
 def quiet(G, clear):
     """1 = phải quang mây: quanh các điểm `clear` [(điểm, bán kính)], và góc trên trái vì năm hiện ở đó."""
     x, y = (q.astype("f4") for q in local(G)); px, py = np.meshgrid(np.arange(W, dtype="f4"), np.arange(H, dtype="f4")); m = ((1 - sst(px, 330, 560)) * (1 - sst(py, 110, 230))).astype("f4")
-    for p, r in clear: m = np.maximum(m, (1 - sst(np.hypot(x - np.float32(p[0]), y - np.float32(p[1])), r * .8, r * 2.)).astype("f4"))
+    for p, r in clear: m = np.maximum(m, (1 - sst(np.hypot(x - np.float32(p[0]), y - np.float32(p[1])), r * 1.2, r * 1.4)).astype("f4"))
     return m
 
 

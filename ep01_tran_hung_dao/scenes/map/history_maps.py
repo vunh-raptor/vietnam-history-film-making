@@ -108,7 +108,7 @@ def arrive(done, t):
 
 def world_map(t):
     c = told("world"); north = c.at("Ở phương Bắc"); fly = between(t, north - 1.9, north + 1.7, 0., 1.); w = float(sst(fly, .30, .85)); out = 0.      # fly: máy bay một mạch từ nước ta lên cao nhìn cả châu Á
-    near = c.at("Họ đòi vua"); k = between(t, north - 1.9, north + 2.6, .50, .08) + between(t, near - .4, c.S(6) + 1.2, 0., .44); cam = glide(arrival.orbit(arrival.frame_at(t)), push(WORLD.cam, UNDER, k), fly, TL); space = Over(WORLD, Over(ARRIVE, FAR, .05), .03, .03) if 0 < fly < 1 else None
+    near = c.at("Họ đòi vua"); k = between(t, north - 1.9, north + 2.6, .50, .08) + between(t, near - .4, c.S(6) + 1.2, 0., .44); cam = glide(arrival.orbit(arrival.frame_at(t)), push(WORLD.cam, UNDER, k), fly, TL); space = Over(WORLD, Over(ARRIVE, FAR, .05), .03, .03) if fly < 1 else None
     if w < 1:      # trước hết là nước ta: máy từ quỹ đạo rơi tiếp vào khúc sông, rồi Đại Việt
         im, G, L = scene(ARRIVE, cam, t, (), space, .06); gone = 1 - float(sst(t, north - 1.1, north - .5)); dv = float(sst(t, c.at("Đại Việt"), c.at("Đại Việt") + 1.2)); river_, then = river_glow(t)
         if dv > 0: haze(im, G, L, spots(VIET), AMBER, .70 * dv, .45)
