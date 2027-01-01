@@ -38,7 +38,7 @@ Mốc giờ lấy từ `storyboard.py` và từ đường bay. Đổi độ dài
 
 ## Nhạc nền
 
-`sound/background.py` thêm một bus nhạc nền (`stems/background.wav`) lên trên phần tiếng của phim: bản nhạc chạy liền từ giây 35, hết thì lặp lại từ giây 35, tới hết phim. Nhạc to đều một mức suốt phim, không lên xuống theo lời kể; muốn to hay nhỏ hơn thì đổi `LEVEL`.
+`sound/background.py` thêm một bus nhạc nền (`stems/background.wav`) lên trên phần tiếng của phim: lượt đầu chạy từ giây 35 tới hết bài, rồi lặp lại cả bài từ giây 0, tới hết phim. Nhạc to đều một mức suốt phim, không lên xuống theo lời kể; muốn to hay nhỏ hơn thì đổi `LEVEL`.
 
 Tệp `music2.m4a` không lên git vì kho công khai; để ở `sound/music/` hoặc thư mục Downloads. Nhạc cụ có cao độ của phim nâng lên 3 nửa cung (`KEY` trong `period_instruments.py`) cho cùng giọng với bản nhạc. Trống trong trận Bạch Đằng to và dày hơn: `LOUDER`, `THICKER` trong `mixer.py`. Nhạc nền chạy qua cả những chỗ im bặt.
 

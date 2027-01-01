@@ -1,4 +1,4 @@
-"""Bus nhạc nền: một bản nhạc chạy liền từ giây 35 của nó, hết thì lặp lại từ giây 35, tới hết phim. Không cắt ghép khúc nào khác.
+"""Bus nhạc nền: lượt đầu chạy từ giây 35 của bản nhạc tới hết bài, rồi lặp lại cả bài từ giây 0, tới hết phim. Không cắt ghép khúc nào khác.
 
 Nhạc to đều một mức suốt phim, không lên xuống theo lời kể; chỉ vào êm ở giây đầu và tắt dần ở cuối phim.
 Tệp nhạc không nằm trong kho (kho công khai): để ở sound/music/music2.m4a hoặc trong thư mục Downloads."""
@@ -15,7 +15,7 @@ NAME = "music2.m4a"
 PLACES = (Path(__file__).resolve().parent / "music", Path.home() / "Downloads", Path.home() / "Desktop")
 CREDIT = Source(f"nhạc nền ({NAME})", "nhạc do chủ phim đưa; tự kiểm quyền sử dụng trước khi đăng phim")
 START = 34.9  # giây 35 của bản nhạc, lùi một chút cho trúng nhát đầu ô nhịp
-LOOP = 78 * 1.93539  # 78 ô nhịp thì vòng lại, lúc hợp âm cuối đang ngân: nhịp không hụt
+FIRST, AGAIN = .168, 185.885  # giây của nhát đầu tiên trong bài, và của ô nhịp mà lượt sau vào: hợp âm cuối đang ngân, nên nhịp không hụt và không có khoảng trống
 
 LEVEL = -31.0  # nhạc to chừng nào (LUFS, trước khi nâng cả phim lên độ to cuối cùng; lời kể ở cùng thước này là -20). Muốn to hơn thì tăng, ví dụ -28
 ENDING = 6.0  # giây: nhạc tắt dần ở cuối phim
@@ -34,16 +34,17 @@ def recording(path):
 
 
 def looped(song, seconds):
-    """Cả phim đầy nhạc. Vòng lặp nào rơi gần lúc cọc xuyên đáy tàu (lệch dưới 1,5 giây) thì xê dịch cả bus cho trúng hẳn."""
-    late = round(m.IMPACT / LOOP) * LOOP - m.IMPACT
-    late = late if abs(late) < 1.5 else 0.
+    """Cả phim đầy nhạc. Lượt sau vào khi lượt trước đang ngân nốt cuối; đuôi lượt trước vẫn ngân tiếp bên dưới tới hết."""
     bus = np.zeros((round(seconds * SR), 2), np.float32)
-    for n in range(int((seconds + late) / LOOP) + 1):
-        start = round((n * LOOP - late) * SR) if n else 0
-        part = song[round((START + (0 if n else late)) * SR):][:len(bus) - start].copy()
-        edge = round((.02 if n else 2.) * SR)
-        part[:edge] *= np.linspace(0, 1, edge, dtype=np.float32)[:len(part), None]
+    when, since = 0., START
+    while when < seconds:
+        start = round(when * SR)
+        part = song[round(since * SR):][:len(bus) - start].copy()
+        if since:  # vào giữa bài thì vào êm
+            edge = min(2 * SR, len(part))
+            part[:edge] *= np.linspace(0, 1, edge, dtype=np.float32)[:, None]
         bus[start:start + len(part)] += part
+        when, since = when + AGAIN - since - FIRST, 0.
     return bus
 
 
