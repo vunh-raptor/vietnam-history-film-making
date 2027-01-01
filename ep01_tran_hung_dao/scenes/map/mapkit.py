@@ -100,6 +100,10 @@ def glow(im, M, color, core=1., halo=1., wide=9., white=.30):
     im *= 1 - .85 * a; im += a * hot * 1.05 + (g1 * .75 + g2 * 1.1)[..., None] * color * halo * .8; return im
 
 
+def bed(im, M, width):      # nền bản đồ sáng thì lót một vệt sẫm mềm dưới đường quân cho nét đỏ, nét vàng nổi lên
+    m = cv2.GaussianBlur(cv2.dilate(M, np.ones((3, 3), "u1")), (0, 0), width * 1.3)[..., None]; im *= 1 - np.clip(m * 1.1, 0, .8) * np.array([.85, .95, .45], "f4"); return im
+
+
 def road(im, cam, path, hi, color, t, width=2.6, lo=0., k=1., head=True, flow=1.):
     """Đường quân đi: sáng dần từ gốc tới đầu, có các vệt chạy theo hướng đi và mũi nhọn ở đầu."""
     if hi <= lo or k <= 0: return im
@@ -111,7 +115,7 @@ def road(im, cam, path, hi, color, t, width=2.6, lo=0., k=1., head=True, flow=1.
             if len(q) > 1: cv2.polylines(D, [q], False, 255, max(1, round(width * 1.25 * SS)), cv2.LINE_AA, 4)
         M = np.maximum(M, cv2.resize(D, (W, H), interpolation=cv2.INTER_AREA).astype("f4") / 255 * flow)
     if head: M = np.maximum(M, arrow(cam, path, hi, width))
-    return glow(im, M * k, color)
+    return glow(bed(im, M * k, width), M * k, color)
 
 
 def arrow(cam, path, u, width):

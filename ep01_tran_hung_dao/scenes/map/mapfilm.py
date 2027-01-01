@@ -85,8 +85,8 @@ def section(im, level, k, enter, stuck):
 
 def plan(t):
     """Bản đồ B: kế đánh. Nước cạn -> đường giặc -> cọc -> phục binh -> nước lớn, nhử -> nước rút, đổ ra."""
-    c = CUES["plan"]; S, E, T = c["S"], c["E"], c["seconds"]; q = float(np.interp(t, [0, S["B3"], E["B4"], S["B5"] + 1.2, E["B5"], T], [0, .16, .34, .52, .93, 1.])); cam = cam_river(q); G = cam.ground()
-    im = night(RIVER.seen(cam, G), .80, .84); hi = sst(t, S["B5"] + .1, S["B5"] + 1.3) * (1 - sst(t, S["B6"] - .05, S["B6"] + 1.35)); im = tide(im, G, hi)
+    c = CUES["plan"]; S, E, T = c["S"], c["E"], c["seconds"]; q = float(np.interp(t, [0, S["B3"], E["B4"], S["B5"] + 1.2, E["B5"], T], [0, .16, .34, .52, .93, 1.])); cam = cam_river(q)
+    im, G, _ = dream(RIVER, cam, t, clouds=0., shore_=0.); hi = sst(t, S["B5"] + .1, S["B5"] + 1.3) * (1 - sst(t, S["B6"] - .05, S["B6"] + 1.35)); im = tide(im, G, hi)
     main = Path(MAIN); way = float(sst(t, S["B2"] + .1, E["B2"] - .1)); dim = 1 - .72 * sst(t, S["B3"] - .2, S["B3"] + .6); gone = 1 - sst(t, S["B5"] - .2, S["B5"] + .5); road(im, cam, main, way, RED, t, 3.0, k=dim * gone * .9)
     later = []
     for i, (name, (seg, n)) in enumerate(STAKES.items()):
@@ -147,7 +147,7 @@ def flood(im, G, k, centers):      # vùng giặc chiếm: màu đỏ lan ra
 
 def flight(t):
     """Bản đồ C, đầu năm 1285: mất kinh thành, thuyền nhỏ chở hai vua, thuyền rồng đi hướng khác."""
-    c = CUES["flight"]; S, E, T = c["S"], c["E"], c["seconds"]; cam = cam_north(t, c); G = cam.ground(); im = night(NORTH.seen(cam, G), .60, .78)
+    c = CUES["flight"]; S, E, T = c["S"], c["E"], c["seconds"]; cam = cam_north(t, c); im, G, _ = dream(NORTH, cam, t, hm.CLEAR + [(Path(q).at(u), 2.6e4) for q in (SMALL, ROYAL, DOWN) for u in np.linspace(0, 1, 7)], DELTA)
     r1 = float(sst(t, S["C2"] + .4, S["C2b"] - .1)); r2 = float(sst(t, S["C2b"] - .4, E["C2b"] - .7)); r3 = float(sst(t, S["C3"] - .1, S["C3"] + 1.5)); fall = float(sst(t, E["C2"] - .5, E["C2"] + .5)); leave = float(sst(t, S["C5"], S["C5"] + .5)); calm = 1 - .55 * float(sst(t, S["C5"] - .6, S["C5"] + .4))
     flood(im, G, .85 * calm, [(NORTH_E[0] * (1 - r1) + VK * r1, 6e4 * r1), (VK * (1 - r2) + TL * r2, 6.5e4 * r2), (TL * (1 - r3) + DOWN[-1] * r3, 6.2e4 * r3)])
     road(im, cam, Path(NORTH_E), r1, RED, t, 3.0, k=calm, head=r1 < .99); road(im, cam, Path(NORTH_W), r1, RED, t, 2.4, k=calm, head=r1 < .99); road(im, cam, Path(TO_CAPITAL), r2, RED, t, 3.2, k=calm, head=r2 < .99); road(im, cam, Path(DOWN), r3 * .90, RED, t, 3.0, k=calm)
@@ -171,6 +171,7 @@ def stamp(im, big, small, k): text(im, 54, 58, big, 34, k, weight="segoeuib"); t
 
 
 import history_maps as hm      # bảy bản đồ còn lại
+from context import DELTA, dream
 SHOTS = {"plan": plan, "flight": flight, "world": hm.world_map, "family": hm.family_tree, "war1258": hm.war1258, "pretext": hm.pretext_map, "summer1285": hm.summer1285, "campaign": hm.campaign, "peace1294": hm.peace1294}
 
 
