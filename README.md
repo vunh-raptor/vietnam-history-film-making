@@ -66,6 +66,7 @@ python $E/scenes/map/mapfilm.py all                       # chín bản đồ, c
 # âm thanh: chỉ dùng CPU, chạy được cả lúc đang dựng hình
 scripts/sound.sh                                          # trộn cả phim (~2 phút); edit.py tự lấy bản trộn này
 scripts/sound.sh climax ending                            # chỉ vài đoạn, để nghe thử
+# nhạc nền: chép bản nhạc vào ep01_tran_hung_dao/sound/music/music2.m4a (không lên git), rồi chạy lại scripts/sound.sh
 
 # cả phim
 python $E/edit.py draft                                   # bản nháp, ghép từ bản xem chuyển động và khung thử
@@ -109,7 +110,7 @@ Tượng và nhà cửa được đo từ ảnh Mapillary, OpenStreetMap và ả
 | `…/scenes/map/` | Bản đồ và gia phả: `mapfilm` vẽ từng bản đồ, `mapkit` bộ vẽ, `history_maps` bảy bản đồ kể chuyện, `context` hình bối cảnh, `dreamscape` nền mơ (sông sáng, mây thật), `arrival` nối cú quỹ đạo vào bản đồ, `plates` và `sprites` dựng tấm nền, hình tàu bằng Blender, `cues.json` giờ từng câu |
 | `…/earth/` | Tải và nướng bản đồ, vị trí mặt trời, mặt trăng, sao năm 1288 |
 | `…/tools/` | Khung thử, chấm màu, dựng cuối; đo đạc từ ảnh và bản đồ |
-| `…/sound/` | Âm thanh: `score` từng đoạn, `narrator` giọng người kể, `period_instruments` nhạc cụ, `foley` tiếng động, `moments` mốc giờ lấy từ hình, `mixer` trộn |
+| `…/sound/` | Âm thanh: `score` từng đoạn, `background` bus nhạc nền, `narrator` giọng người kể, `period_instruments` nhạc cụ, `foley` tiếng động, `moments` mốc giờ lấy từ hình, `mixer` trộn |
 | `…/audio/` | Bản tiếng đầu tiên, đã bị bác, không dùng nữa |
 
 ## Quy ước đặt tên

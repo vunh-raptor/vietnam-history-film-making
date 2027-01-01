@@ -12,19 +12,32 @@ EDGE = .006  # giây: cắt tiếng gọn mà không lách tách
 CLEAR = 11  # lời kể nổi hơn nền chừng này dB
 DEEPEST = -10  # nhưng không hạ nền quá mức này, kẻo tiếng trống đang ngân bị bóp nghẹt
 SOFTER = 3  # ở cảnh lặng thì đọc khẽ hơn, nhiều nhất chừng này dB
+OLD_TUNES = ("nền chiêng", "chiêng", "đàn tranh", "dây cầu ngân", "nốt trầm", "đoàn tàu hiện ra")  # nhạc cũ của phim: có bus nhạc nền thì thôi, kẻo hai bản nhạc hai giọng đá nhau
 
 
 @dataclass
 class Mixer(Film):
     """flashes: những khoảng ký ức chớp về. Trong khoảng ấy mọi lớp đều câm, trừ lớp nào khai through=True; hết khoảng thì tiếng trở lại như cũ."""
     flashes: list[tuple[float, float]] = field(default_factory=list)
+    song: object = None  # bus nhạc nền (background.py), nếu có
+    fights: list[tuple[float, float]] = field(default_factory=list)  # những khoảng trống trận được đánh to hơn
+    harder: float = 0.0  # to hơn chừng này dB
+    talk: list[tuple[float, float, float, float]] = field(default_factory=list)  # (từ, tới, lời nổi hơn nền mấy dB, lời đọc to thêm mấy dB); ngoài các khoảng này thì theo CLEAR
+    bronze: int = 0  # nâng trống đồng mấy nửa cung cho hợp giọng nhạc nền
 
     def __post_init__(self):
         self.mixed = {name: np.zeros((round(self.seconds * SR), 2), np.float32) for name in STEMS}
 
-    def add(self, name, clip, at=0.0, *, through=False, **how):
+    def add_bus(self, name):
+        """Thêm một đường tiếng riêng; trộn xong có tệp riêng trong stems/."""
+        self.mixed[name] = np.zeros_like(self.mixed["music"])
+
+    def add(self, name, clip, at=0.0, *, through=False, bus=None, **how):
+        if self.song and name.startswith(OLD_TUNES):
+            return
         super().add(name, clip, at, **how)
         layer = self.layers.pop()
+        layer = replace(layer, stem=bus or layer.stem)
         start, samples = self._placed(layer)
         if start < 0:
             start, samples = 0, samples[-start:]
@@ -40,6 +53,8 @@ class Mixer(Film):
         """Một tiếng ngắn, độ mạnh tính theo đỉnh sóng (dBFS). until: nếu lúc ấy nó còn ngân thì cho tắt."""
         if until is not None and when + clip.seconds > until:
             how |= dict(until=until, fall=fall)
+        if "trống" in name and "đồng" not in name and any(a <= when < b for a, b in self.fights):
+            level += self.harder
         self.add(name, peak(clip, level), when, **how)
 
     def land(self, name, clip, when, level, **how):
@@ -57,13 +72,16 @@ class Mixer(Film):
         Nền hạ sát ngay trước tiếng đầu, nên nhát trống rơi trước câu vẫn còn nguyên sức. Gọi sau khi mọi lớp khác đã đặt xong."""
         end = when + clip.seconds
         under = slice(round(when * SR), round(end * SR))
-        bed = loudness(self.mixed["music"][under] + self.mixed["effects"][under])
-        lufs = float(np.clip(bed + CLEAR + SOFTER, lufs - SOFTER, lufs))
-        down = float(np.clip(lufs - CLEAR - bed, DEEPEST, 0))
+        clear, lift = next(((c, up) for a, b, c, up in self.talk if a <= when < b), (CLEAR, 0))
+        lufs += lift
+        bed = loudness(sum(samples[under] for stem, samples in self.mixed.items() if stem != "voice"))
+        lufs = float(np.clip(bed + clear + SOFTER, lufs - SOFTER, lufs))
+        down = float(np.clip(lufs - clear - bed, DEEPEST, 0))
+        more = float(np.clip(lufs - clear - bed - down, DEEPEST, 0))  # vẫn còn to thì nhạc và trống nhường thêm, tiếng động để nguyên
         around = np.arange(round((when - .15) * SR), min(round((end + 1.2) * SR), round(self.seconds * SR)))
-        curve = gain(down * np.interp(around / SR, [when - .15, when + .05, end - .2, end + 1.2], [0, 1, 1, 0]))[:, None].astype(np.float32)
-        for stem in ("music", "effects"):
-            self.mixed[stem][around[0]:around[-1] + 1] *= curve
+        dip = np.interp(around / SR, [when - .15, when + .05, end - .2, end + 1.2], [0, 1, 1, 0])
+        for stem in self.mixed.keys() - {"voice"}:
+            self.mixed[stem][around[0]:around[-1] + 1] *= gain((down + more * (stem != "effects")) * dip)[:, None].astype(np.float32)
         self.add(name, clip, when, lufs=lufs, stem="voice")
         return down
 

@@ -9,6 +9,7 @@ import sys
 from dataclasses import replace
 from functools import lru_cache
 
+import background
 import moments as m
 import numpy as np
 from filmsound import layers, load
@@ -29,8 +30,9 @@ LEAD = .5  # tiếng cảnh sau vào trước hình chừng này giây
 
 
 @lru_cache(maxsize=None)
-def drum_in(place, wet, force=1.0):
-    return bronze_drum(force).room(place, wet)
+def drum_in(place, wet, force=1.0, up=0):
+    """up: nâng mấy nửa cung. Trống đồng ngân La Đô# Si Mi; nâng 3 nửa cung thành Đô Mi Rê Sol, hợp giọng Đô trưởng của nhạc nền."""
+    return bronze_drum(force).pitch(up).room(place, wet)
 
 
 @lru_cache(maxsize=None)
@@ -64,6 +66,43 @@ def tutti(k):
     """Ba trống cái cùng đánh một nhát, tay người nên lệch nhau chừng một phần trăm giây."""
     one, two, three = (great_drum((k + n) % 4, 1.0, .6) for n in range(3))
     return layers(one, two.after(.009).pan(-.5), three.after(.014).pan(.5)).room("hall", .1)
+
+
+def war_drums(film, start, end):
+    """Trống trận đánh theo phách của nhạc nền: nhịp 3-3-2 dồn dập, càng về cuối càng dày, trống con đổ hồi vào cuối mỗi ô. Không dày quá 5 nhát trống cái một giây: dày hơn thì nghe ra máy nổ."""
+    eighths = film.song.between(start, end, .5)
+    for k, when in enumerate(eighths):
+        place = round(film.song.in_bar(when) * 2) % 8  # móc đơn thứ mấy trong ô
+        done, accent, last = k / len(eighths), place in (0, 3, 6), place > 5
+        if accent or done > .35 or place % 2 == 0:
+            film.strike("trống trận", heavy(k % 4), when, WAR - 4 * (not accent) + 1.5 * done, **MUSIC)
+        if last or done > .6:
+            for q in range(2):
+                film.strike("trống con đổ hồi", small_drum(k + q, 1.0).pan((.6, -.6)[q]), when + q * film.song.half / 2, -18 + 4 * done + 2 * (last and q), **MUSIC)
+        if place == 0 and k >= 8:
+            film.strike("não bạt đầu ô", cymbals().room("hall", .3), when, -17, **MUSIC)
+
+
+def knocks(film):
+    """Giây của từng tiếng mõ con nước. Có nhạc nền thì mõ gõ đúng phách: bốn phách một tiếng, rồi hai, rồi mỗi phách một tiếng khi giặc đuổi tới."""
+    if not film.song:
+        return m.tide_knocks()
+    first, last = m.at("stake_driving-foot", m.MALLET[-1]), m.IMPACT
+    ambush, chase_on = m.shot("dawn_ambush-boat", 1)[0], m.shot("decoy-look_back")[0]
+    beats = film.song.between(first + .9, last - .2)
+    kept = [t for k, t in zip(range(len(beats), 0, -1), beats) if k % (1 if t >= chase_on else 2 if t >= ambush else 4) == 0]  # k: còn mấy phách nữa thì cọc xuyên đáy
+    return [first, *kept, last]
+
+
+THICK = 1.5  # càng lớn tiếng trống càng dày
+WAR = -10.5  # nhát mạnh của trống trận (đỉnh sóng, dBFS), chưa kể phần đánh to thêm trong trận
+
+
+@lru_cache(maxsize=None)
+def heavy(k):
+    """Ba trống cái đánh hết tay, nén nhẹ phần đỉnh cho dày: nghe to hơn mà đỉnh sóng không cao thêm, nên nhạc không hụt đi sau mỗi nhát."""
+    clip = peak(tutti(k), 0)
+    return clip._new(np.tanh(THICK * clip.samples) / np.tanh(THICK))
 
 
 def five_beats(film, start, gap, groups, level=-4.5):
@@ -115,7 +154,7 @@ def opening(film):
     film.bed("dây cầu ngân", singing, bridge - 7, turn + 4, -28, 3, 3, volume=[(bridge - 7, -14), (bridge - 2, -3), (bridge + 2, 0), (turn - 2, 0), (turn + 1, -8), (turn + 4, -24)], **MUSIC)
     film.bed("nền chiêng", hum("A1 E2", 28), 4, glass - .9, -31, 6, 1.6, volume=[(4, -16), (bridge, -5), (turn, 0), (mirror, -4), (glass - .9, -20)], **MUSIC)
 
-    film.strike("trống đồng trong gương", drum_in("church", .5).lowpass(2600), glass, -10, **MUSIC)
+    film.strike("trống đồng trong gương", drum_in("church", .5, up=film.bronze).lowpass(2600), glass, -10, **MUSIC)
     tune(film, "đàn tranh: hò xự xang xê", [(glass + 2.3 + 1.5 * k, note) for k, note in enumerate(("E4", "F#4", "A4", "B4~"))], -17)
 
     dry = load(LEAVES).highpass(1100)
@@ -124,7 +163,7 @@ def opening(film):
 
     film.bed("nền chiêng dâng lên tựa phim", hum("A1 E2 A2", 14), title - 7, title + 6.5, -27, 5, 5, volume=[(title - 7, -14), (title, 0), (title + 2, -3), (title + 6.5, -12)], **MUSIC)
     roll(film, "trống dồn khẽ lên tựa phim", title - 4.6, title - .12, (1.05, .16), (-34, -21), [far(great_drum, k, .9) for k in range(3)], seed=3)
-    film.strike("trống đồng, tựa phim", drum_in("hall", .4), title, -4.5, **MUSIC)
+    film.strike("trống đồng, tựa phim", drum_in("hall", .4, up=film.bronze), title, -4.5, **MUSIC)
     film.strike("chiêng dưới tiếng trống", gong("A1", .6), title, -13, **MUSIC)
 
 
@@ -165,7 +204,8 @@ def night(film):
 
     film.bed("nền chiêng của đêm", hum("F#1 C#2 F#2", 15), general - 1.5, end + .8, -31, 3, 2.5, volume=[(general - 1.5, -10), (general + 2, 0), (face, -2), (end, -10)], **MUSIC)
     for k in range(5):  # nhát vồ đã thành trống
-        film.strike("trống xa", far(great_drum, k, .9), hits[-1] + 4 + 2 * k, -21 - 2.2 * k, **MUSIC)
+        far_beat = hits[-1] + 4 + 2 * k
+        film.strike("trống xa", far(great_drum, k, .9), film.song.nearest(far_beat) if film.song else far_beat, -21 - 2.2 * k, **MUSIC)
     tune(film, "đàn tranh, hơi Nam", [(general + 1.0, "F#3"), (general + 2.8, "A3"), (general + 4.6, "B3~"), (face + .9, "C#4"), (face + 2.7, "B3~")], -19)
     film.strike("vải áo, chuôi gươm", cloth(1, 1.2), hands + .3, -27)
     film.strike("hơi thở của ông", exhale(1.5), face + 1.9, -30)
@@ -318,7 +358,7 @@ def turning(film):
     film.bed("nước rút nhanh hơn", load(RIVER, 40, 20), eyes[1] - .3, drop[0], -28, .3, .03, volume=[(tip[0], 0), (tip[0] + 1.2, -12), (drop[0], -14)])
     film.bed("nền chiêng dâng lên", hum("F#1 C#2 F#2", 13), turn[0], drop[0], -23, 6, .03, volume=[(turn[0], -12), (eyes[0], -6), (tip[0], -6), (drop[0], -3)], **MUSIC)
     tune(film, "đàn tranh: ông đã chọn", [(eyes[0] + .5 + 1.05 * k, note) for k, note in enumerate(("E4", "F#4", "A4", "B4~"))], -17)
-    for k, when in enumerate(t for t in m.tide_knocks() if turn[0] <= t < drop[0]):  # mỗi tiếng mõ một nhát trống, mạnh dần
+    for k, when in enumerate(t for t in knocks(film) if turn[0] <= t < drop[0]):  # mỗi tiếng mõ một nhát trống, mạnh dần
         done = (when - turn[0]) / (drop[0] - turn[0])
         inside = eyes[0] <= when < eyes[1]  # nghe từ trong lòng ông: đục hơn, xa hơn
         drum = far(great_drum, k % 4, .9) if inside else field_drum(k % 4, .5 + .5 * done)
@@ -352,18 +392,27 @@ def climax(film):
     rng = np.random.default_rng(1300)
     catches = [m.at("ambush_closes-oars", m.OAR_CATCH), m.at("ambush_closes-blade", m.OAR_CATCH + m.OAR_CYCLE), m.at("ambush_closes", m.OAR_CATCH + 2 * m.OAR_CYCLE)]
     beat = (catches[1] - catches[0]) / 10  # hai lượt ngũ liên vừa khít giữa hai nhịp chèo: nhát thứ năm của lượt sau rơi đúng lúc mái chèo bổ xuống
+    call = catches[0] - 12 * beat
+    if film.song:  # có nhạc nền thì gọi theo móc đơn của nhạc
+        beat = film.song.half
+        call = film.song.nearest(catches[0]) - 12 * beat
     for boat, (after, pan, level, note) in enumerate(((0, -.2, -8, "A3"), (.52, .6, -12, "E3"), (.98, -.8, -14, "C#4"), (1.41, .9, -17, "A3"), (1.83, -.5, -19, "F#3"))):
-        first = catches[0] - 12 * beat + after  # ống tre gõ năm tiếng một, thuyền này gọi sang thuyền kia; trống nhận đúng nhịp ấy
+        first = call + after  # ống tre gõ năm tiếng một, thuyền này gọi sang thuyền kia; trống nhận đúng nhịp ấy
         pace = beat * (1 + .02 * boat)
         for n, when in enumerate(first + pace * (6 * group + k) for group in range(2) for k in range(5)):
             if when < oars[0] - .04:
-                film.strike("ống tre gọi quân", bamboo(boat, note).room("valley", .1 + .08 * boat).pan(pan), when, level - 1.5 * (n % 5 > 0), **MUSIC)
+                film.strike("ống tre gọi quân", bamboo(boat, note).pitch(film.bronze).room("valley", .1 + .08 * boat).pan(pan), when, level - 1.5 * (n % 5 > 0), **MUSIC)
 
     film.strike("nhát trống lệnh", tutti(0), oars[0], -4, **MUSIC)
-    five_beats(film, catches[0], beat, 2)
-    five_beats(film, catches[1] + 2 * beat, (hand[0] - catches[1] - 2 * beat) / 18, 3)  # lượt kế đáng lẽ vào đúng lúc ký ức chớp về: nhát trống ấy không bao giờ rơi
-    five_beats(film, catches[2], (iron[0] - catches[2]) / 6, 1)
-    roll(film, "hồi trống đổ trong mưa tên", storm[0], eyes[0], (.17, .11), (-7.5, -6), [tutti(k) for k in range(4)], seed=31, pans=(0,))
+    if film.song:
+        for k, when in enumerate(t for t in film.song.between(m.IMPACT + 1, oars[0]) if film.song.starts_bar(t)):
+            film.strike("trống trận đầu ô", heavy(k % 4), when, -10 + .5 * k, **MUSIC)
+        war_drums(film, oars[0], still[0])
+    else:
+        five_beats(film, catches[0], beat, 2)
+        five_beats(film, catches[1] + 2 * beat, (hand[0] - catches[1] - 2 * beat) / 18, 3)  # lượt kế đáng lẽ vào đúng lúc ký ức chớp về: nhát trống ấy không bao giờ rơi
+        five_beats(film, catches[2], (iron[0] - catches[2]) / 6, 1)
+        roll(film, "hồi trống đổ trong mưa tên", storm[0], eyes[0], (.17, .11), (-7.5, -6), [tutti(k) for k in range(4)], seed=31, pans=(0,))
     for k, when in enumerate(catches):
         film.strike("mái chèo bổ xuống", oar(2 * k).room("hall", .15), when - .1, -13)
         film.strike("người chèo", heave(k), when - .05, -21)
@@ -404,8 +453,8 @@ def aftermath(film):
     film.bed("mặt nước sau trận", load(WAVES, 42, 20).lowpass(1800), wake + .3, red[1] + .3, -37, 2.5, .8)
     film.bed("gió nhẹ", load(WIND, 44, 13).lowpass(1200), wake + 1.5, red[1] + .5, -44, 3, 1)
     film.bed("quạ xa", load("places/animals/crows.mp3", 6, 14).heard("far"), wake + 3.2, red[1], -46, 1.5, 1)
-    film.strike("tiếng một, bên kia sông", drum_in("church", .5, .3).heard("far"), quiet[0] + 5.4, -19, **MUSIC)
-    film.strike("tiếng hai", drum_in("hall", .45), red[0], -10, **MUSIC)
+    film.strike("tiếng một, bên kia sông", drum_in("church", .5, .3, up=film.bronze).heard("far"), quiet[0] + 5.4, -19, **MUSIC)
+    film.strike("tiếng hai", drum_in("hall", .45, up=film.bronze), red[0], -10, **MUSIC)
     film.bed("nền chiêng", hum("F#1 C#2", 9), red[0], red[1] + 1.2, -33, 2, 2.5, **MUSIC)
     tune(film, "đàn tranh, hơi Nam", [(red[0] + 4.1, "C#4"), (red[0] + 5.0, "B3~")], -21)  # sau câu trích
 
@@ -413,7 +462,7 @@ def aftermath(film):
 def stone_horses(film):
     """4:46 – 4:56. Dẫn: gió trên lăng. Dưới chân ngựa đá có tiếng vó thật xa; thấy cả hàng ngựa đứng yên thì vó ngựa tắt."""
     start, rows, end = m.shot("stone_horses-hooves")[0], *m.shot("stone_horses-rows")
-    film.strike("tiếng ba", drum_in("hall", .45), start, -9, **MUSIC)
+    film.strike("tiếng ba", drum_in("hall", .45, up=film.bronze), start, -9, **MUSIC)
     film.bed("gió trên lăng", load(WIND, 46, 11), start - .4, end + .3, -36, .8, 1, volume=[(start, -8), (rows - .5, -6), (rows + .8, 0)])
     film.bed("lá khô", load(LEAVES).highpass(1300), start, end, -46, 1, 1)
     stride, first = .46, start + 1.2
@@ -426,7 +475,7 @@ def last_counsel(film):
     """4:56 – 5:16. Dẫn: hơi thở, lần này là của chính ông. Hơi thở dứt trước, rồi nến tắt, rồi không còn gì."""
     start, words, hands, candle = (m.shot("last_counsel-" + s)[0] for s in ("king_back", "face", "hands", "candle"))
     gutter, out = (m.at("last_counsel-candle", f) for f in m.CANDLE)
-    film.strike("tiếng bốn, ngoài sân", drum_in("hall", .4, .3).heard("wall"), start, -13, **MUSIC)
+    film.strike("tiếng bốn, ngoài sân", drum_in("hall", .4, .3, up=film.bronze).heard("wall"), start, -13, **MUSIC)
     film.bed("ngọn nến", load(FLAME, 4, 18).highpass(1400), start - LEAD, out, -46, .8, .02, volume=[(start, 0), (words + 1, -4), (candle, 2), (gutter, 4), (out, 6)])
     film.bed("đêm ngoài tường", load(CRICKETS, 40, 40).heard("wall"), start - .2, out, -50, 1, .6)
     for breath_in, level in ((start + 1.5, -23), (words - .4, -23), (words + 3.3, -26), (hands - .3, -24)):
@@ -445,7 +494,7 @@ def ending(film):
     start, water, black = m.shot("ending", 1)[0], m.shot("ending", 145)[0], m.shot("black")[0]
     beats, close, sun = m.last_flight()
     title = m.line("black", "CON NƯỚC")
-    film.strike("tiếng năm", drum_in("hall", .4), start, -5, **MUSIC)
+    film.strike("tiếng năm", drum_in("hall", .4, up=film.bronze), start, -5, **MUSIC)
     film.strike("chiêng", gong("A1", .6), start, -14, until=water, fall=2, **MUSIC)
     film.bed("gió trên cao", load(WIND, 44, 13), start, water + .5, -31, .03, .8, volume=[(start, -10), (start + 2.5, -6), (water - .5, 0)])
     wires = load(WIND, 44, 13).width(.6)
@@ -465,17 +514,17 @@ def ending(film):
     answer = ("E5", "C#5", "B4", "A4", "F#4", "E4~")
     tune(film, "đàn tranh: líu cống xê xang xự hò", [(sun - step * (len(answer) - 1 - k), note) for k, note in enumerate(answer)], -9)
     tune(film, "đàn tranh, quãng tám dưới", [(sun - step * (len(answer) - 1 - k), note) for k, note in enumerate(("E4", "C#4", "B3", "A3", "F#3", "E3"))], -16)
-    film.strike("tiếng sáu", drum_in("hall", .45), water, -12, **MUSIC)
-    film.strike("tiếng bảy, chim giữa mặt trời", drum_in("hall", .45), sun, -7.5, **MUSIC)
+    film.strike("tiếng sáu", drum_in("hall", .45, up=film.bronze), water, -12, **MUSIC)
+    film.strike("tiếng bảy, chim giữa mặt trời", drum_in("hall", .45, up=film.bronze), sun, -7.5, **MUSIC)
     film.strike("chiêng", gong("E2", .6), sun, -14, **MUSIC)
-    film.strike("tiếng tám, tựa phim", drum_in("church", .4), title, -8, **MUSIC)
-    film.strike("tiếng chín", drum_in("church", .5, .3), title + 7.6, -11, **MUSIC)
+    film.strike("tiếng tám, tựa phim", drum_in("church", .4, up=film.bronze), title, -8, **MUSIC)
+    film.strike("tiếng chín", drum_in("church", .5, .3, up=film.bronze), title + 7.6, -11, **MUSIC)
 
 
 # ================================================================ chiếc đồng hồ gỗ chạy suốt mạch con nước
 def tide_clock(film):
     """Tiếng mõ của con nước: nghe được ở mọi cảnh của mạch ấy, mỗi nơi một kiểu, và nhặt dần cho tới lúc cọc xuyên đáy tàu."""
-    knocks = m.tide_knocks()
+    ticks = knocks(film)
     span = lambda first, last: (m.shot(*first)[0], m.shot(*last)[1])
     places = [  # (từ, tới, độ mạnh, nghe qua cái gì)
         (*span(("tide_rising-bare",), ("general_waiting-face",)), -14, "open"),
@@ -495,7 +544,7 @@ def tide_clock(film):
     made = {(place, k): make(k) for place, make in sound.items() for k in range(3)}
     drums = {k: field_drum(k, .5) for k in range(4)}
     chase_from, chase_to = m.shot("decoy-stern")[0], m.shot("pursuit-chase")[1]
-    for n, when in enumerate(knocks[1:-1]):  # tiếng đầu là nhát vồ, tiếng cuối là cọc xuyên đáy: cả hai đã có trong cảnh
+    for n, when in enumerate(ticks[1:-1]):  # tiếng đầu là nhát vồ, tiếng cuối là cọc xuyên đáy: cả hai đã có trong cảnh
         for since, until, level, place in places:
             if since <= when < until:
                 film.strike("mõ con nước", made[place, n % 3], when, level, **MUSIC)
@@ -530,12 +579,16 @@ SCENES = {  # tên đoạn: (hàm, cảnh đầu tiên của nó)
 
 def build(names=SCENES):
     lines = voices()
-    film = Mixer(m.LENGTH, {name: m.shot(*first)[0] for name, (_, *first) in SCENES.items()})
+    film = Mixer(m.LENGTH, dict(sorted(((name, m.shot(*first)[0]) for name, (_, *first) in SCENES.items()), key=lambda each: each[1])))
     son, quiet, out = m.shot("father_son-son")[0], m.shot("battle_wide-quiet")[0], m.at("last_counsel-candle", m.CANDLE[1])
     film.silence(son, son + 2.4)  # ba lần im bặt: người con không trả lời; dòng sông sau trận; ngọn nến vừa tắt
     film.silence(quiet, quiet + 2.5)
     film.silence(out + .05, m.shot("ending", 1)[0])
     film.flashes = [m.shot("father_hands-hands", 30), m.shot("iron_tip-hands", 104), m.shot("campfire-general", 200)]
+    if song := background.score(film):  # từ đây các đoạn bỏ nhạc cũ, giữ trống và tiếng động; trống gõ theo phách của nhạc
+        film.song, film.bronze, film.harder = song, 3, 2.5
+        film.fights = [(m.shot("parade-ranks")[0] - .6, m.shot("fleet_at_sea-low")[1]), (m.shot("decoy-look_back")[0], quiet)]
+        film.talk = [(0, m.shot("intro")[1], 10, 1), *((a, b, 8.5, 2.5) for a, b in film.fights), *((*m.shot(f"map-{name}"), 8, 0) for name in ("war1258", "summer1285", "campaign"))]
     kept = [f for place in ("foley", "period_instruments", __name__) for f in vars(sys.modules[place]).values() if hasattr(f, "cache_clear")]
     for name, scene in [*((name, SCENES[name][0]) for name in names), ("tide_clock", tide_clock)]:
         scene(film)
