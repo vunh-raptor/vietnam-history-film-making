@@ -98,12 +98,12 @@ def beacon(im, cam, t): k, then = river_glow(t); light(im, cam, BD, GOLD, k * th
 
 
 def arrive(done, t):
-    """Khung cuối của bản đồ thế giới (đã chấm màu): đoạn đầu là hình 3D của cú `earth` đi tiếp, rồi tan ra thành bản đồ. Chưa dựng cú ấy thì bản đồ hiện ngay."""
+    """Khung cuối của bản đồ thế giới; done() vẽ bản đồ đã chấm màu, chỉ gọi khi cần. Đoạn đầu là hình 3D của cú `earth` đi tiếp, rồi tan ra thành bản đồ. Chưa dựng cú ấy thì bản đồ hiện ngay."""
     c = told("world"); melt = c.at("phải lùi"); k = float(sst(t, melt, melt + 2.4))
-    if k >= 1: return done
+    if k >= 1: return done()
     f = arrival.frame_at(t); cam = arrival.orbit(f); im = arrival.picture(f, cam)
-    if im is None: return done
-    beacon(im, cam, t); return (np.clip(im * (1 - k) + done.astype("f4") / 255 * k, 0, 1) * 255 + .5).astype("u1")
+    if im is None: return done()
+    beacon(im, cam, t); return (np.clip(im if k <= 0 else im * (1 - k) + done().astype("f4") / 255 * k, 0, 1) * 255 + .5).astype("u1")
 
 
 def world_map(t):

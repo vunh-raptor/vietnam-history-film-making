@@ -196,7 +196,7 @@ def setup():
 
 
 def one(job):
-    name, out, i = job; cv2.setNumThreads(1); im = grade(np.clip(SHOTS[name](moment(name, i / FPS)), 0, 1.6), i); im = hm.arrive(im, i / FPS) if name == "world" else im; cv2.imwrite(f"{out}/tmp_{i + 1:04d}.jpg", im, [1, 95]); os.replace(f"{out}/tmp_{i + 1:04d}.jpg", f"{out}/f_{i + 1:04d}.jpg"); return i
+    name, out, i = job; cv2.setNumThreads(1); draw_ = lambda: grade(np.clip(SHOTS[name](moment(name, i / FPS)), 0, 1.6), i); im = hm.arrive(draw_, i / FPS) if name == "world" else draw_(); cv2.imwrite(f"{out}/tmp_{i + 1:04d}.jpg", im, [1, 95]); os.replace(f"{out}/tmp_{i + 1:04d}.jpg", f"{out}/f_{i + 1:04d}.jpg"); return i
 
 
 def length(name): return next(s.frames for s in storyboard.SHOTS if s.source == f"map-{name}")

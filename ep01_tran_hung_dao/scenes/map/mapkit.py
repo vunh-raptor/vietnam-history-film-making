@@ -34,6 +34,7 @@ class Cam:
     def ground(s, w=W, h=H):      # mỗi điểm ảnh -> điểm trên mặt cầu
         x, y = np.meshgrid(np.arange(w) + .5, np.arange(h) + .5); D = np.stack([(x - w / 2) / (s.k * w), (h / 2 - y) / (s.k * w), -np.ones_like(x)], -1); D /= np.linalg.norm(D, axis=-1, keepdims=True); D = D @ s.R.T
         O = s.p + np.array([0, 0, RE]); b = D @ O; c = O @ O - RE * RE; t = -b - np.sqrt(np.maximum(b * b - c, 0)); return s.p + D * t[..., None]
+    def middle(s): d = -s.R[:, 2]; O = s.p + np.array([0, 0, RE]); b = d @ O; return s.p + d * (-b - math.sqrt(max(b * b - (O @ O - RE * RE), 0)))      # điểm đất ở giữa hình
 
 
 def look(target_km, azimuth, pitch, distance_km, lens=26.):
@@ -59,7 +60,7 @@ class Plate:
         while L[-1].shape[1] > W * 1.2: L.append(cv2.resize(L[-1], None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA))
         return L
     def seen(s, cam, G, clouds=False):
-        L = s.load(clouds); w0 = L[0].shape[1]; m = G[H // 2, W // 2]; dense = (s.cam.k * w0 / s.cam.project(m)[2]) / (cam.k * W / cam.project(m)[2]); v = float(np.clip(math.log2(max(dense, 1e-6)), 0, len(L) - 1)); i = int(v); out = 0.
+        L = s.load(clouds); w0 = L[0].shape[1]; m = cam.middle(); dense = (s.cam.k * w0 / s.cam.project(m)[2]) / (cam.k * W / cam.project(m)[2]); v = float(np.clip(math.log2(max(dense, 1e-6)), 0, len(L) - 1)); i = int(v); out = 0.
         for q, k in ((i, 1 - (v - i)), (min(i + 1, len(L) - 1), v - i)):
             if k > .01: h, w = L[q].shape[:2]; x, y, _ = s.cam.project(G, w, h); out = out + np.float32(k / 255) * cv2.remap(L[q], (x - .5).astype("f4"), (y - .5).astype("f4"), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
         return np.clip(out, 0, 1).astype("f4")
@@ -85,7 +86,9 @@ class Over:
     def seen(s, cam, G, clouds=False):
         c = np.array([0, 0, -RE]); p = s.top.cam.p; x, y, z = s.top.cam.project(G, 1., H / W); d = np.minimum(np.minimum(x, 1 - x), np.minimum(y, H / W - y)); N = G - c; V = p - G; far = np.linalg.norm(V, axis=-1); r = np.linalg.norm(N, axis=-1)
         facing = (N * V).sum(-1) / (r * far); O = p - c; miss = np.sqrt(np.maximum(O @ O - ((V @ O) / far) ** 2, 0)) / RE      # mặt đất phải quay về phía tấm nền; bầu trời thì tấm nền cũng phải thấy là trời
-        ok = np.where(r > RE * (1 + 1e-7), miss > 1, sst(facing, .02, .10)) * (z > 0); a = (sst(d + s.slack, 0, max(s.edge, 1e-4)) * ok).astype("f4")[..., None]; top = s.top.seen(cam, G, clouds); return top if a.min() > .999 else top * a + s.under.seen(cam, G, clouds) * (1 - a)
+        ok = np.where(r > RE * (1 + 1e-7), miss > 1, sst(facing, .02, .10)) * (z > 0); a = (sst(d + s.slack, 0, max(s.edge, 1e-4)) * ok).astype("f4")[..., None]; top = s.top.seen(cam, G, clouds); need = np.flatnonzero((a < .999).any((1, 2)))
+        if len(need): q = slice(need[0], need[-1] + 1); top = top.copy(); top[q] = top[q] * a[q] + s.under.seen(cam, G[q], clouds) * (1 - a[q])      # chỉ nhìn xuống tấm dưới ở những hàng cần
+        return top
 
 
 class Space:
