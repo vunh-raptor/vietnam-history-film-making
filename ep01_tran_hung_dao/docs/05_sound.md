@@ -19,8 +19,7 @@ python ep01_tran_hung_dao/edit.py draft    # ghép phim, tự lấy bản trộn
 |---|---|
 | `mix.wav` | bản trộn cả phim, `edit.py` lấy tệp này |
 | `voice/` | từng câu lời kể, trước khi trộn |
-| `stems/voice.wav`, `stems/music.wav`, `stems/effects.wav` | lời, trống và nhạc cụ của phim, tiếng động để riêng, chỉnh được trong phần mềm dựng |
-| `stems/background.wav` | riêng bus nhạc nền |
+| `stems/voice.wav`, `stems/music.wav`, `stems/effects.wav` | lời, nhạc, tiếng động để riêng, chỉnh được trong phần mềm dựng |
 | `credits.txt` | từng bản thu, của ai, giấy phép gì |
 | `report.txt` | độ lớn đo được của từng đoạn |
 
@@ -36,22 +35,6 @@ Mốc giờ lấy từ `storyboard.py` và từ đường bay. Đổi độ dài
 | tiếng trống, chiêng, mõ, đàn tranh | `sound/period_instruments.py` |
 | gỗ, nước, tên, lửa, hơi thở, tiếng thét | `sound/foley.py` |
 | khung hình của nhát vồ, tiếng thét, cọc xuyên đáy | `sound/moments.py` |
-
-## Nhạc nền
-
-Bản nhạc chủ phim chọn (`music2.m4a`, 190 giây, 124 nhịp một phút, Đô trưởng) chạy thành một bus riêng, không tách nhạc cụ. Chép tệp vào `ep01_tran_hung_dao/sound/music/music2.m4a`; kho công khai nên tệp nhạc không lên git. Chưa có tệp thì `sound.sh` dùng phần nhạc cũ tả ở các mục dưới.
-
-`sound/background.py` cắt bản nhạc ở đầu ô nhịp rồi đặt từng khúc vào phim:
-
-| Đoạn phim | Khúc nhạc |
-|---|---|
-| mở đầu | cao trào: 35 ô đầu chạy liền, chỗ vỡ ra lần hai trúng tựa phim |
-| bản đồ thế giới, gia phả, lời trối, cớ gây chiến, thuyền vua, bên lửa, đóng cọc, bày kế, sau trận | các khúc nhẹ |
-| 1258, duyệt binh, phản công 1285, chiến dịch 1287 | các khúc hùng hồn |
-| trận Bạch Đằng | hơn 70 giây cuối của bản nhạc, chạy liền: lặng lúc mai phục, dồn lên khi giặc đuổi, vỡ ra lúc cọc xuyên đáy, hợp âm cuối ngân dưới mặt ông rồi im |
-| tựa phim cuối | dâng dần dưới lời kể, hợp âm cuối ngân tới hết |
-
-Khi có nhạc nền: nền chiêng, đàn tranh, dây cầu ngân của phần nhạc cũ nghỉ, vì khác giọng; trống đồng nâng 3 nửa cung cho hợp giọng Đô; mõ con nước và trống trận gõ đúng phách của nhạc; trống trong các cảnh chiến tranh đánh to hơn. Ba lần câm hẳn vẫn giữ. Độ to từng đoạn nằm ở `lufs`, `gain` trong `background.py`; trống trận ở `WAR`, `THICK` trong `score.py`.
 
 ## Hình dáng: ba hồi chín tiếng
 
@@ -99,7 +82,7 @@ Mười một câu kể và bốn câu trích sử, cùng một người đọc.
 - Giọng mẫu nằm ở `assets/narrator/voice.wav`. Câu nào cũng đọc nối tiếp ngay sau mẫu ấy, nên cả loạt phim là một người.
 - Mỗi câu đọc nhiều lượt rồi chọn một. Người dựng không nghe được nên chọn theo số đo: máy nghe chữ (Whisper) nhận ra từng tiếng rõ tới đâu, nhịp đọc, cao độ, độ giống giọng mẫu. Tai của chủ phim mới là chốt cuối.
 - Bảng `READING` trong `narrator.py` giữ lượt đã chọn và chỗ ngắt hơi của từng câu. Sửa chữ ở `storyboard.py` thì sửa cả ở đó, rồi chọn lại lượt bằng `scripts/narrator.sh try <câu>`.
-- Dưới lời, nhạc và tiếng động hạ xuống vừa đủ để lời nổi hơn 11 dB (cảnh chiến tranh có nhạc nền thì chừng 8 dB), sâu nhất là hạ 10 dB; nhạc và trống có thể nhường thêm. Nhát trống rơi trước câu vẫn giữ nguyên sức.
+- Dưới lời, nhạc và tiếng động hạ xuống vừa đủ để lời nổi hơn 11 dB, sâu nhất là hạ 10 dB. Nhát trống rơi trước câu vẫn giữ nguyên sức.
 
 ## Căn cứ
 
